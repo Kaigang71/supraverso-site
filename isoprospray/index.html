@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ISOPRO SPRAY | Supraverso</title>
+  <style>
+    :root,
+    [data-theme="dark"] {
+      --bg: #080c14;
+      --bg-grad-1: rgba(16, 185, 129, 0.16);
+      --bg-grad-2: rgba(14, 165, 233, 0.15);
+      --glass: rgba(18, 25, 39, 0.66);
+      --glass-strong: rgba(24, 34, 53, 0.8);
+      --glass-border: rgba(255, 255, 255, 0.13);
+      --glass-highlight: rgba(255, 255, 255, 0.24);
+      --glass-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+      --text: #f4f7fb;
+      --muted: #9fb0c8;
+      --input-bg: rgba(8, 12, 20, 0.72);
+      --accent: #10b981;
+      --accent-ink: #04130d;
+      --accent-2: #38bdf8;
+      --tag-bg: rgba(56, 189, 248, 0.14);
+      --badge-bg: rgba(16, 185, 129, 0.16);
+      --badge-text: #34d399;
+      --warn-bg: rgba(245, 158, 11, 0.12);
+      --warn-border: rgba(245, 158, 11, 0.3);
+      --warn-text: #fcd34d;
+    }
+
+    [data-theme="light"] {
+      --bg: #eef3f8;
+      --bg-grad-1: rgba(16, 185, 129, 0.14);
+      --bg-grad-2: rgba(2, 132, 199, 0.13);
+      --glass: rgba(255, 255, 255, 0.68);
+      --glass-strong: rgba(255, 255, 255, 0.86);
+      --glass-border: rgba(15, 23, 42, 0.11);
+      --glass-highlight: rgba(255, 255, 255, 0.92);
+      --glass-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+      --text: #0f172a;
+      --muted: #475569;
+      --input-bg: rgba(255, 255, 255, 0.85);
+      --accent: #059669;
+      --accent-ink: #ffffff;
+      --accent-2: #0284c7;
+      --tag-bg: rgba(2, 132, 199, 0.12);
+      --badge-bg: rgba(5, 150, 105, 0.12);
+      --badge-text: #047857;
+      --warn-bg: rgba(217, 119, 6, 0.1);
+      --warn-border: rgba(217, 119, 6, 0.28);
+      --warn-text: #92400e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 12% 8%, var(--bg-grad-1), transparent 42%),
+        radial-gradient(circle at 88% 14%, var(--bg-grad-2), transparent 44%);
+      background-attachment: fixed;
+      color: var(--text);
+      line-height: 1.55;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Frosted glass utility */
+    .frosted {
+      position: relative;
+      background: var(--glass);
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      overflow: hidden;
+    }
+
+    .frosted::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      box-shadow: inset 1px 1px 0 var(--glass-highlight);
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--glass-strong);
+      backdrop-filter: blur(16px) saturate(145%);
+      -webkit-backdrop-filter: blur(16px) saturate(145%);
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    .nav-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 68px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+
+    .brand-badge {
+      font-size: 11px;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      border: 1px solid var(--glass-border);
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    nav a:hover {
+      color: var(--text);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Theme switcher */
+    .theme-switch {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+      gap: 2px;
+    }
+
+    .theme-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .theme-btn.active {
+      background: var(--glass-strong);
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-secondary {
+      background: var(--glass-strong);
+      color: var(--text);
+      border-color: var(--glass-border);
+      backdrop-filter: blur(10px);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent-2);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 52px 0 42px;
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--accent-2);
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4vw, 3rem);
+      line-height: 1.15;
+      margin-bottom: 14px;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 16px;
+      margin-bottom: 20px;
+      max-width: 62ch;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .hero-highlights {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .mini-card {
+      border-radius: 18px 10px 18px 10px;
+      padding: 15px;
+    }
+
+    .mini-card strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .mini-card span {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .hero-side {
+      border-radius: 22px 12px 22px 12px;
+      padding: 22px;
+    }
+
+    .hero-side h2 {
+      font-size: 17px;
+      margin-bottom: 12px;
+    }
+
+    .hero-side ul {
+      list-style: none;
+      display: grid;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .hero-side li strong {
+      color: var(--text);
+    }
+
+    /* Sections */
+    section {
+      padding: 50px 0;
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .section-head h2 {
+      font-size: clamp(1.45rem, 2.6vw, 2rem);
+    }
+
+    .section-head p {
+      color: var(--muted);
+      max-width: 66ch;
+      font-size: 14.5px;
+    }
+
+    /* Filters & Grid */
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .chip {
+      padding: 8px 15px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .chip.active, .chip:hover {
+      background: var(--glass-strong);
+      color: var(--text);
+      border-color: var(--accent-2);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .card {
+      border-radius: 20px 10px 20px 10px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--tag-bg);
+      color: var(--accent-2);
+    }
+
+    .tag-green {
+      background: var(--badge-bg);
+      color: var(--badge-text);
+    }
+
+    .vol {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .card h3 {
+      font-size: 18px;
+      margin-bottom: 6px;
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .meta-list {
+      list-style: none;
+      font-size: 13px;
+      color: var(--muted);
+      display: grid;
+      gap: 7px;
+      border-top: 1px solid var(--glass-border);
+      padding-top: 12px;
+    }
+
+    .meta-list strong {
+      color: var(--text);
+    }
+
+    .alert-note {
+      font-size: 12px;
+      color: var(--warn-text);
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    /* Visual Label Diagram + Specs */
+    .vinculo-showcase {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .label-schematic {
+      border-radius: 20px 10px 20px 10px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .bottle-diagram {
+      border: 1px dashed var(--glass-border);
+      border-radius: 16px;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+      background: var(--input-bg);
+    }
+
+    .zone-top {
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--badge-bg);
+      border: 1px solid var(--accent);
+      text-align: center;
+    }
+
+    .zone-top strong {
+      display: block;
+      font-size: 13.5px;
+      color: var(--badge-text);
+      margin-bottom: 2px;
+    }
+
+    .zone-top span {
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .zone-main {
+      padding: 16px 12px;
+      border-radius: 12px;
+      background: var(--tag-bg);
+      border: 1px solid var(--accent-2);
+      text-align: center;
+    }
+
+    .zone-main strong {
+      display: block;
+      font-size: 14px;
+      color: var(--accent-2);
+      margin-bottom: 3px;
+    }
+
+    .zone-main span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .spec-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .spec-pill {
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+    }
+
+    .spec-pill strong {
+      display: block;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .spec-pill span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .sub-block-title {
+      font-size: 16px;
+      margin: 26px 0 14px;
+      color: var(--text);
+    }
+
+    /* Search & Suggest boxes */
+    .search-bar {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr auto;
+      gap: 10px;
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 20px;
+    }
+
+    .suggest-box {
+      border-radius: 20px 10px 20px 10px;
+      padding: 22px;
+      margin-top: 24px;
+    }
+
+    .suggest-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr) auto;
+      gap: 10px;
+      margin-top: 14px;
+      align-items: center;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--glass-border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    .empty-box {
+      border-radius: 20px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .empty-box p {
+      color: var(--muted);
+      margin: 8px auto 16px;
+      max-width: 54ch;
+    }
+
+    /* Contact / Footer */
+    .contact-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      border-radius: 22px 12px 22px 12px;
+      padding: 24px;
+    }
+
+    footer {
+      padding: 28px 0 38px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 18px;
+      padding: 18px;
+      border-radius: 18px;
+    }
+
+    .footer-grid p {
+      margin-bottom: 6px;
+    }
+
+    @media (max-width: 900px) {
+      .hero-grid, .grid-2, .grid-3, .vinculo-showcase, .contact-box, .footer-grid, .suggest-grid {
+        grid-template-columns: 1fr;
+      }
+      .hero-highlights, .spec-strip {
+        grid-template-columns: 1fr;
+      }
+      .search-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="container nav-wrap">
+      <a href="#topo" class="brand">
+        <span>ISOPRO SPRAY</span>
+        <span class="brand-badge">SUPRAVERSO</span>
+      </a>
+      <nav>
+        <a href="#produtos">Produtos</a>
+        <a href="#vinculo">Programa Vínculo</a>
+        <a href="#onde-encontrar">Onde Encontrar</a>
+        <a href="#representantes">Representantes</a>
+        <a href="#contato">Contato</a>
+      </nav>
+      <div class="header-actions">
+        <div class="theme-switch" role="group" aria-label="Alternar tema de leitura">
+          <button type="button" class="theme-btn" data-theme-choice="dark">Escuro</button>
+          <button type="button" class="theme-btn" data-theme-choice="light">Claro</button>
+        </div>
+        <a href="#contato" class="btn btn-primary">Comprar / Solicitar</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="topo">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow">Linha Compacta • Consumo Direto & Lojista Parceiro</span>
+          <h1>Soluções práticas de limpeza e cuidado para cada superfície</h1>
+          <p>
+            Portfólio ISOPRO SPRAY em kits compactos de bolso e displays de balcão, com operação
+            transparente tanto para quem usa no dia a dia quanto para o lojista que busca giro no
+            caixa e retorno recorrente de clientes.
+          </p>
+          <div class="hero-actions">
+            <a href="#produtos" class="btn btn-primary">Ver os 4 Produtos</a>
+            <a href="#vinculo" class="btn btn-secondary">Entender o Programa Vínculo</a>
+            <a href="#onde-encontrar" class="btn btn-secondary">Onde Encontrar</a>
+          </div>
+          <div class="hero-highlights">
+            <div class="frosted mini-card">
+              <strong>4 Linhas Direcionadas</strong>
+              <span>Eletrônicos, Óptico, ECO Extreme 3 em 1 e ECO Materiais.</span>
+            </div>
+            <div class="frosted mini-card">
+              <strong>Programa Vínculo (54 kits)</strong>
+              <span>Marca do lojista no topo do frasco como cortesia de fechamento.</span>
+            </div>
+            <div class="frosted mini-card">
+              <strong>Display de Balcão</strong>
+              <span>Exposição compacta no caixa para compra direta e reposição.</span>
+            </div>
+          </div>
+        </div>
+
+        <aside class="frosted hero-side">
+          <h2>Atendimento Direto</h2>
+          <ul>
+            <li><strong>E-mail:</strong> contato@supraverso.com.br</li>
+            <li><strong>WhatsApp:</strong> (48) 99932-1549</li>
+            <li><strong>Marca:</strong> ISOPRO SPRAY • Licenciado por Supraverso (CNPJ 19.845.414/0001-40)</li>
+            <li><strong>Fabricação / Distribuição:</strong> Desifect Produtos de Limpeza Ltda</li>
+            <li><strong>Responsável Técnico (RT):</strong> Eng. Químico Gustavo Luiz Casarin — 13.301.619</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <section id="produtos">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Portfólio ISOPRO SPRAY</h2>
+            <p>
+              Quatro soluções prontas com flanela de microfibra. Selecione o segmento para conferir o
+              foco de cada kit, quem usa, onde expandir e os cuidados de aplicação.
+            </p>
+          </div>
+        </div>
+
+        <div class="filters" id="productFilters">
+          <button type="button" class="chip active" data-filter="all">Todos (4)</button>
+          <button type="button" class="chip" data-filter="eletronicos">Eletrônicos & Tech</button>
+          <button type="button" class="chip" data-filter="optico">Óptica & Precisão</button>
+          <button type="button" class="chip" data-filter="extreme">Moto, Bike & Esportes</button>
+          <button type="button" class="chip" data-filter="materiais">Displays & Materiais</button>
+        </div>
+
+        <div class="grid-2" id="productsGrid"></div>
+      </div>
+    </section>
+
+    <section id="vinculo">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Programa Vínculo & Display de Balcão</h2>
+            <p>
+              Operação dupla e transparente: o kit exclusivo com a marca do lojista entra como cortesia
+              reservada no fechamento da compra, enquanto o display de balcão atende a venda direta e a
+              reposição quando o cliente retorna à loja.
+            </p>
+          </div>
+        </div>
+
+        <div class="vinculo-showcase">
+          <div class="frosted label-schematic">
+            <div>
+              <div class="card-top">
+                <span class="tag tag-green">Arquitetura da Embalagem Vínculo</span>
+                <span class="vol">Lote mínimo: 54 kits</span>
+              </div>
+              <h3>Marca do Parceiro no Topo + Rótulo Principal</h3>
+              <p>
+                A rotulagem principal permanece íntegra na parte inferior do frasco, abrindo espaço
+                superior dedicado para a marca do estabelecimento parceiro.
+              </p>
+            </div>
+
+            <div class="bottle-diagram" aria-label="Esquema visual do rótulo do kit Vínculo">
+              <div class="zone-top">
+                <strong>ÁREA SUPERIOR • MARCA DO LOJISTA PARCEIRO</strong>
+                <span>Identidade do estabelecimento aplicada acima do rótulo principal</span>
+              </div>
+              <div class="zone-main">
+                <strong>ÁREA PRINCIPAL • RÓTULO OFICIAL ISOPRO SPRAY</strong>
+                <span>Informações técnicas, composição, modo de uso e rastreabilidade preservados</span>
+              </div>
+            </div>
+
+            <div class="spec-strip">
+              <div class="spec-pill">
+                <strong>54 kits</strong>
+                <span>Pedido mínimo do lote Vínculo</span>
+              </div>
+              <div class="spec-pill">
+                <strong>Reserva</strong>
+                <span>Entrega exclusiva na mão do cliente</span>
+              </div>
+              <div class="spec-pill">
+                <strong>À vista</strong>
+                <span>Pix, débito ou dinheiro</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="frosted card">
+            <div>
+              <div class="card-top">
+                <span class="tag">Metodologia no Caixa</span>
+              </div>
+              <h3>Incentivo ao Pagamento à Vista no Lugar de Desconto</h3>
+              <p>
+                Em vez de abrir mão de margem dando desconto financeiro, o lojista utiliza o kit Vínculo
+                como recompensa imediata quando o cliente paga no <strong>Pix, débito ou dinheiro</strong>
+                (ou atinge o ticket definido pela loja).
+              </p>
+            </div>
+            <ul class="meta-list">
+              <li>
+                <strong>Guarda e entrega dedicada:</strong> os kits Vínculo ficam armazenados sob
+                controle da equipe da loja e são entregues diretamente ao cliente como cortesia exclusiva
+                de pós-venda.
+              </li>
+              <li>
+                <strong>Presença diária com a marca da loja:</strong> o cliente carrega o spray no
+                bolso, mochila, carro ou bancada vendo a marca do estabelecimento a cada uso.
+              </li>
+              <li>
+                <strong>Retorno natural e recompra no display:</strong> ao terminar o frasco, o cliente
+                retorna ao estabelecimento para repor o produto regular no display de balcão e
+                aproveita a visita para adquirir outros itens ou serviços da loja.
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="frosted card">
+            <div>
+              <div class="card-top"><span class="tag">Passo 1 • Lote Vínculo</span></div>
+              <h3>54 Kits com a Marca no Topo</h3>
+              <p>
+                O lojista recebe o lote mínimo de 54 kits com sua marca aplicada na faixa superior acima
+                do rótulo principal, prontos para entrega controlada como cortesia da casa.
+              </p>
+            </div>
+            <ul class="meta-list">
+              <li><strong>Destinação:</strong> brinde exclusivo de relacionamento e agradecimento.</li>
+              <li><strong>Operação:</strong> armazenado pela loja para entrega direta no fechamento.</li>
+            </ul>
+          </div>
+
+          <div class="frosted card">
+            <div>
+              <div class="card-top"><span class="tag">Passo 2 • Gatilho de Pagamento</span></div>
+              <h3>Pix, Débito ou Dinheiro</h3>
+              <p>
+                Ao fechar a compra ou serviço no Pix, débito ou dinheiro, o cliente ganha o kit
+                personalizado na hora — fortalecendo o caixa à vista da loja com percepção alta de valor.
+              </p>
+            </div>
+            <ul class="meta-list">
+              <li><strong>Margem protegida:</strong> substitui o desconto por um presente útil e durável.</li>
+              <li><strong>Transparência:</strong> o próprio cliente entende o benefício recebido.</li>
+            </ul>
+          </div>
+
+          <div class="frosted card">
+            <div>
+              <div class="card-top"><span class="tag">Passo 3 • Display de Balcão</span></div>
+              <h3>Giro no Caixa e Reposição</h3>
+              <p>
+                No balcão fica o display regular da linha ISOPRO SPRAY com QR Code, atendendo tanto a
+                compra por impulso quanto a reposição de quem recebeu o kit Vínculo e voltou à loja.
+              </p>
+            </div>
+            <ul class="meta-list">
+              <li><strong>Formatos:</strong> frascos compactos de 5 ml e 30 ml com flanela.</li>
+              <li><strong>Efeito de retorno:</strong> traz o cliente de volta ao ambiente de compras.</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3 class="sub-block-title">Aplicação Prática por Segmento</h3>
+        <div class="grid-2">
+          <div class="frosted card">
+            <div>
+              <div class="card-top"><span class="tag">Celulares & Assistência</span></div>
+              <h3>Manutenção, Telas e Acessórios</h3>
+              <p>
+                Ao pagar o conserto de tela, troca de bateria ou compra de acessórios no Pix, débito ou
+                dinheiro, o cliente leva o kit Eletrônicos com a marca da assistência. Quando volta para
+                repor no display, adquire películas, cabos e novos serviços.
+              </p>
+            </div>
+          </div>
+
+          <div class="frosted card">
+            <div>
+              <div class="card-top"><span class="tag">Motos & Motopeças</span></div>
+              <h3>Capacetes, Viseiras e Revisão</h3>
+              <p>
+                Na compra de capacete, jaqueta, luvas ou revisão paga no Pix, débito ou dinheiro, o
+                motociclista recebe o kit para viseiras e superfícies compatíveis. Ao retornar para
+                repor no display ou trocar peças, fortalece o vínculo e amplia as compras na loja.
+              </p>
+            </div>
+          </div>
+
+          <div class="frosted card">
+            <div>
+              <div class="card-top"><span class="tag">Óticas</span></div>
+              <h3>Cuidado Diário e Retorno</h3>
+              <p>
+                Na compra de óculos ou lentes no Pix, débito ou dinheiro, o cliente ganha o kit óptico
+                de bolso com a marca da ótica. Na volta para ajuste, limpeza ou nova armação, encontra a
+                reposição pronta no display de balcão.
+              </p>
+            </div>
+          </div>
+
+          <div class="frosted card">
+            <div>
+              <div class="card-top"><span class="tag">Salão & Barbearia</span></div>
+              <h3>Agendamento Recorrente e Mix</h3>
+              <p>
+                Em pacotes de corte, barba, coloração ou tratamento pagos no Pix, débito ou dinheiro, o
+                cliente recebe o kit cortesia para sua rotina. A cada retorno recorrente, mantém a
+                proximidade com o espaço e pode consumir outros itens ou serviços.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="onde-encontrar">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Onde Encontrar</h2>
+            <p>Busque por cidade, estado (UF) ou linha de produto para localizar pontos de venda e atendimento.</p>
+          </div>
+        </div>
+
+        <form class="frosted search-bar" id="searchForm">
+          <input
+            type="text"
+            id="cityInput"
+            placeholder="Digite cidade ou UF (ex.: Imbituba, Criciúma, SC)..."
+            aria-label="Cidade ou UF"
+          />
+          <select id="lineSelect" aria-label="Filtrar por linha">
+            <option value="all">Todas as linhas</option>
+            <option value="Eletrônicos">ISOPRO SPRAY Eletrônicos</option>
+            <option value="Óptico">ISOPRO SPRAY Óptico</option>
+            <option value="ECO Extreme">ISOPRO SPRAY ECO Extreme 3 em 1</option>
+            <option value="ECO Materiais">ISOPRO SPRAY ECO Materiais & Displays</option>
+          </select>
+          <button type="submit" class="btn btn-primary">Buscar</button>
+        </form>
+
+        <div class="grid-3" id="storesGrid"></div>
+
+        <div class="frosted suggest-box">
+          <h3>Quer ver o ISOPRO SPRAY em um local da sua cidade?</h3>
+          <p style="color: var(--muted); font-size: 14px; margin-top: 6px;">
+            Informe a cidade/UF, o produto desejado e o estabelecimento onde você gostaria de encontrar
+            para enviar a sugestão direto no WhatsApp.
+          </p>
+          <form class="suggest-grid" id="suggestForm">
+            <input
+              type="text"
+              id="suggestCity"
+              placeholder="Cidade e UF (ex.: Tubarão - SC)"
+              aria-label="Cidade e UF desejadas"
+              required
+            />
+            <select id="suggestProduct" aria-label="Produto desejado">
+              <option value="Todas as linhas">Produto: Todas as linhas</option>
+              <option value="ISOPRO SPRAY Eletrônicos">ISOPRO SPRAY Eletrônicos</option>
+              <option value="ISOPRO SPRAY Óptico">ISOPRO SPRAY Óptico</option>
+              <option value="ISOPRO SPRAY ECO Extreme 3 em 1">ISOPRO SPRAY ECO Extreme 3 em 1</option>
+              <option value="ISOPRO SPRAY ECO Materiais & Displays">ISOPRO SPRAY ECO Materiais & Displays</option>
+            </select>
+            <input
+              type="text"
+              id="suggestPlace"
+              placeholder="Local onde gostaria de achar (ex.: ótica, loja de moto, barbearia)"
+              aria-label="Local onde gostaria de encontrar"
+              required
+            />
+            <button type="submit" class="btn btn-primary">Enviar no WhatsApp</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section id="representantes">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Quadro de Representantes</h2>
+            <p>Atendimento comercial para implantação de displays, parcerias regionais e pedidos de lojistas.</p>
+          </div>
+        </div>
+
+        <div class="grid-3" id="repsGrid"></div>
+      </div>
+    </section>
+
+    <section id="contato">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Contato e Compra</h2>
+            <p>Fale diretamente para compras, abertura de ponto de venda, reposição ou representação.</p>
+          </div>
+        </div>
+
+        <div class="frosted contact-box">
+          <div>
+            <h3>Atendimento Direto</h3>
+            <p style="color: var(--muted); margin: 10px 0 16px;">
+              Fale direto pelo WhatsApp ou e-mail para negociar lotes, tirar dúvidas comerciais ou solicitar apoio.
+            </p>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+              <a
+                class="btn btn-primary"
+                href="https://wa.me/5548999321549?text=Ol%C3%A1%2C%20gostaria%20de%20informações%20sobre%20o%20ISOPRO%20SPRAY."
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Chamar no WhatsApp
+              </a>
+              <a class="btn btn-secondary" href="mailto:contato@supraverso.com.br?subject=Contato%20ISOPRO%20SPRAY">
+                Enviar E-mail
+              </a>
+            </div>
+          </div>
+
+          <div>
+            <h3>Dados Operacionais e de Emergência</h3>
+            <ul class="meta-list" style="border-top: none; padding-top: 8px;">
+              <li><strong>E-mail de contato:</strong> contato@supraverso.com.br</li>
+              <li><strong>WhatsApp:</strong> (48) 99932-1549</li>
+              <li><strong>Marca & Licenciamento:</strong> ISOPRO SPRAY • Licenciado por Supraverso (CNPJ 19.845.414/0001-40)</li>
+              <li><strong>Fabricação / Distribuição:</strong> Desifect Produtos de Limpeza Ltda — CNPJ 54.111.832/0001-04</li>
+              <li><strong>Responsável Técnico (RT):</strong> Eng. Químico Gustavo Luiz Casarin (13.301.619)</li>
+              <li><strong>Emergência Toxicológica:</strong> CEATOX 0800-722-6001 • CIATox/SC 0800 643 5252</li>
+              <li><strong>SAC da Rotulagem:</strong> sac@vexoquimica.com.br • (48) 99219-7997</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="frosted footer-grid">
+        <div>
+          <p><strong>Marca e Licenciamento:</strong> ISOPRO SPRAY — Licenciado por Supraverso (CNPJ 19.845.414/0001-40) • E-mail: contato@supraverso.com.br</p>
+          <p><strong>Fabricação e Distribuição:</strong> Desifect Produtos de Limpeza Ltda — CNPJ 54.111.832/0001-04 • Est. Geral Pilões, N° 431, Galpão 01, Sul do Rio, Santo Amaro da Imperatriz - SC, 88.140-000</p>
+          <p><strong>Responsável Técnico (RT):</strong> Eng. Químico Gustavo Luiz Casarin (13.301.619)</p>
+        </div>
+        <div>
+          <p><strong>Emergência Toxicológica:</strong> CEATOX 0800-722-6001 • CIATox/SC 0800 643 5252</p>
+          <p><strong>SAC (Rotulagem):</strong> sac@vexoquimica.com.br • (48) 99219-7997</p>
+          <p>Respeite as indicações, compatibilidade de superfícies e precauções de cada embalagem.</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Theme toggle (Escuro / Claro)
+    const htmlEl = document.documentElement;
+    const themeButtons = document.querySelectorAll("[data-theme-choice]");
+    const STORAGE_KEY = "isoprospray_theme";
+
+    function applyTheme(theme) {
+      const next = theme === "light" ? "light" : "dark";
+      htmlEl.setAttribute("data-theme", next);
+      themeButtons.forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.themeChoice === next);
+      });
+      try {
+        localStorage.setItem(STORAGE_KEY, next);
+      } catch (_) {}
+    }
+
+    const savedTheme = (() => {
+      try {
+        return localStorage.getItem(STORAGE_KEY);
+      } catch (_) {
+        return null;
+      }
+    })();
+
+    const systemPrefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+    applyTheme(savedTheme || (systemPrefersLight ? "light" : "dark"));
+
+    themeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => applyTheme(btn.dataset.themeChoice));
+    });
+
+    const PRODUCTS = [
+      {
+        id: "eletronicos",
+        category: "eletronicos",
+        badge: "01 • Eletrônicos",
+        volume: "Kit 5 ml • 70/30",
+        title: "ISOPRO SPRAY Eletrônicos",
+        focus: "Limpeza técnica de secagem rápida para superfícies e componentes compatíveis, com foco em praticidade e acabamento limpo.",
+        audiences: "Usuários de notebooks, celulares e periféricos; assistências técnicas e informática; centrais multimídia e painéis compatíveis.",
+        expansion: "Kits de apoio para técnicos e equipes externas, presença em lojas de celulares e acessórios e entrega complementar em serviços de manutenção.",
+        usage: "Aplicar na flanela de microfibra com o equipamento desligado e em temperatura ambiente.",
+        warning: "Produto inflamável e de uso técnico. Manter afastado de chamas, faíscas e fontes de calor."
+      },
+      {
+        id: "optico",
+        category: "optico",
+        badge: "02 • Óptico",
+        volume: "Kit 5 ml",
+        title: "ISOPRO SPRAY Óptico",
+        focus: "Cuidado suave e equilibrado para superfícies ópticas compatíveis, favorecendo nitidez visual e porte diário no bolso ou estojo.",
+        audiences: "Usuários de óculos de grau e solares; óticas e varejo óptico; fotografia, relojoaria, binóculos e superfícies compatíveis.",
+        expansion: "Cortesia vinculada em óticas a partir do lote Vínculo, reposição rápida no caixa e presença em espaços ligados a visão e precisão.",
+        usage: "Borrifar na flanela de microfibra e passar com movimentos leves e uniformes.",
+        warning: "Uso externo. Conferir compatibilidade com tratamentos especiais de lentes antes da aplicação."
+      },
+      {
+        id: "extreme",
+        category: "extreme",
+        badge: "03 • ECO Extreme 3 em 1",
+        volume: "Kit 30 ml • Sem álcool",
+        title: "ISOPRO SPRAY ECO Extreme 3 em 1",
+        focus: "Fórmula aquosa sem álcool com proposta de limpeza, ação antiembaçante e hidrorrepelência para rotinas expostas a chuva, umidade e variação térmica.",
+        audiences: "Motociclistas e ciclistas; praticantes de esportes e atividades externas; usuários de viseiras, capacetes, óculos esportivos e vidros compatíveis.",
+        expansion: "Displays em motopeças, oficinas de motos e lojas de bike/outdoor, além de cortesia vinculada na compra de capacetes e equipamentos.",
+        usage: "Aplicar pequena quantidade na flanela e espalhar de forma homogênea sobre a superfície limpa.",
+        warning: "Uso externo. Validar compatibilidade com revestimentos específicos indicados pelo fabricante."
+      },
+      {
+        id: "materiais",
+        category: "materiais",
+        badge: "04 • ECO Materiais & Displays",
+        volume: "Kit 30 ml • Sem álcool",
+        title: "ISOPRO SPRAY ECO Materiais & Displays",
+        focus: "Limpeza suave sem álcool voltada à conservação visual, aspecto renovado/hidratado e redução de acúmulo de poeira/estática em superfícies sensíveis.",
+        audiences: "Comunicação visual, acrílicos, displays, totens e balcões expositores; ambientes corporativos, residenciais e mostruários.",
+        expansion: "Conservação de expositores e vitrines do próprio lojista, venda para clientes que mantêm acrílicos/displays e pacotes para montadoras e sinalização.",
+        usage: "Borrifar na flanela de microfibra e aplicar suavemente sobre superfícies plásticas ou expositivas compatíveis.",
+        warning: "Uso externo. Aplicar com moderação em acabamentos sensíveis."
+      }
+    ];
+
+    // Edite esta lista com os pontos de venda confirmados
+    const STORES = [
+      {
+        name: "Atendimento Regional — Litoral Sul / SC",
+        city: "Imbituba",
+        uf: "SC",
+        lines: ["Eletrônicos", "Óptico", "ECO Extreme", "ECO Materiais"],
+        note: "Disponibilidade de kits e display de balcão para lojistas e parceiros da região."
+      },
+      {
+        name: "Atendimento Regional — Sul Catarinense",
+        city: "Criciúma",
+        uf: "SC",
+        lines: ["Eletrônicos", "Óptico", "ECO Extreme", "ECO Materiais"],
+        note: "Atendimento comercial para pontos de venda, assistências e ações do Programa Vínculo."
+      }
+    ];
+
+    // Edite esta lista com o quadro de representantes
+    const REPRESENTATIVES = [
+      {
+        name: "Marcos A. Soares",
+        role: "Coordenação Comercial & Parcerias",
+        region: "Santa Catarina / Atendimento Nacional",
+        focus: "Displays PDV, Programa Vínculo e Novos Parceiros",
+        phone: "5548999321549",
+        phoneLabel: "(48) 99932-1549"
+      },
+      {
+        name: "Representante Regional — A Definir",
+        role: "Representante Comercial",
+        region: "Região / Estado a cadastrar",
+        focus: "Implantação de displays PDV e reposição de kits",
+        phone: "5548999321549",
+        phoneLabel: "Solicitar vaga / contato"
+      },
+      {
+        name: "Representante Regional — A Definir",
+        role: "Representante Comercial",
+        region: "Região / Estado a cadastrar",
+        focus: "Atendimento a lojistas e ciclo do Programa Vínculo",
+        phone: "5548999321549",
+        phoneLabel: "Solicitar vaga / contato"
+      }
+    ];
+
+    const productsGrid = document.getElementById("productsGrid");
+    const filterChips = document.querySelectorAll("#productFilters .chip");
+
+    function renderProducts(filter = "all") {
+      const items = filter === "all"
+        ? PRODUCTS
+        : PRODUCTS.filter((p) => p.category === filter);
+
+      productsGrid.innerHTML = items.map((p) => `
+        <article class="frosted card">
+          <div>
+            <div class="card-top">
+              <span class="tag">${p.badge}</span>
+              <span class="vol">${p.volume}</span>
+            </div>
+            <h3>${p.title}</h3>
+            <p>${p.focus}</p>
+          </div>
+          <div>
+            <ul class="meta-list" style="margin-bottom: 10px;">
+              <li><strong>Públicos & Aplicações:</strong> ${p.audiences}</li>
+              <li><strong>Expansões possíveis:</strong> ${p.expansion}</li>
+              <li><strong>Modo de uso:</strong> ${p.usage}</li>
+            </ul>
+            <div class="alert-note">${p.warning}</div>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    filterChips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        filterChips.forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        renderProducts(chip.dataset.filter);
+      });
+    });
+
+    const searchForm = document.getElementById("searchForm");
+    const cityInput = document.getElementById("cityInput");
+    const lineSelect = document.getElementById("lineSelect");
+    const storesGrid = document.getElementById("storesGrid");
+
+    function renderStores() {
+      const term = cityInput.value.trim().toLowerCase();
+      const selectedLine = lineSelect.value;
+
+      const filtered = STORES.filter((store) => {
+        const matchesTerm = !term ||
+          store.city.toLowerCase().includes(term) ||
+          store.uf.toLowerCase().includes(term) ||
+          store.name.toLowerCase().includes(term);
+
+        const matchesLine = selectedLine === "all" || store.lines.includes(selectedLine);
+        return matchesTerm && matchesLine;
+      });
+
+      if (!filtered.length) {
+        const queryLabel = cityInput.value.trim() || "este filtro";
+        storesGrid.innerHTML = `
+          <div class="frosted empty-box" style="grid-column: 1 / -1;">
+            <h3>Atendimento sob consulta para "${queryLabel}"</h3>
+            <p>
+              Você pode consultar disponibilidade na região ou enviar a indicação do local onde
+              gostaria de encontrar o produto logo abaixo.
+            </p>
+            <a
+              href="https://wa.me/5548999321549?text=Ol%C3%A1%2C%20gostaria%20de%20consultar%20ISOPRO%20SPRAY%20na%20regi%C3%A3o%20de%20${encodeURIComponent(queryLabel)}."
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-primary"
+            >
+              Consultar no WhatsApp
+            </a>
+          </div>
+        `;
+        return;
+      }
+
+      storesGrid.innerHTML = filtered.map((store) => `
+        <article class="frosted card">
+          <div>
+            <div class="card-top">
+              <span class="tag">${store.city} — ${store.uf}</span>
+            </div>
+            <h3>${store.name}</h3>
+            <p>${store.note}</p>
+          </div>
+          <ul class="meta-list">
+            <li><strong>Linhas:</strong> ${store.lines.join(" • ")}</li>
+          </ul>
+        </article>
+      `).join("");
+    }
+
+    searchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      renderStores();
+    });
+
+    cityInput.addEventListener("input", renderStores);
+    lineSelect.addEventListener("change", renderStores);
+
+    // Sugestão de cidade/local via WhatsApp
+    const suggestForm = document.getElementById("suggestForm");
+    suggestForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const city = document.getElementById("suggestCity").value.trim();
+      const product = document.getElementById("suggestProduct").value;
+      const place = document.getElementById("suggestPlace").value.trim();
+
+      const msg =
+        `Olá! Gostaria de sugerir um ponto para encontrar o ISOPRO SPRAY:\n` +
+        `• Cidade/UF: ${city}\n` +
+        `• Produto: ${product}\n` +
+        `• Local sugerido: ${place}`;
+
+      const url = `https://wa.me/5548999321549?text=${encodeURIComponent(msg)}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    });
+
+    const repsGrid = document.getElementById("repsGrid");
+    repsGrid.innerHTML = REPRESENTATIVES.map((rep) => `
+      <article class="frosted card">
+        <div>
+          <div class="card-top">
+            <span class="tag">${rep.region}</span>
+          </div>
+          <h3>${rep.name}</h3>
+          <p style="margin-bottom: 6px;"><strong>${rep.role}</strong></p>
+          <p>${rep.focus}</p>
+        </div>
+        <div>
+          <p style="font-size: 13px; color: var(--muted); margin-bottom: 10px;">Contato: ${rep.phoneLabel}</p>
+          <a
+            href="https://wa.me/${rep.phone}?text=Olá%2C%20falo%20a%20respeito%20do%20ISOPRO%20SPRAY%20(${encodeURIComponent(rep.region)})."
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-secondary"
+            style="width: 100%;"
+          >
+            Falar com Representante
+          </a>
+        </div>
+      </article>
+    `).join("");
+
+    renderProducts();
+    renderStores();
+  </script>
+</body>
+</html>

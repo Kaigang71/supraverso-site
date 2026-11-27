@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Supraverso - A Nova Era da IA em 2027</title>
+  <style>
+    :root {
+      --bg-color: #050505;
+      --card-bg: #111116;
+      --border-color: #22222e;
+      --text-main: #f0f0f5;
+      --text-muted: #8a8a9e;
+      --accent-color: #00e5ff;
+      --accent-glow: rgba(0, 229, 255, 0.15);
+      --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-family: var(--font-family);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 2rem 1rem;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Ambient Background Effect */
+    .glow-effect {
+      position: absolute;
+      width: 400px;
+      height: 400px;
+      background: radial-gradient(circle, var(--accent-glow) 0%, rgba(0,0,0,0) 70%);
+      top: 10%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .container {
+      max-width: 900px;
+      width: 100%;
+      z-index: 1;
+      text-align: center;
+      margin: auto 0;
+    }
+
+    .brand {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 4px;
+      color: var(--accent-color);
+      margin-bottom: 1.5rem;
+      font-weight: 600;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 1rem;
+      background: linear-gradient(180deg, #ffffff 0%, #a0a0b0 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: clamp(1rem, 2.5vw, 1.25rem);
+      color: var(--text-muted);
+      max-width: 650px;
+      margin: 0 auto 3rem auto;
+      line-height: 1.6;
+    }
+
+    /* Countdown Styling */
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 3.5rem;
+    }
+
+    .time-card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      padding: 1.5rem 0.5rem;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: border-color 0.3s ease;
+    }
+
+    .time-card:hover {
+      border-color: rgba(0, 229, 255, 0.4);
+    }
+
+    .time-value {
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 700;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .time-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+    }
+
+    /* Features Section */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1.5rem;
+      text-align: left;
+      margin-bottom: 3rem;
+    }
+
+    .feature-card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+
+    .feature-icon {
+      font-size: 1.5rem;
+      margin-bottom: 0.75rem;
+      display: inline-block;
+    }
+
+    .feature-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      color: var(--text-main);
+    }
+
+    .feature-desc {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Footer */
+    footer {
+      z-index: 1;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      text-align: center;
+      padding-top: 2rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      width: 100%;
+      max-width: 900px;
+    }
+
+    footer a {
+      color: var(--accent-color);
+      text-decoration: none;
+    }
+
+    /* Responsive adjustment for small screens */
+    @media (max-width: 500px) {
+      .countdown-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="glow-effect"></div>
+
+  <div class="container">
+    <div class="brand">SUPRAVERSO.COM.BR</div>
+    <h1>Estamos Evoluindo para o Futuro</h1>
+    <p class="subtitle">
+      O ecossistema Supraverso está passando por uma reformulação completa. Em breve, você terá acesso a uma nova plataforma integrada com Inteligência Artificial interna proprietária.
+    </p>
+
+    <!-- Countdown Timer -->
+    <div class="countdown-grid">
+      <div class="time-card">
+        <span class="time-value" id="days">00</span>
+        <span class="time-label">Dias</span>
+      </div>
+      <div class="time-card">
+        <span class="time-value" id="hours">00</span>
+        <span class="time-label">Horas</span>
+      </div>
+      <div class="time-card">
+        <span class="time-value" id="minutes">00</span>
+        <span class="time-label">Minutos</span>
+      </div>
+      <div class="time-card">
+        <span class="time-value" id="seconds">00</span>
+        <span class="time-label">Segundos</span>
+      </div>
+    </div>
+
+    <!-- Improvements Overview -->
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">🤖</div>
+        <div class="feature-title">IA Interna Dedicada</div>
+        <div class="feature-desc">Integração nativa de novos modelos inteligentes para automatizar e otimizar todas as interações dentro da plataforma.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <div class="feature-title">Alta Performance</div>
+        <div class="feature-desc">Nova arquitetura de infraestrutura focada em baixíssima latência, máxima segurança e estabilidade.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🎨</div>
+        <div class="feature-title">Interface Redefinida</div>
+        <div class="feature-desc">Uma nova experiência visual e de usuário, mais fluida, responsiva e centrada em produtividade.</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>&copy; 2026 Supraverso. Todos os direitos reservados. | Contato: <a href="mailto:contato@supraverso.com.br">contato@supraverso.com.br</a></p>
+  </footer>
+
+  <script>
+    // Target date: January 1, 2027
+    const targetDate = new Date('January 1, 2027 00:00:00').getTime();
+
+    function updateCountdown() {
+      const now = new Date().getTime();
+      const difference = targetDate - now;
+
+      if (difference <= 0) {
+        document.getElementById('days').innerText = "00";
+        document.getElementById('hours').innerText = "00";
+        document.getElementById('minutes').innerText = "00";
+        document.getElementById('seconds').innerText = "00";
+        return;
+      }
+
+      const days = Math.floor(difference / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const minutes = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((difference % (1000 * 60)) / 1000);
+
+      document.getElementById('days').innerText = days < 10 ? '0' + days : days;
+      document.getElementById('hours').innerText = hours < 10 ? '0' + hours : hours;
+      document.getElementById('minutes').innerText = minutes < 10 ? '0' + minutes : minutes;
+      document.getElementById('seconds').innerText = seconds < 10 ? '0' + seconds : seconds;
+    }
+
+    // Run on load and every second
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+  </script>
+</body>
+</html>
