@@ -78,7 +78,7 @@
         <button type="button" class="btn btn-danger" id="btnClear">Limpar Rota</button>
       </div>
       <div class="controls" style="grid-template-columns: 1fr; margin-top: 8px;">
-        <button type="button" class="btn btn-secondary" id="btnLoadSample">Carregar 4 Pontos de Exemplo</button>
+        <button type="button" class="btn btn-secondary" id="btnLoadSample">Carregar pontos de exemplo</button>
       </div>
 
       <div class="extra-toolbar">
@@ -134,9 +134,13 @@
           <strong>Mapa da Rota &amp; Sequência de Pontos</strong>
           <span id="embeddedMapSummary">Carregue pontos para visualizar o mapa e a sequência ordenada abaixo.</span>
         </div>
-        <a id="embeddedMapExternalLink" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Abrir em Nova Aba</a>
       </div>
       <div id="routeMap"></div>
+      <div id="mapPickHint" class="map-pick-hint" role="status" aria-live="polite">
+        <strong>Escolha a localização</strong>
+        <span>Clique diretamente no ponto desejado no mapa. Depois disso, o cadastro da empresa será reaberto.</span>
+        <button type="button" class="btn btn-secondary" id="btnCancelMapPick">Cancelar seleção</button>
+      </div>
       <div class="extra-toolbar">
         <button type="button" class="btn btn-secondary" id="btnGroupCity">Agrupar por cidade</button>
         <button type="button" class="btn btn-secondary" id="btnUngroupCity">Lista única</button>

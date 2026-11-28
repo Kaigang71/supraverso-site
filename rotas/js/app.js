@@ -1,7 +1,7 @@
 
 import {loadState,saveState,normalizeStop,makeBackup,restoreBackup} from "./storage.js";
 import {buildAgendorCsv} from "./agendor.js";
-import {initMap,showStops,drawRoute,chooseOnMap,invalidateMap} from "./map.js";
+import {initMap,showStops,drawRoute,chooseOnMap,invalidateMap,cancelMapPick} from "./map.js";
 import {optimizeStops,nearestNeighbor} from "./routes.js";
 import {fields,renderCompanyFields,readCompanyForm,geocodeAddress} from "./companies.js";
 import {nextStatus,makeSummary,dashboard} from "./visits.js";
@@ -20,9 +20,6 @@ function render(){
  $("btnOptimize").disabled=total<2;$("btnExportAgendorCsv").disabled=!total;$("btnToggleSummary").disabled=!total;
  $("dashboardGrid").innerHTML=dashboard(stops).map(x=>`<div class="dashboard-card"><strong>${x.value}</strong><span>${x.label}</span></div>`).join("");
  $("embeddedMapPanel").classList.toggle("open", total>0);
- if(total){const ordered=state.stops;const origin=ordered[0];const dest=ordered[ordered.length-1];const wp=ordered.slice(1,-1).slice(0,8).map(p=>`${p.lat},${p.lon}`).join("|");
-  let link=`https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lon}&destination=${dest.lat},${dest.lon}&travelmode=driving`;
-  if(wp)link+=`&waypoints=${encodeURIComponent(wp)}`;$("embeddedMapExternalLink").href=link;}
  const q=$("filterText").value.trim().toLowerCase();
  const shown=stops.map((s,i)=>({s,i})).filter(({s})=>(activeStatusFilter==="all"||(s.status||"pending")===activeStatusFilter)&&(!q||[s.name,s.desc,s.contactName,s.interest,s.note,s.city,s.cnpj].some(v=>(v||"").toLowerCase().includes(q))));
  const card=({s,i})=>`<article class="frosted stop-card ${s.status==="visited"?"visited":s.status==="return"?"return-later":""}">
@@ -74,9 +71,30 @@ $("btnOptimize").addEventListener("click",async()=>{
 });
 $("btnStartGps").addEventListener("click",()=>{if(!navigator.geolocation){status("GPS não disponível.");return;}status("Obtendo GPS...");navigator.geolocation.getCurrentPosition(p=>{userLocation={lat:p.coords.latitude,lon:p.coords.longitude};status("GPS definido como origem da próxima otimização.");},()=>status("Não foi possível obter GPS. Verifique a permissão."),{enableHighAccuracy:true,timeout:15000});});
 $("btnClear").addEventListener("click",()=>{if(!confirm("Limpar os pontos da rota? O cadastro local será removido desta lista."))return;state.stops=[];state.distKm=null;state.timeMin=null;render();status("Lista de rota limpa.");});
-$("btnLoadSample").addEventListener("click",()=>{state.stops=[[-28.2400,-48.6685,"Centro Imbituba"],[-28.2298,-48.6762,"Nova Brasília Imbituba"],[-28.2525,-48.6850,"Araçatuba Imbituba"],[-28.0235,-48.6208,"Garopaba Centro"]].map(([lat,lon,name])=>normalizeStop({lat,lon,name:"Ponto - "+name,city:name.includes("Garopaba")?"Garopaba":"Imbituba",status:"pending"}));render();status("4 pontos de exemplo carregados.");});
+$("btnLoadSample").addEventListener("click",()=>{state.stops=[[-28.2400,-48.6685,"Centro Imbituba"],[-28.2298,-48.6762,"Nova Brasília Imbituba"],[-28.2525,-48.6850,"Araçatuba Imbituba"],[-28.0235,-48.6208,"Garopaba Centro"]].map(([lat,lon,name])=>normalizeStop({lat,lon,name:"Ponto - "+name,city:name.includes("Garopaba")?"Garopaba":"Imbituba",status:"pending"}));render();status("Pontos de exemplo carregados.");});
 $("btnNewCompany").addEventListener("click",()=>openCompany());$("btnManualVisit").addEventListener("click",()=>openCompany());$("btnCloseModal").addEventListener("click",closeCompany);companyForm.addEventListener("submit",saveCompany);
-$("btnPickMap").addEventListener("click",()=>{closeCompany();$("embeddedMapPanel").classList.add("open");invalidateMap();chooseOnMap(({lat, lng})=>{openCompany();pickedCoords={lat,lon:lng};status("Coordenadas selecionadas no mapa. Complete os dados da empresa.");});});
+$("btnPickMap").addEventListener("click",()=>{
+ closeCompany();
+ $("embeddedMapPanel").classList.add("open");
+ $("mapPickHint").classList.add("visible");
+ $("routeMap").classList.add("map-picking");
+ $("embeddedMapPanel").scrollIntoView({behavior:"smooth",block:"center"});
+ invalidateMap();
+ chooseOnMap(({lat,lng})=>{
+  $("mapPickHint").classList.remove("visible");
+  $("routeMap").classList.remove("map-picking");
+  openCompany();
+  pickedCoords={lat,lon:lng};
+  status("Localização selecionada. Complete os dados da empresa e salve.");
+ });
+});
+$("btnCancelMapPick").addEventListener("click",()=>{
+ cancelMapPick();
+ $("mapPickHint").classList.remove("visible");
+ $("routeMap").classList.remove("map-picking");
+ openCompany();
+ status("Seleção no mapa cancelada.");
+});
 $("btnGroupCity").addEventListener("click",()=>{groupByCity=true;render();});$("btnUngroupCity").addEventListener("click",()=>{groupByCity=false;render();});
 $("stopsList").addEventListener("input",e=>{const el=e.target;if(!el.dataset.id||!el.dataset.field)return;const s=state.stops.find(x=>x.id===el.dataset.id);if(s){s[el.dataset.field]=el.value;persist();}});
 $("stopsList").addEventListener("change",e=>{const el=e.target;if(el.dataset.id&&el.dataset.field){const s=state.stops.find(x=>x.id===el.dataset.id);if(s){s[el.dataset.field]=el.value;persist();render();}}});

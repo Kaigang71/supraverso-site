@@ -30,7 +30,9 @@ export function drawRoute(coords){
 }
 export function chooseOnMap(callback){
   pickHandler=callback;
-  alert("Clique no mapa para definir a localização da empresa.");
+}
+export function cancelMapPick(){
+  pickHandler=null;
 }
 export function invalidateMap(){setTimeout(()=>map?.invalidateSize(),150);}
 function escapeHtml(v){return String(v||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
