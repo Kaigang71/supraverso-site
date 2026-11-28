@@ -627,118 +627,6 @@
       word-break: break-word;
     }
 
-
-    .map-panel {
-      border-radius: 20px 10px 20px 10px;
-      padding: 16px 20px;
-      margin-bottom: 16px;
-      display: none;
-    }
-
-    .map-panel.open {
-      display: block;
-    }
-
-    .map-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-
-    .map-head strong {
-      display: block;
-      font-size: 15px;
-    }
-
-    .map-head span {
-      font-size: 12.5px;
-      color: var(--muted);
-    }
-
-    .map-frame-wrap {
-      width: 100%;
-      height: 680px;
-      border-radius: 14px;
-      overflow: hidden;
-      border: 1px solid var(--glass-border);
-      background: var(--input-bg);
-      margin-bottom: 14px;
-    }
-
-    .map-frame-wrap iframe {
-      width: 100%;
-      height: 100%;
-      border: 0;
-      display: block;
-    }
-
-    .route-sequence-box {
-      border-top: 1px solid var(--glass-border);
-      padding-top: 12px;
-    }
-
-    .route-sequence-title {
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-      margin-bottom: 10px;
-    }
-
-    .route-seq-list {
-      list-style: none;
-      display: grid;
-      gap: 8px;
-    }
-
-    .route-seq-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: var(--input-bg);
-      border: 1px solid var(--glass-border);
-    }
-
-    .route-seq-badge {
-      min-width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      background: var(--tag-bg);
-      color: var(--accent-2);
-      border: 1px solid var(--accent-2);
-      font-size: 12px;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      margin-top: 1px;
-    }
-
-    .route-seq-body {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .route-seq-name {
-      font-size: 13.5px;
-      font-weight: 700;
-      color: var(--text);
-    }
-
-    .route-seq-desc {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 2px;
-      word-break: break-word;
-    }
-
     @media (max-width: 760px) {
       .stats-row, .config-row, .visit-grid {
         grid-template-columns: 1fr;
@@ -821,9 +709,6 @@
       <div class="controls" style="grid-template-columns: 1fr; margin-top: 8px;">
         <button type="button" class="btn btn-secondary" id="btnLoadSample">Carregar 4 Pontos de Exemplo</button>
       </div>
-      <div class="controls" style="grid-template-columns: 1fr; margin-top: 8px;">
-        <button type="button" class="btn btn-secondary" id="btnLoadSample">Carregar 4 Pontos de Exemplo</button>
-      </div>
 
       <div class="status" id="statusMsg"></div>
     </section>
@@ -859,23 +744,6 @@
       </div>
       <input type="search" class="search-input" id="filterText" placeholder="Filtrar empresa, contato, interesse ou nota..." />
     </div>
-
-    <section class="frosted map-panel" id="embeddedMapPanel">
-      <div class="map-head">
-        <div>
-          <strong>Mapa da Rota &amp; Sequência de Pontos</strong>
-          <span id="embeddedMapSummary">Carregue pontos para visualizar o mapa e a sequência ordenada abaixo.</span>
-        </div>
-        <a id="embeddedMapExternalLink" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Abrir em Nova Aba</a>
-      </div>
-      <div class="map-frame-wrap">
-        <iframe id="embeddedMapFrame" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Mapa da Rota no Google Maps"></iframe>
-      </div>
-      <div class="route-sequence-box">
-        <div class="route-sequence-title">Sequência Atual e Descrições</div>
-        <ol class="route-seq-list" id="routeSequenceList"></ol>
-      </div>
-    </section>
 
     <section class="frosted map-panel" id="embeddedMapPanel">
       <div class="map-head">
@@ -956,133 +824,6 @@
     const btnOptimize = document.getElementById("btnOptimize");
     const btnStartGps = document.getElementById("btnStartGps");
     const btnClear = document.getElementById("btnClear");
-    const btnLoadSample = document.getElementById("btnLoadSample");
-    const embeddedMapPanel = document.getElementById("embeddedMapPanel");
-    const embeddedMapFrame = document.getElementById("embeddedMapFrame");
-    const embeddedMapSummary = document.getElementById("embeddedMapSummary");
-    const embeddedMapExternalLink = document.getElementById("embeddedMapExternalLink");
-    const routeSequenceList = document.getElementById("routeSequenceList");
-
-    const SAMPLE_STOPS = [
-      {
-        name: "Ponto 01 - Centro Imbituba",
-        desc: "Estabelecimento exemplo na região central de Imbituba • Foco: Display Balcão",
-        contactName: "",
-        phone: "",
-        interest: "Display Balcão",
-        note: "",
-        visitedAt: "",
-        status: "pending",
-        lat: -28.2400,
-        lon: -48.6685
-      },
-      {
-        name: "Ponto 02 - Nova Brasília Imbituba",
-        desc: "Ponto de prospecção em Nova Brasília • Foco: Programa Vínculo (54 kits)",
-        contactName: "",
-        phone: "",
-        interest: "Programa Vínculo (54 kits)",
-        note: "",
-        visitedAt: "",
-        status: "pending",
-        lat: -28.2298,
-        lon: -48.6762
-      },
-      {
-        name: "Ponto 03 - Araçatuba Imbituba",
-        desc: "Parada de teste na região de Araçatuba • Foco: Display + Vínculo",
-        contactName: "",
-        phone: "",
-        interest: "Display + Vínculo",
-        note: "",
-        visitedAt: "",
-        status: "pending",
-        lat: -28.2525,
-        lon: -48.6850
-      },
-      {
-        name: "Ponto 04 - Garopaba Centro",
-        desc: "Estabelecimento de referência em Garopaba • Foco: Retornar depois",
-        contactName: "",
-        phone: "",
-        interest: "Retornar depois",
-        note: "",
-        visitedAt: "",
-        status: "pending",
-        lat: -28.0235,
-        lon: -48.6208
-      }
-    ];
-
-    function buildMapsUrls(stops, origin) {
-      const routeStops = stops.slice(0, 10);
-      const originStr = origin ? `${origin.lat},${origin.lon}` : `${routeStops[0].lat},${routeStops[0].lon}`;
-      const destStop = routeStops[routeStops.length - 1];
-      const destStr = `${destStop.lat},${destStop.lon}`;
-      const waypointStops = origin ? routeStops.slice(0, -1) : routeStops.slice(1, -1);
-      const waypointsStr = waypointStops.map((p) => `${p.lat},${p.lon}`).join("|");
-
-      let dirUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(originStr)}&destination=${encodeURIComponent(destStr)}&travelmode=driving`;
-      if (waypointsStr) {
-        dirUrl += `&waypoints=${encodeURIComponent(waypointsStr)}`;
-      }
-
-      const allCoords = routeStops.map((p) => `${p.lat},${p.lon}`);
-      let embedUrl = "";
-      if (allCoords.length === 1) {
-        embedUrl = `https://www.google.com/maps?q=${encodeURIComponent(allCoords[0])}&z=13&output=embed`;
-      } else {
-        const startCoord = origin ? `${origin.lat},${origin.lon}` : allCoords[0];
-        const destCoord = allCoords[allCoords.length - 1];
-        const midCoords = origin ? allCoords.slice(0, -1) : allCoords.slice(1, -1);
-        const daddrChain = [...midCoords, destCoord].join("+to:");
-        embedUrl = `https://www.google.com/maps?saddr=${encodeURIComponent(startCoord)}&daddr=${encodeURIComponent(daddrChain)}&output=embed`;
-      }
-      return { dirUrl, embedUrl };
-    }
-
-    function renderEmbeddedMapAndSequence() {
-      const total = state.stops.length;
-      if (!total) {
-        embeddedMapPanel.classList.remove("open");
-        embeddedMapFrame.src = "about:blank";
-        routeSequenceList.innerHTML = "";
-        return;
-      }
-
-      embeddedMapPanel.classList.add("open");
-      const { dirUrl, embedUrl } = buildMapsUrls(state.stops, userLocation);
-      embeddedMapExternalLink.href = dirUrl;
-      if (embeddedMapFrame.src !== embedUrl) {
-        embeddedMapFrame.src = embedUrl;
-      }
-
-      const shownCount = Math.min(total, 10);
-      const extraPlotNote = total > 10 ? ` (exibindo os 10 primeiros no mapa embutido)` : "";
-      const distInfo = state.distKm ? ` • ${state.distKm} km` : "";
-      const timeInfo = state.timeMin ? ` • ${state.timeMin} min` : "";
-      embeddedMapSummary.textContent = `${shownCount} de ${total} ${total === 1 ? "ponto plotado" : "pontos plotados"} no mapa${extraPlotNote}${distInfo}${timeInfo}.`;
-
-      routeSequenceList.innerHTML = state.stops.map((stop, idx) => {
-        const st = stop.status || "pending";
-        const statusText = st === "visited" ? "Visitado" : st === "return" ? "Retornar" : "Pendente";
-        const details = [];
-        if (stop.desc) details.push(stop.desc);
-        if (stop.interest) details.push(`Foco: ${stop.interest}`);
-        if (stop.note) details.push(`Obs: ${stop.note}`);
-        details.push(`Coords: ${stop.lat.toFixed(6)}, ${stop.lon.toFixed(6)}`);
-
-        return `
-          <li class="route-seq-item">
-            <div class="route-seq-badge">${idx + 1}</div>
-            <div class="route-seq-body">
-              <div class="route-seq-name">${escapeHtml(stop.name)} • <span style="color: var(--muted); font-weight: 600;">${statusText}</span></div>
-              <div class="route-seq-desc">${escapeHtml(details.join(" • "))}</div>
-            </div>
-          </li>
-        `;
-      }).join("");
-    }
     const btnLoadSample = document.getElementById("btnLoadSample");
     const embeddedMapPanel = document.getElementById("embeddedMapPanel");
     const embeddedMapFrame = document.getElementById("embeddedMapFrame");
@@ -1257,8 +998,6 @@
       if (summaryPanel.classList.contains("open") && total > 0) {
         summaryText.value = buildTextSummary();
       }
-
-      renderEmbeddedMapAndSequence();
 
       renderEmbeddedMapAndSequence();
 
@@ -1634,14 +1373,6 @@
       } finally {
         btnOptimize.disabled = false;
       }
-    });
-
-    btnLoadSample.addEventListener("click", () => {
-      state.stops = SAMPLE_STOPS.map((item) => ({ ...item }));
-      state.distKm = null;
-      state.timeMin = null;
-      setStatus('4 pontos de exemplo carregados. Confira o mapa e a sequência abaixo ou clique em "Otimizar Rota".');
-      render();
     });
 
     btnLoadSample.addEventListener("click", () => {
