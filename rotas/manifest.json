@@ -1,9 +1,0 @@
-{
-  "name": "Supraverso Rotas",
-  "short_name": "Rotas",
-  "description": "Planejador e otimizador de rotas de visitas com KML e KMZ",
-  "start_url": "./index.html",
-  "display": "standalone",
-  "background_color": "#080c14",
-  "theme_color": "#0284c7"
-}
