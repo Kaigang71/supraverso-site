@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Supraverso Rotas</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0284c7">
+  <!-- Biblioteca leve para descompactar arquivos KMZ direto no celular -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --success: #16a34a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; padding-bottom: 80px; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+    h1 { font-size: 1.25rem; margin: 0; color: #38bdf8; }
+    .badge { background: var(--card); border: 1px solid var(--border); padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; color: var(--muted); }
+    
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 16px; }
+    .file-label {
+      display: block; text-align: center; background: #0f172a; border: 2px dashed #38bdf8;
+      padding: 18px; border-radius: 10px; cursor: pointer; font-weight: 600; color: #38bdf8;
+    }
+    input[type="file"] { display: none; }
+    
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    button {
+      border: none; border-radius: 8px; padding: 12px; font-weight: 600; font-size: 0.9rem;
+      cursor: pointer; color: white; transition: 0.2s;
+    }
+    .btn-opt { background: var(--primary); grid-column: span 2; font-size: 1rem; }
+    .btn-opt:hover { background: var(--primary-hover); }
+    .btn-opt:disabled { background: #475569; cursor: not-allowed; }
+    .btn-clear { background: #dc2626; }
+    .btn-gps { background: #475569; }
+    
+    .status { font-size: 0.85rem; color: #fbbf24; margin-top: 10px; text-align: center; min-height: 20px; }
+    
+    .stop-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .stop-card.done { opacity: 0.5; border-color: var(--success); }
+    .stop-top { display: flex; align-items: flex-start; gap: 10px; }
+    .stop-num {
+      background: var(--primary); color: white; font-weight: bold; min-width: 28px; height: 28px;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem;
+    }
+    .stop-card.done .stop-num { background: var(--success); }
+    .stop-info { flex: 1; }
+    .stop-name { font-weight: 600; font-size: 1rem; margin-bottom: 2px; }
+    .stop-card.done .stop-name { text-decoration: line-through; }
+    .stop-desc { font-size: 0.8rem; color: var(--muted); }
+    
+    .stop-actions { display: flex; gap: 8px; margin-top: 4px; }
+    .btn-nav { flex: 1; padding: 8px; font-size: 0.85rem; text-align: center; text-decoration: none; border-radius: 6px; font-weight: 600; color: white; }
+    .maps { background: #2563eb; }
+    .waze { background: #0891b2; }
+    .btn-check { background: #334155; padding: 8px 12px; font-size: 0.85rem; }
+    .stop-card.done .btn-check { background: var(--success); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Supraverso Rotas</h1>
+    <span class="badge" id="counter">0 paradas</span>
+  </header>
+
+  <div class="panel">
+    <label class="file-label" for="fileInput">
+      📂 Importar .KML ou .KMZ do Google Earth
+    </label>
+    <input type="file" id="fileInput" accept=".kml,.kmz">
+
+    <div class="controls">
+      <button class="btn-opt" id="btnOptimize" disabled>🚀 Otimizar Rota (Rede Viária)</button>
+      <button class="btn-gps" id="btnStartGps">📍 Partir da minha posição</button>
+      <button class="btn-clear" id="btnClear">🗑️ Limpar Lista</button>
+    </div>
+    <div class="status" id="statusMsg"></div>
+  </div>
+
+  <div id="stopsList"></div>
+
+  <script>
+    // Registra o Service Worker para permitir instalação no celular
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    let stops = JSON.parse(localStorage.getItem('supraverso_rotas') || '[]');
+    let userLocation = null;
+
+    const fileInput = document.getElementById('fileInput');
+    const btnOptimize = document.getElementById('btnOptimize');
+    const btnClear = document.getElementById('btnClear');
+    const btnStartGps = document.getElementById('btnStartGps');
+    const statusMsg = document.getElementById('statusMsg');
+    const stopsList = document.getElementById('stopsList');
+    const counter = document.getElementById('counter');
+
+    function setStatus(msg) {
+      statusMsg.textContent = msg;
+    }
+
+    function saveAndRender() {
+      localStorage.setItem('supraverso_rotas', JSON.stringify(stops));
+      const doneCount = stops.filter(s => s.done).length;
+      counter.textContent = `${doneCount}/${stops.length} concluídas`;
+      btnOptimize.disabled = stops.length < 2;
+
+      stopsList.innerHTML = '';
+      stops.forEach((stop, index) => {
+        const card = document.createElement('div');
+        card.className = `stop-card ${stop.done ? 'done' : ''}`;
+        
+        const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${stop.lat},${stop.lon}`;
+        const wazeUrl = `https://waze.com/ul?ll=${stop.lat},${stop.lon}&navigate=yes`;
+
+        card.innerHTML = `
+          <div class="stop-top">
+            <div class="stop-num">${index + 1}</div>
+            <div class="stop-info">
+              <div class="stop-name">${stop.name}</div>
+              ${stop.desc ? `<div class="stop-desc">${stop.desc}</div>` : ''}
+            </div>
+          </div>
+          <div class="stop-actions">
+            <a href="${mapsUrl}" target="_blank" class="btn-nav maps">Google Maps</a>
+            <a href="${wazeUrl}" target="_blank" class="btn-nav waze">Waze</a>
+            <button class="btn-check" onclick="toggleDone(${index})">${stop.done ? '✔ Feito' : 'Check'}</button>
+          </div>
+        `;
+        stopsList.appendChild(card);
+      });
+    }
+
+    window.toggleDone = function(index) {
+      stops[index].done = !stops[index].done;
+      saveAndRender();
+    };
+
+    // Leitura de arquivo KML ou KMZ
+    fileInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      setStatus('Lendo arquivo do Google Earth...');
+      try {
+        let kmlText = '';
+        if (file.name.toLowerCase().endsWith('.kmz')) {
+          const zip = await JSZip.loadAsync(file);
+          const kmlFile = Object.keys(zip.files).find(name => name.toLowerCase().endsWith('.kml'));
+          if (!kmlFile) throw new Error('Nenhum KML encontrado dentro do KMZ.');
+          kmlText = await zip.files[kmlFile].async('string');
+        } else {
+          kmlText = await file.text();
+        }
+
+        parseKML(kmlText);
+      } catch (err) {
+        setStatus('Erro ao ler arquivo: ' + err.message);
+      }
+      fileInput.value = '';
+    });
+
+    function parseKML(xmlString) {
+      const parser = new DOMParser();
+      const xmlDoc = parser.parseFromString(xmlString, 'text/xml');
+      const placemarks = xmlDoc.getElementsByTagName('Placemark');
+      const parsed = [];
+
+      for (let i = 0; i < placemarks.length; i++) {
+        const pm = placemarks[i];
+        const coordNode = pm.getElementsByTagName('coordinates')[0];
+        if (!coordNode) continue;
+
+        // No KML a ordem é: longitude,latitude,altitude
+        const coords = coordNode.textContent.trim().split(/\s+/)[0].split(',');
+        const lon = parseFloat(coords[0]);
+        const lat = parseFloat(coords[1]);
+
+        if (!isNaN(lat) && !isNaN(lon)) {
+          const nameNode = pm.getElementsByTagName('name')[0];
+          const descNode = pm.getElementsByTagName('description')[0];
+          parsed.push({
+            name: nameNode ? nameNode.textContent.trim() : `Ponto ${i + 1}`,
+            desc: descNode ? descNode.textContent.replace(/<[^>]*>?/gm, '').trim().slice(0, 80) : '',
+            lat,
+            lon,
+            done: false
+          });
+        }
+      }
+
+      if (parsed.length === 0) {
+        setStatus('Nenhum pino com coordenadas encontrado no arquivo.');
+        return;
+      }
+
+      stops = parsed;
+      setStatus(`${stops.length} pontos importados! Clique em Otimizar Rota.`);
+      saveAndRender();
+    }
+
+    // Captura localização GPS atual para usar como ponto de partida
+    btnStartGps.addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        setStatus('GPS não suportado neste navegador.');
+        return;
+      }
+      setStatus('Obtendo sua localização atual...');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          userLocation = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+          setStatus('Localização capturada! Ela será usada como ponto de partida.');
+        },
+        () => setStatus('Não foi possível obter o GPS. Verifique a permissão.')
+      );
+    });
+
+    // Otimização pela rede viária real via OSRM (gratuito)
+    btnOptimize.addEventListener('click', async () => {
+      if (stops.length < 2) return;
+      setStatus('Calculando melhor rota pelas ruas (OSRM)...');
+      btnOptimize.disabled = true;
+
+      try {
+        let pointsToRoute = [...stops];
+        let hasUserStart = false;
+
+        if (userLocation) {
+          pointsToRoute.unshift({ name: 'Partida (Meu GPS)', lat: userLocation.lat, lon: userLocation.lon, isStart: true });
+          hasUserStart = true;
+        }
+
+        // Monta string lon,lat;lon,lat para o OSRM
+        const coordString = pointsToRoute.map(p => `${p.lon},${p.lat}`).join(';');
+        const url = `https://router.project-osrm.org/trip/v1/driving/${coordString}?source=first&roundtrip=false&destination=any`;
+
+        const response = await fetch(url);
+        const data = await response.json();
+
+        if (data.code !== 'Ok') throw new Error('Falha no servidor de rotas');
+
+        // Reordena conforme o índice devolvido pelo OSRM
+        const ordered = [];
+        data.waypoints.forEach((wp, originalIdx) => {
+          ordered[wp.waypoint_index] = pointsToRoute[originalIdx];
+        });
+
+        // Remove o ponto virtual de GPS do usuário da lista de visitas
+        stops = hasUserStart ? ordered.filter(p => !p.isStart) : ordered;
+
+        const km = (data.trips[0].distance / 1000).toFixed(1);
+        const min = Math.round(data.trips[0].duration / 60);
+        setStatus(`✅ Rota otimizada! Total: ${km} km (~${min} min de direção).`);
+        saveAndRender();
+      } catch (err) {
+        setStatus('Servidor viário ocupado. Aplicando ordenação por proximidade...');
+        fallbackNearestNeighbor();
+      } finally {
+        btnOptimize.disabled = false;
+      }
+    });
+
+    // Plano B offline caso fique sem internet na estrada
+    function fallbackNearestNeighbor() {
+      const remaining = [...stops];
+      const sorted = [];
+      let current = userLocation || remaining.shift();
+      if (!userLocation) sorted.push(current);
+
+      while (remaining.length > 0) {
+        let nearestIdx = 0;
+        let minDist = Infinity;
+        remaining.forEach((pt, idx) => {
+          const d = Math.hypot(pt.lat - current.lat, pt.lon - current.lon);
+          if (d < minDist) {
+            minDist = d;
+            nearestIdx = idx;
+          }
+        });
+        current = remaining.splice(nearestIdx, 1)[0];
+        sorted.push(current);
+      }
+      stops = sorted;
+      saveAndRender();
+    }
+
+    btnClear.addEventListener('click', () => {
+      stops = [];
+      localStorage.removeItem('supraverso_rotas');
+      setStatus('Lista limpa.');
+      saveAndRender();
+    });
+
+    saveAndRender();
+  </script>
+</body>
+</html>
