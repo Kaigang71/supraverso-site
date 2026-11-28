@@ -536,7 +536,7 @@
     <div class="container nav-wrap">
       <div class="brand">
         <span>SUPRAVERSO ROTAS</span>
-        <span class="brand-badge">Campo &amp; Agendor</span>
+        <span class="brand-badge">v0.2 • Campo &amp; Agendor</span>
       </div>
       <div class="theme-switch" role="group" aria-label="Alternar tema">
         <button type="button" class="theme-btn" data-theme-choice="dark">Escuro</button>
@@ -932,8 +932,7 @@
         }).join(sep);
       });
 
-      return "﻿" + [AGENDOR_HEADERS.map((h) => `"${h}"`).join(sep), ...rows].join("
-");
+      return "﻿" + [AGENDOR_HEADERS.map((h) => `"${h}"`).join(sep), ...rows].join("\n");
     }
 
     btnExportAgendorCsv.addEventListener("click", () => {
@@ -966,8 +965,7 @@
         if (s.note) lines.push(`   Anotação: ${s.note}`);
         lines.push(`   GPS: ${s.lat.toFixed(6)}, ${s.lon.toFixed(6)}`);
       });
-      return lines.join("
-");
+      return lines.join("\n");
     }
 
     btnToggleSummary.addEventListener("click", () => {
