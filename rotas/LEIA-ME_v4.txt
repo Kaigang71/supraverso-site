@@ -1,0 +1,16 @@
+PACOTE SUPRAVERSO ROTAS v0.4 — ESTRUTURA COMPLETA
+================================================
+
+Arquivos incluídos:
+- index.html        -> Página principal com acordeão sanfonado por município e mapa operacional
+- manifest.json     -> Manifesto PWA (/rotas/)
+- sw.js             -> Service Worker versionado (cache v4, network-first para não travar atualizações)
+- css/style.css     -> Estilos completos (tema escuro/claro, sanfona por município, badges de CNPJ)
+- js/app.js         -> Controlador principal (importação KML/KMZ cru, acordeão, otimização por cidade)
+- js/kml.js         -> Leitor de KML/KMZ cru do Google Earth (extrai <address>, cidade/UF, <phoneNumber>, limpa <script>)
+- js/storage.js     -> Persistência local, deduplicação por CNPJ (14 dígitos) ou nome + proximidade, backup JSON
+- js/companies.js   -> Formulário completo (29 campos com CNPJ em destaque) e geocodificação Nominatim
+- js/map.js         -> Mapa Leaflet + MarkerCluster + polilinha da rota da cidade ativa
+- js/routes.js      -> Otimizador viário OSRM por município + fallback vizinho mais próximo
+- js/visits.js      -> Status de visita, dashboard e resumo textual agrupado por município
+- js/agendor.js     -> Exportação CSV de 30 colunas compatível com importação do Agendor

@@ -4,7 +4,7 @@
   <base href="/rotas/">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Supraverso Rotas | Planejador &amp; Exportação Agendor</title>
+  <title>Supraverso Rotas | Planejador por Município &amp; Exportação Agendor</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0284c7" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -20,7 +20,7 @@
     <div class="container nav-wrap">
       <div class="brand">
         <span>SUPRAVERSO ROTAS</span>
-        <span class="brand-badge">v0.2 • Campo &amp; Agendor</span>
+        <span class="brand-badge">v0.4 • Municípios, Deduplicação &amp; Agendor</span>
       </div>
       <div class="theme-switch" role="group" aria-label="Alternar tema">
         <button type="button" class="theme-btn" data-theme-choice="dark">Escuro</button>
@@ -34,8 +34,8 @@
     <section class="frosted hero-panel" id="sectionConfig">
       <div class="hero-top">
         <div>
-          <h1>Otimizador de Rotas &amp; Relatório de Visitas</h1>
-          <p class="subtitle">Localize pontos no Google Earth, importe .KML / .KMZ, otimize pela rede viária, registre visitas e exporte para o Agendor.</p>
+          <h1>Otimizador de Rotas por Município &amp; Relatório de Visitas</h1>
+          <p class="subtitle">Importe o .KML / .KMZ cru do Google Earth: o sistema limpa, remove duplicados, separa por município em sanfona e calcula a rota viária por cidade.</p>
         </div>
       </div>
 
@@ -53,28 +53,35 @@
       <div class="stats-row">
         <div class="stat-box">
           <strong id="statTotal">0</strong>
-          <span>Pontos na rota</span>
+          <span>Empresas únicas</span>
+        </div>
+        <div class="stat-box">
+          <strong id="statCities">0</strong>
+          <span>Municípios</span>
         </div>
         <div class="stat-box">
           <strong id="statDone">0</strong>
           <span>Visitados</span>
         </div>
         <div class="stat-box">
-          <strong id="statDist">—</strong>
-          <span>Distância estimada</span>
-        </div>
-        <div class="stat-box">
-          <strong id="statTime">—</strong>
-          <span>Tempo de direção</span>
+          <strong id="statActiveRoute">—</strong>
+          <span>Rota ativa</span>
         </div>
       </div>
 
-      <!-- 2. Importação KML/KMZ e botão Google Earth -->
+      <!-- 2. Importação KML/KMZ e Google Earth -->
       <div class="kml-earth-box" id="sectionKmlEarth">
         <label class="file-label" for="fileInput">
-          Importar arquivo .KML ou .KMZ para o Rotas
+          Importar arquivo .KML ou .KMZ cru (mescla e deduplica automaticamente)
         </label>
         <input type="file" id="fileInput" accept=".kml,.kmz" />
+
+        <div class="import-options-row">
+          <label class="check-inline">
+            <input type="checkbox" id="chkReplaceOnImport" />
+            <span>Substituir lista atual ao importar (desmarcado = somar e filtrar duplicados)</span>
+          </label>
+        </div>
 
         <div class="earth-actions">
           <button type="button" class="btn btn-secondary" id="btnOpenGoogleEarth">
@@ -86,27 +93,31 @@
         </div>
       </div>
 
-      <!-- 3. Otimização da rota e GPS -->
+      <!-- 3. Controles globais de GPS e limpeza -->
       <div class="controls" id="sectionRouteControls">
-        <button type="button" class="btn btn-primary" id="btnOptimize" disabled>Otimizar Rota (Rede Viária)</button>
         <button type="button" class="btn btn-secondary" id="btnStartGps">Usar Meu GPS como Partida</button>
-        <button type="button" class="btn btn-danger" id="btnClear">Limpar Rota</button>
+        <button type="button" class="btn btn-secondary" id="btnExpandAll">Expandir Todos Municípios</button>
+        <button type="button" class="btn btn-danger" id="btnClear">Limpar Base</button>
       </div>
+      <div class="status" id="topStatusMsg"></div>
     </section>
 
     <!-- 4. Dashboard -->
     <section class="frosted export-panel" id="sectionDashboard" style="display:block">
       <strong>Dashboard de campo</strong>
       <div class="dashboard-grid" id="dashboardGrid"></div>
-      <div class="small-note">Indicadores calculados a partir dos registros armazenados neste navegador.</div>
+      <div class="small-note">Indicadores calculados a partir dos registros únicos armazenados neste navegador.</div>
     </section>
 
-    <!-- 5. Mapa e sequência dos pontos -->
+    <!-- 5. Mapa interativo da rota ativa / município -->
     <section class="frosted map-panel" id="embeddedMapPanel">
       <div class="map-head">
         <div>
-          <strong>Mapa da Rota &amp; Sequência de Pontos</strong>
-          <span id="embeddedMapSummary">Carregue pontos para visualizar o mapa e a sequência ordenada abaixo.</span>
+          <strong id="embeddedMapTitle">Mapa Operacional &amp; Rota Viária</strong>
+          <span id="embeddedMapSummary">Importe pontos ou clique em "Otimizar cidade" em qualquer município abaixo para traçar a rota viária no mapa.</span>
+        </div>
+        <div class="map-head-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnShowAllMap">Ver todos no mapa</button>
         </div>
       </div>
       <div id="routeMap"></div>
@@ -115,17 +126,9 @@
         <span>Clique diretamente no ponto desejado no mapa. Depois disso, o cadastro da empresa será reaberto.</span>
         <button type="button" class="btn btn-secondary" id="btnCancelMapPick">Cancelar seleção</button>
       </div>
-      <div class="extra-toolbar">
-        <button type="button" class="btn btn-secondary" id="btnGroupCity">Agrupar por cidade</button>
-        <button type="button" class="btn btn-secondary" id="btnUngroupCity">Lista única</button>
-      </div>
-      <div class="route-sequence-box">
-        <div class="route-sequence-title">Sequência Atual e Descrições</div>
-        <ol class="route-seq-list" id="routeSequenceList"></ol>
-      </div>
     </section>
 
-    <!-- 6. Filtros e listagem das empresas, com nome em destaque -->
+    <!-- 6. Filtros e Acordeão Sanfonado por Município -->
     <section id="sectionListings">
       <div class="toolbar">
         <div class="filters" id="statusFilters">
@@ -134,17 +137,20 @@
           <button type="button" class="chip" data-status="return">Retornar</button>
           <button type="button" class="chip" data-status="visited">Visitados</button>
         </div>
-        <input type="search" class="search-input" id="filterText" placeholder="Filtrar empresa, contato, interesse ou nota..." />
+        <div class="toolbar-right">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnCollapseAll">Recolher todos</button>
+          <input type="search" class="search-input" id="filterText" placeholder="Filtrar cidade, empresa, CNPJ, telefone ou nota..." />
+        </div>
       </div>
 
-      <div id="stopsList"></div>
+      <div id="cityAccordionList"></div>
     </section>
 
     <!-- 7. Card de ferramentas: cadastrar empresa e visita manual -->
     <section class="frosted export-panel" id="sectionFieldTools" style="display:block">
       <div class="export-title">
         <strong>Ferramentas de campo</strong>
-        <span>Cadastre novas empresas ou registre visitas manuais fora da importação KML/KMZ.</span>
+        <span>Cadastre novas empresas (com validação anti-duplicidade por CNPJ e endereço) ou registre visitas manuais.</span>
       </div>
       <div class="extra-toolbar">
         <button type="button" class="btn btn-primary" id="btnNewCompany">+ Cadastrar empresa</button>
@@ -157,20 +163,20 @@
     <section class="frosted export-panel" id="sectionFinalExport" style="display:block">
       <div class="export-title">
         <strong>Relatório Agendor, Resumo, Backup e Restauração</strong>
-        <span>Exporte o CSV para o Agendor (30 colunas), gere o resumo textual ou faça backup/restauração dos dados.</span>
+        <span>Exporte o CSV para o Agendor (30 colunas), gere o resumo textual ou faça backup/restauração JSON dos dados.</span>
       </div>
       <div class="export-buttons" style="margin-top: 10px;">
         <button type="button" class="btn btn-primary" id="btnExportAgendorCsv" disabled>Baixar CSV Agendor (.csv)</button>
         <button type="button" class="btn btn-secondary" id="btnToggleSummary" disabled>Resumo de Visitas</button>
-        <button type="button" class="btn btn-secondary" id="btnBackup">Backup dos dados</button>
-        <label class="btn btn-secondary" for="restoreInput">Restaurar backup</label>
+        <button type="button" class="btn btn-secondary" id="btnBackup">Backup JSON</button>
+        <label class="btn btn-secondary" for="restoreInput">Restaurar JSON</label>
         <input type="file" id="restoreInput" accept=".json,application/json" />
       </div>
     </section>
 
     <section class="frosted report-modal" id="summaryPanel">
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-        <strong>Resumo das Visitas do Dia</strong>
+        <strong>Resumo das Visitas</strong>
         <div style="display: flex; gap: 8px;">
           <button type="button" class="btn btn-primary" id="btnCopySummary">Copiar Texto</button>
           <button type="button" class="btn btn-secondary" id="btnDownloadTxt">Baixar .TXT</button>
@@ -182,11 +188,17 @@
 
   <div class="modal-backdrop" id="companyModal" role="dialog" aria-modal="true" aria-label="Cadastro de empresa">
     <div class="modal-card">
-      <div class="modal-head"><strong id="companyModalTitle">Cadastro completo de empresa</strong><button class="btn btn-secondary" id="btnCloseModal" type="button">Fechar</button></div>
+      <div class="modal-head">
+        <strong id="companyModalTitle">Cadastro completo de empresa</strong>
+        <button class="btn btn-secondary" id="btnCloseModal" type="button">Fechar</button>
+      </div>
       <form id="companyForm">
         <input type="hidden" id="companyId" />
         <div class="form-grid" id="companyFields"></div>
-        <div class="extra-toolbar"><button class="btn btn-primary" type="submit">Salvar empresa / visita</button><button class="btn btn-secondary" type="button" id="btnPickMap">Escolher localização no mapa</button></div>
+        <div class="extra-toolbar">
+          <button class="btn btn-primary" type="submit">Salvar empresa / visita</button>
+          <button class="btn btn-secondary" type="button" id="btnPickMap">Escolher localização no mapa</button>
+        </div>
       </form>
     </div>
   </div>
