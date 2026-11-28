@@ -20,7 +20,7 @@
     <div class="container nav-wrap">
       <div class="brand">
         <span>SUPRAVERSO ROTAS</span>
-        <span class="brand-badge">v0.4 • Municípios, Deduplicação &amp; Agendor</span>
+        <span class="brand-badge">v0.5 • Municípios, Raio GPS &amp; Agendor</span>
       </div>
       <div class="theme-switch" role="group" aria-label="Alternar tema">
         <button type="button" class="theme-btn" data-theme-choice="dark">Escuro</button>
@@ -30,12 +30,11 @@
   </header>
 
   <main class="container">
-    <!-- 1. Cabeçalho e configurações -->
     <section class="frosted hero-panel" id="sectionConfig">
       <div class="hero-top">
         <div>
-          <h1>Otimizador de Rotas por Município &amp; Relatório de Visitas</h1>
-          <p class="subtitle">Importe o .KML / .KMZ cru do Google Earth: o sistema limpa, remove duplicados, separa por município em sanfona e calcula a rota viária por cidade.</p>
+          <h1>Otimizador de Rotas por Município &amp; Raio Geográfico</h1>
+          <p class="subtitle">Importe o .KML / .KMZ cru do Google Earth: extrai município por endereço, CEP ou proximidade regional, remove duplicados, agrupa em sanfona e calcula rota por cidade ou raio a partir do seu GPS.</p>
         </div>
       </div>
 
@@ -65,14 +64,13 @@
         </div>
         <div class="stat-box">
           <strong id="statActiveRoute">—</strong>
-          <span>Rota ativa</span>
+          <span>Rota / Raio ativo</span>
         </div>
       </div>
 
-      <!-- 2. Importação KML/KMZ e Google Earth -->
       <div class="kml-earth-box" id="sectionKmlEarth">
         <label class="file-label" for="fileInput">
-          Importar arquivo .KML ou .KMZ cru (mescla e deduplica automaticamente)
+          Importar arquivo .KML ou .KMZ cru (mescla, identifica município e deduplica)
         </label>
         <input type="file" id="fileInput" accept=".kml,.kmz" />
 
@@ -93,28 +91,51 @@
         </div>
       </div>
 
-      <!-- 3. Controles globais de GPS e limpeza -->
+      <div class="radius-box" id="sectionRadiusRoute">
+        <div class="radius-top">
+          <div class="field-group">
+            <label for="radiusKmSelect">Raio de atuação a partir da sua posição</label>
+            <select id="radiusKmSelect">
+              <option value="3">Até 3 km (bem próximo)</option>
+              <option value="5" selected>Até 5 km (janela de rua / bairro)</option>
+              <option value="10">Até 10 km (entorno regional)</option>
+              <option value="15">Até 15 km (raio estendido)</option>
+              <option value="25">Até 25 km (intermunicipal próximo)</option>
+            </select>
+          </div>
+          <div class="radius-actions">
+            <button type="button" class="btn btn-primary" id="btnCalcRadiusRoute">
+              Calcular rota no raio a partir de mim
+            </button>
+            <button type="button" class="btn btn-secondary" id="btnClearRadiusRoute">
+              Limpar filtro de raio
+            </button>
+          </div>
+        </div>
+        <div class="small-note" id="radiusStatusHint">
+          Ative o GPS ou clique em "Calcular rota no raio a partir de mim" para pegar sua posição atual e montar a sequência só dos pontos dentro do raio escolhido.
+        </div>
+      </div>
+
       <div class="controls" id="sectionRouteControls">
-        <button type="button" class="btn btn-secondary" id="btnStartGps">Usar Meu GPS como Partida</button>
+        <button type="button" class="btn btn-secondary" id="btnStartGps">Atualizar Meu GPS</button>
         <button type="button" class="btn btn-secondary" id="btnExpandAll">Expandir Todos Municípios</button>
         <button type="button" class="btn btn-danger" id="btnClear">Limpar Base</button>
       </div>
       <div class="status" id="topStatusMsg"></div>
     </section>
 
-    <!-- 4. Dashboard -->
     <section class="frosted export-panel" id="sectionDashboard" style="display:block">
       <strong>Dashboard de campo</strong>
       <div class="dashboard-grid" id="dashboardGrid"></div>
       <div class="small-note">Indicadores calculados a partir dos registros únicos armazenados neste navegador.</div>
     </section>
 
-    <!-- 5. Mapa interativo da rota ativa / município -->
     <section class="frosted map-panel" id="embeddedMapPanel">
       <div class="map-head">
         <div>
           <strong id="embeddedMapTitle">Mapa Operacional &amp; Rota Viária</strong>
-          <span id="embeddedMapSummary">Importe pontos ou clique em "Otimizar cidade" em qualquer município abaixo para traçar a rota viária no mapa.</span>
+          <span id="embeddedMapSummary">Importe pontos para visualizar os municípios e calcular rotas.</span>
         </div>
         <div class="map-head-actions">
           <button type="button" class="btn btn-secondary btn-sm" id="btnShowAllMap">Ver todos no mapa</button>
@@ -128,7 +149,6 @@
       </div>
     </section>
 
-    <!-- 6. Filtros e Acordeão Sanfonado por Município -->
     <section id="sectionListings">
       <div class="toolbar">
         <div class="filters" id="statusFilters">
@@ -146,7 +166,6 @@
       <div id="cityAccordionList"></div>
     </section>
 
-    <!-- 7. Card de ferramentas: cadastrar empresa e visita manual -->
     <section class="frosted export-panel" id="sectionFieldTools" style="display:block">
       <div class="export-title">
         <strong>Ferramentas de campo</strong>
@@ -159,7 +178,6 @@
       <div class="status" id="statusMsg"></div>
     </section>
 
-    <!-- 8. Card final: relatório Agendor, resumo, backup e restauração -->
     <section class="frosted export-panel" id="sectionFinalExport" style="display:block">
       <div class="export-title">
         <strong>Relatório Agendor, Resumo, Backup e Restauração</strong>

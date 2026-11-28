@@ -8,18 +8,20 @@ import {
   isDuplicateStop,
   cityLabel,
   cityKey,
-  normalizeText
+  normalizeText,
+  haversineMeters
 } from "./storage.js";
 import { parseKmlFile } from "./kml.js";
 import { buildAgendorCsv } from "./agendor.js";
-import { initMap, showStops, drawRoute, chooseOnMap, invalidateMap, cancelMapPick } from "./map.js";
-import { optimizeStops, nearestNeighbor } from "./routes.js";
+import { initMap, showStops, chooseOnMap, invalidateMap, cancelMapPick } from "./map.js";
+import { optimizeStops, nearestNeighbor, filterStopsWithinRadius } from "./routes.js";
 import { renderCompanyFields, readCompanyForm, geocodeAddress } from "./companies.js";
 import { nextStatus, makeSummary, dashboard } from "./visits.js";
 
 const $ = id => document.getElementById(id);
 let state = loadState();
 let userLocation = null;
+let radiusRoute = null;
 let activeStatusFilter = "all";
 let editingId = null;
 let pickedCoords = null;
@@ -61,6 +63,20 @@ function displayName(s) {
   return String(s?.name ?? "").trim() || "Ponto sem nome";
 }
 
+function requestCurrentGps(timeoutMs = 12000) {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error("GPS não disponível neste dispositivo."));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      p => resolve({ lat: p.coords.latitude, lon: p.coords.longitude }),
+      () => reject(new Error("Não foi possível obter sua localização GPS.")),
+      { enableHighAccuracy: true, timeout: timeoutMs }
+    );
+  });
+}
+
 function openGoogleEarth() {
   const webUrl = "https://earth.google.com/web/";
   const isMobile = Boolean(navigator.userAgentData?.mobile) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -94,8 +110,31 @@ function groupStopsByCity(stops) {
 
 function syncMapWithActiveView() {
   const stops = state.stops;
-  const activeKey = state.activeCity;
   const groups = groupStopsByCity(stops);
+
+  if (radiusRoute && radiusRoute.orderedIds?.length) {
+    const idOrder = new Map(radiusRoute.orderedIds.map((id, idx) => [id, idx]));
+    const radiusStops = stops
+      .filter(s => idOrder.has(s.id))
+      .sort((a, b) => idOrder.get(a.id) - idOrder.get(b.id));
+
+    showStops(radiusStops, radiusRoute.geometry || null);
+    if ($("embeddedMapTitle")) {
+      $("embeddedMapTitle").textContent = `Rota no Raio (${radiusRoute.radiusKm} km)`;
+    }
+    if ($("embeddedMapSummary")) {
+      const info = radiusRoute.distKm
+        ? `${radiusStops.length} ponto(s) • ${radiusRoute.distKm} km (~${radiusRoute.timeMin} min)`
+        : `${radiusStops.length} ponto(s) próximos à sua posição`;
+      $("embeddedMapSummary").textContent = info;
+    }
+    if ($("statActiveRoute")) {
+      $("statActiveRoute").textContent = `${radiusRoute.radiusKm}km (${radiusStops.length})`;
+    }
+    return;
+  }
+
+  const activeKey = state.activeCity;
   const activeGroup = groups.find(g => g.key === activeKey);
 
   if (activeGroup && activeGroup.items.length) {
@@ -107,7 +146,7 @@ function syncMapWithActiveView() {
     if ($("embeddedMapSummary")) {
       const routeInfo = routeMeta?.distKm
         ? ` • Rota otimizada: ${routeMeta.distKm} km (~${routeMeta.timeMin} min)`
-        : " • Clique em 'Otimizar rota da cidade' no bloco abaixo para traçar o trajeto viário.";
+        : " • Clique em 'Otimizar rota' no município para traçar o trajeto.";
       $("embeddedMapSummary").textContent = `${activeGroup.items.length} ponto(s) em ${activeGroup.label}${routeInfo}`;
     }
     if ($("statActiveRoute")) {
@@ -122,7 +161,7 @@ function syncMapWithActiveView() {
     }
     if ($("embeddedMapSummary")) {
       $("embeddedMapSummary").textContent = stops.length
-        ? `${stops.length} ponto(s) em ${groups.length} município(s). Abra um município abaixo para otimizar a rota local.`
+        ? `${stops.length} ponto(s) em ${groups.length} município(s). Abra um município abaixo ou use o Raio GPS.`
         : "Importe pontos para visualizar o mapa e os municípios.";
     }
     if ($("statActiveRoute")) {
@@ -131,10 +170,16 @@ function syncMapWithActiveView() {
   }
 }
 
-function renderStopCard(s, indexInCity) {
+function renderStopCard(s, indexInCity, originForDist = null) {
   const name = displayName(s);
   const stLabel = s.status === "visited" ? "Visitado" : s.status === "return" ? "Retornar" : "Pendente";
-  const meta = [s.address, s.desc].filter(Boolean).join(" • ");
+  const distMeters = originForDist ? haversineMeters(originForDist.lat, originForDist.lon, s.lat, s.lon) : null;
+  const distLabel = Number.isFinite(distMeters)
+    ? distMeters < 1000
+      ? `${Math.round(distMeters)} m de você`
+      : `${(distMeters / 1000).toFixed(1)} km de você`
+    : "";
+  const meta = [s.address, distLabel, s.desc].filter(Boolean).join(" • ");
   const cnpjTag = s.cnpj ? `<span class="stop-cnpj-pill">CNPJ: ${esc(s.cnpj)}</span>` : "";
 
   return `<article class="frosted stop-card ${s.status === "visited" ? "visited" : s.status === "return" ? "return-later" : ""}">
@@ -197,19 +242,29 @@ function render() {
 
   const q = normalizeText($("filterText")?.value || "");
   const openSet = new Set(state.openCities || []);
+  const radiusIdSet = radiusRoute ? new Set(radiusRoute.orderedIds) : null;
+  const radiusOrderMap = radiusRoute ? new Map(radiusRoute.orderedIds.map((id, i) => [id, i])) : null;
 
   const filteredGroups = allGroups
     .map(group => {
       const cityMatches = q && normalizeText(group.label).includes(q);
-      const filteredItems = group.items.filter(s => {
-        const statusOk = activeStatusFilter === "all" || (s.status || "pending") === activeStatusFilter;
-        if (!statusOk) return false;
-        if (!q || cityMatches) return true;
-        const haystack = normalizeText(
-          [displayName(s), s.cnpj, s.desc, s.contactName, s.phone, s.interest, s.note, s.address, s.city].join(" ")
-        );
-        return haystack.includes(q);
-      });
+      const filteredItems = group.items
+        .filter(s => {
+          if (radiusIdSet && !radiusIdSet.has(s.id)) return false;
+          const statusOk = activeStatusFilter === "all" || (s.status || "pending") === activeStatusFilter;
+          if (!statusOk) return false;
+          if (!q || cityMatches) return true;
+          const haystack = normalizeText(
+            [displayName(s), s.cnpj, s.desc, s.contactName, s.phone, s.interest, s.note, s.address, s.city].join(" ")
+          );
+          return haystack.includes(q);
+        })
+        .sort((a, b) => {
+          if (radiusOrderMap && radiusOrderMap.has(a.id) && radiusOrderMap.has(b.id)) {
+            return radiusOrderMap.get(a.id) - radiusOrderMap.get(b.id);
+          }
+          return 0;
+        });
       return { ...group, filteredItems, cityMatches };
     })
     .filter(g => g.filteredItems.length > 0);
@@ -217,11 +272,11 @@ function render() {
   const container = $("cityAccordionList");
   if (container) {
     if (!filteredGroups.length) {
-      container.innerHTML = empty();
+      container.innerHTML = empty(Boolean(radiusIdSet));
     } else {
       container.innerHTML = filteredGroups
         .map(group => {
-          const isOpen = openSet.has(group.key) || Boolean(q);
+          const isOpen = openSet.has(group.key) || Boolean(q) || Boolean(radiusIdSet);
           const isActive = state.activeCity === group.key;
           const visitedCount = group.items.filter(s => s.status === "visited").length;
           const pendingCount = group.items.length - visitedCount;
@@ -239,7 +294,7 @@ function render() {
                     <span class="city-title">${esc(group.label)}</span>
                     ${routeBadge}
                   </div>
-                  <div class="city-meta">${group.items.length} empresa(s) • ${visitedCount} visitada(s) • ${pendingCount} pendente(s)</div>
+                  <div class="city-meta">${group.filteredItems.length} empresa(s) • ${visitedCount} visitada(s) • ${pendingCount} pendente(s)</div>
                 </div>
               </div>
               <div class="city-header-actions">
@@ -250,7 +305,7 @@ function render() {
               </div>
             </div>
             <div class="city-accordion-body">
-              ${group.filteredItems.map((s, idx) => renderStopCard(s, idx)).join("")}
+              ${group.filteredItems.map((s, idx) => renderStopCard(s, idx, userLocation)).join("")}
             </div>
           </section>`;
         })
@@ -265,10 +320,14 @@ function render() {
   }
 }
 
-function empty() {
+function empty(fromRadius = false) {
   return `<div class="frosted empty-state">
-    <strong>Nenhuma empresa ou município exibido</strong>
-    <p style="margin-top:6px">Importe o .KML / .KMZ cru do Google Earth ou cadastre uma empresa manualmente.</p>
+    <strong>${fromRadius ? "Nenhuma empresa dentro do raio selecionado" : "Nenhuma empresa ou município exibido"}</strong>
+    <p style="margin-top:6px">${
+      fromRadius
+        ? "Aumente o raio (ex.: 10 km ou 15 km) ou clique em 'Limpar filtro de raio'."
+        : "Importe o .KML / .KMZ cru do Google Earth ou cadastre uma empresa manualmente."
+    }</p>
   </div>`;
 }
 
@@ -279,6 +338,7 @@ async function optimizeCityRoute(key) {
     return;
   }
 
+  radiusRoute = null;
   const label = cityLabel(cityStops[0]);
   status(`Calculando rota viária otimizada em ${label} (${cityStops.length} pontos)...`);
 
@@ -304,7 +364,6 @@ async function optimizeCityRoute(key) {
     status(`OSRM indisponível para ${label}; sequência ordenada por proximidade. ${err.message}`);
   }
 
-  // Reordena apenas os pontos daquele município dentro de state.stops
   const queue = [...orderedStops];
   state.stops = state.stops.map(s => (cityKey(s) === key ? queue.shift() : s));
 
@@ -321,6 +380,84 @@ async function optimizeCityRoute(key) {
     state.openCities.push(key);
   }
 
+  render();
+  $("embeddedMapPanel")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+async function calculateRadiusRouteFromPosition() {
+  const radiusKm = Number($("radiusKmSelect")?.value || 5);
+  if (!state.stops.length) {
+    status("Importe ou cadastre empresas antes de calcular a rota por raio.");
+    return;
+  }
+
+  try {
+    if (!userLocation) {
+      status("Capturando sua posição GPS atual para calcular o raio...");
+      userLocation = await requestCurrentGps();
+    }
+  } catch (err) {
+    status(err.message + " Toque em 'Atualizar Meu GPS' e tente novamente.");
+    return;
+  }
+
+  const nearby = filterStopsWithinRadius(state.stops, userLocation, radiusKm);
+  if (!nearby.length) {
+    radiusRoute = {
+      radiusKm,
+      orderedIds: [],
+      distKm: null,
+      timeMin: null,
+      geometry: null,
+      center: userLocation
+    };
+    if ($("radiusStatusHint")) {
+      $("radiusStatusHint").textContent = `Nenhum ponto encontrado dentro de ${radiusKm} km da sua posição atual.`;
+    }
+    status(`Nenhum ponto dentro de ${radiusKm} km da sua posição atual.`);
+    render();
+    return;
+  }
+
+  status(`Calculando rota dentro de ${radiusKm} km (${nearby.length} ponto(s) próximos)...`);
+
+  let ordered = nearby;
+  let distKm = null;
+  let timeMin = null;
+  let geometry = null;
+
+  try {
+    const res = await optimizeStops(nearby, userLocation);
+    ordered = res.stops;
+    distKm = res.distKm;
+    timeMin = res.timeMin;
+    geometry = res.geometry;
+  } catch {
+    ordered = nearestNeighbor(nearby, userLocation);
+    geometry = [[userLocation.lat, userLocation.lon], ...ordered.map(p => [p.lat, p.lon])];
+  }
+
+  radiusRoute = {
+    radiusKm,
+    orderedIds: ordered.map(s => s.id),
+    distKm,
+    timeMin,
+    geometry,
+    center: userLocation
+  };
+
+  const orderIndex = new Map(ordered.map((s, idx) => [s.id, idx]));
+  const inRadius = ordered;
+  const outsideRadius = state.stops.filter(s => !orderIndex.has(s.id));
+  state.stops = [...inRadius, ...outsideRadius];
+  state.openCities = [...new Set([...state.openCities, ...inRadius.map(cityKey)])];
+
+  const msg = distKm
+    ? `Rota no raio de ${radiusKm} km: ${ordered.length} parada(s), ${distKm} km (~${timeMin} min) a partir de você.`
+    : `Sequência no raio de ${radiusKm} km: ${ordered.length} parada(s) mais próximas de você.`;
+
+  if ($("radiusStatusHint")) $("radiusStatusHint").textContent = msg;
+  status(msg);
   render();
   $("embeddedMapPanel")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
@@ -387,7 +524,6 @@ async function saveCompany(ev) {
     origin: d.origin || state.originTag || "Visita de Campo"
   });
 
-  // Checa duplicidade por CNPJ ou nome+proximidade antes de inserir/atualizar
   const duplicate = state.stops.find(s => s.id !== record.id && isDuplicateStop(s, record));
   if (duplicate) {
     const overwrite = confirm(
@@ -422,22 +558,23 @@ Deseja atualizar/mesclar com o registro existente em vez de duplicar?`
 }
 
 async function handleKmlImport(file) {
-  status("Lendo KML/KMZ cru, extraindo municípios e filtrando duplicados...");
+  status("Lendo KML/KMZ cru, identificando municípios e removendo duplicados...");
   const parsed = await parseKmlFile(file, state.originTag || "Visita de Campo");
   const replaceMode = Boolean($("chkReplaceOnImport")?.checked);
   const baseList = replaceMode ? [] : state.stops;
 
   const { stops, added, mergedCount, skipped } = deduplicateAndMerge(baseList, parsed);
   state.stops = stops;
-  if (replaceMode) {
-    state.cityRoutes = {};
-    state.openCities = [];
-    state.activeCity = "";
+  radiusRoute = null;
+
+  const groups = groupStopsByCity(stops);
+  if (replaceMode || !state.openCities.length) {
+    state.openCities = groups.length ? [groups[0].key] : [];
+    state.activeCity = groups.length ? groups[0].key : "";
   }
 
-  const totalCities = groupStopsByCity(stops).length;
   status(
-    `Importação concluída: ${added} novo(s), ${mergedCount} enriquecido(s), ${skipped} duplicado(s) ignorado(s). Total: ${stops.length} empresa(s) em ${totalCities} município(s).`
+    `Importação concluída: ${added} novo(s), ${mergedCount} enriquecido(s), ${skipped} duplicado(s) ignorado(s) • ${stops.length} empresa(s) em ${groups.length} município(s).`
   );
   render();
 }
@@ -455,21 +592,26 @@ $("fileInput")?.addEventListener("change", async e => {
 });
 
 $("btnOpenGoogleEarth")?.addEventListener("click", openGoogleEarth);
+$("btnCalcRadiusRoute")?.addEventListener("click", calculateRadiusRouteFromPosition);
 
-$("btnStartGps")?.addEventListener("click", () => {
-  if (!navigator.geolocation) {
-    status("GPS não disponível neste dispositivo.");
-    return;
+$("btnClearRadiusRoute")?.addEventListener("click", () => {
+  radiusRoute = null;
+  if ($("radiusStatusHint")) {
+    $("radiusStatusHint").textContent = "Filtro de raio limpo. Exibindo agrupamento completo por município.";
   }
+  status("Filtro de raio removido.");
+  render();
+});
+
+$("btnStartGps")?.addEventListener("click", async () => {
   status("Obtendo GPS atual...");
-  navigator.geolocation.getCurrentPosition(
-    p => {
-      userLocation = { lat: p.coords.latitude, lon: p.coords.longitude };
-      status("GPS definido como ponto de partida ao otimizar qualquer município.");
-    },
-    () => status("Não foi possível obter GPS. Verifique a permissão de localização."),
-    { enableHighAccuracy: true, timeout: 15000 }
-  );
+  try {
+    userLocation = await requestCurrentGps();
+    status(`GPS atualizado (${userLocation.lat.toFixed(5)}, ${userLocation.lon.toFixed(5)}). Pronto para calcular rota no raio ou por município.`);
+    render();
+  } catch (err) {
+    status(err.message + " Verifique a permissão de localização.");
+  }
 });
 
 $("btnExpandAll")?.addEventListener("click", () => {
@@ -483,6 +625,7 @@ $("btnCollapseAll")?.addEventListener("click", () => {
 });
 
 $("btnShowAllMap")?.addEventListener("click", () => {
+  radiusRoute = null;
   state.activeCity = "";
   render();
 });
@@ -493,6 +636,7 @@ $("btnClear")?.addEventListener("click", () => {
   state.cityRoutes = {};
   state.openCities = [];
   state.activeCity = "";
+  radiusRoute = null;
   render();
   status("Base limpa.");
 });
@@ -526,7 +670,6 @@ $("btnCancelMapPick")?.addEventListener("click", () => {
   status("Seleção no mapa cancelada.");
 });
 
-// Delegação de eventos no acordeão por município e nos cards
 $("cityAccordionList")?.addEventListener("input", e => {
   const el = e.target;
   if (!el.dataset.id || !el.dataset.field) return;
@@ -563,6 +706,7 @@ $("cityAccordionList")?.addEventListener("click", async e => {
 
   if (action === "focus-city") {
     e.stopPropagation();
+    radiusRoute = null;
     const key = actionBtn.dataset.cityKey;
     state.activeCity = key;
     if (!state.openCities.includes(key)) state.openCities.push(key);
@@ -671,6 +815,7 @@ $("restoreInput")?.addEventListener("change", async e => {
     const data = restoreBackup(JSON.parse(await f.text()));
     if (!confirm(`Restaurar backup JSON com ${data.stops.length} registros? Os dados atuais serão substituídos.`)) return;
     state = data;
+    radiusRoute = null;
     render();
     status("Backup JSON restaurado com sucesso.");
   } catch (err) {

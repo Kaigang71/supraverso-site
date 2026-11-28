@@ -1,13 +1,61 @@
-import { normalizeStop, cleanCnpj, normalizeText } from "./storage.js";
+import { normalizeStop, cleanCnpj, haversineMeters } from "./storage.js";
 
-function getTagText(parent, tagName) {
-  const el = parent.getElementsByTagName(tagName)[0];
-  return el ? (el.textContent || "").trim() : "";
+const REGIONAL_ANCHORS = [
+  { city: "Imbituba", state: "SC", lat: -28.2400, lon: -48.6703, maxKm: 18 },
+  { city: "Garopaba", state: "SC", lat: -28.0186, lon: -48.6164, maxKm: 16 },
+  { city: "Paulo Lopes", state: "SC", lat: -27.9647, lon: -48.7114, maxKm: 16 },
+  { city: "Imaruí", state: "SC", lat: -28.3436, lon: -48.8211, maxKm: 18 },
+  { city: "Laguna", state: "SC", lat: -28.4825, lon: -48.7808, maxKm: 18 },
+  { city: "Jaguaruna", state: "SC", lat: -28.6131, lon: -49.0258, maxKm: 18 },
+  { city: "Tubarão", state: "SC", lat: -28.4667, lon: -49.0069, maxKm: 16 },
+  { city: "Capivari de Baixo", state: "SC", lat: -28.4453, lon: -48.9589, maxKm: 12 },
+  { city: "Gravatal", state: "SC", lat: -28.3322, lon: -49.0358, maxKm: 14 },
+  { city: "Braço do Norte", state: "SC", lat: -28.2756, lon: -49.1642, maxKm: 15 },
+  { city: "Morro da Fumaça", state: "SC", lat: -28.6531, lon: -49.2108, maxKm: 12 },
+  { city: "Criciúma", state: "SC", lat: -28.6775, lon: -49.3697, maxKm: 16 },
+  { city: "Içara", state: "SC", lat: -28.7133, lon: -49.2983, maxKm: 13 },
+  { city: "Urussanga", state: "SC", lat: -28.5186, lon: -49.3214, maxKm: 14 },
+  { city: "Cocal do Sul", state: "SC", lat: -28.5989, lon: -49.3247, maxKm: 11 },
+  { city: "Araranguá", state: "SC", lat: -28.9358, lon: -49.4900, maxKm: 18 },
+  { city: "Balneário Rincão", state: "SC", lat: -28.8342, lon: -49.2336, maxKm: 13 },
+  { city: "Palhoça", state: "SC", lat: -27.6456, lon: -48.6678, maxKm: 16 },
+  { city: "São José", state: "SC", lat: -27.6136, lon: -48.6364, maxKm: 14 },
+  { city: "Florianópolis", state: "SC", lat: -27.5954, lon: -48.5480, maxKm: 24 }
+];
+
+function inferCityFromCoords(lat, lon) {
+  let best = null;
+  let bestKm = Infinity;
+  for (const a of REGIONAL_ANCHORS) {
+    const km = haversineMeters(lat, lon, a.lat, a.lon) / 1000;
+    if (km <= a.maxKm && km < bestKm) {
+      best = a;
+      bestKm = km;
+    }
+  }
+  return best ? { city: best.city, state: best.state, inferred: true } : { city: "", state: "", inferred: false };
+}
+
+function getAllTextByLocalName(parent, localName) {
+  const out = [];
+  const walk = node => {
+    for (const child of node.childNodes || []) {
+      if (child.nodeType === 1) {
+        const name = (child.localName || child.nodeName || "").split(":").pop();
+        if (name.toLowerCase() === localName.toLowerCase()) {
+          const txt = (child.textContent || "").trim();
+          if (txt) out.push(txt);
+        }
+        walk(child);
+      }
+    }
+  };
+  walk(parent);
+  return out;
 }
 
 function cleanDescription(rawDesc) {
   if (!rawDesc) return "";
-  // Remove scripts e redirects internos do Google Earth Pro
   if (/window\.location\.href|google\.com\/earth\/rpc\/entity|<script/i.test(rawDesc)) {
     return "";
   }
@@ -31,21 +79,16 @@ export function parseBrazilianAddress(rawAddress) {
   };
   if (!addr) return out;
 
-  const cepMatch = addr.match(/\b(\d{5}-?\d{3})\b/);
+  const cepMatch = addr.match(/(\d{5})-?(\d{3})/);
   if (cepMatch) {
-    out.zip = cepMatch[1];
+    out.zip = `${cepMatch[1]}-${cepMatch[2]}`;
   }
 
-  // Exemplos do KML:
-  // "Jaguaruna - SC, 88715-000"
-  // "Av. Celeste Reco, 970 - Jussara, Morro da Fumaça - SC, 88830-000"
-  // "Av. Jorge Elias de Lucca, 677 - Nossa Sra. da Salete, Criciúma - SC, 88813-390"
   const withoutCep = addr.replace(/,?\s*\d{5}-?\d{3}\s*$/, "").trim();
   const parts = withoutCep.split(",").map(p => p.trim()).filter(Boolean);
 
-  // Procura segmento final com "Cidade - UF"
   for (let i = parts.length - 1; i >= 0; i--) {
-    const cityUf = parts[i].match(/^(.+?)\s+-\s+([A-Z]{2})$/i);
+    const cityUf = parts[i].match(/^(.+?)\s+[-–—]\s+([A-Z]{2})(?:\s*,\s*Brasil)?$/i);
     if (cityUf) {
       out.city = cityUf[1].trim();
       out.state = cityUf[2].toUpperCase();
@@ -54,12 +97,21 @@ export function parseBrazilianAddress(rawAddress) {
     }
   }
 
-  if (parts.length >= 1) {
-    out.street = parts[0];
+  if (!out.city) {
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const slashUf = parts[i].match(/^(.+?)\s*\/\s*([A-Z]{2})$/i);
+      if (slashUf) {
+        out.city = slashUf[1].trim();
+        out.state = slashUf[2].toUpperCase();
+        parts.splice(i, 1);
+        break;
+      }
+    }
   }
+
+  if (parts.length >= 1) out.street = parts[0];
   if (parts.length >= 2) {
-    // Ex: "970 - Jussara" ou "677 - Nossa Sra. da Salete"
-    const numDistrict = parts[1].match(/^([\w\d\/\-]+)\s+-\s+(.+)$/);
+    const numDistrict = parts[1].match(/^([\w\d\/\-]+)\s+[-–—]\s+(.+)$/);
     if (numDistrict) {
       out.number = numDistrict[1].trim();
       out.district = numDistrict[2].trim();
@@ -93,34 +145,55 @@ export async function parseKmlFile(file, defaultOrigin = "Visita de Campo") {
     throw new Error("Arquivo KML inválido ou corrompido.");
   }
 
-  const placemarks = [...doc.getElementsByTagName("Placemark")];
+  const allPlacemarks = [...doc.getElementsByTagName("Placemark")];
   const parsed = [];
 
-  for (const pm of placemarks) {
-    const coordsEl = pm.getElementsByTagName("coordinates")[0];
-    if (!coordsEl) continue;
+  for (const pm of allPlacemarks) {
+    const coordsList = getAllTextByLocalName(pm, "coordinates");
+    if (!coordsList.length) continue;
 
-    const firstTuple = coordsEl.textContent.trim().split(/\s+/)[0].split(",");
+    const firstTuple = coordsList[0].trim().split(/[\s;]+/)[0].split(",");
     const lon = Number(firstTuple[0]);
     const lat = Number(firstTuple[1]);
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || (!lat && !lon)) continue;
 
-    const rawName = getTagText(pm, "name") || "Ponto sem nome";
-    const rawAddress = getTagText(pm, "address") || getTagText(pm, "snippet");
-    const rawPhone = getTagText(pm, "phoneNumber");
-    const desc = cleanDescription(getTagText(pm, "description"));
+    const names = getAllTextByLocalName(pm, "name");
+    const addresses = getAllTextByLocalName(pm, "address");
+    const snippets = getAllTextByLocalName(pm, "snippet");
+    const phones = getAllTextByLocalName(pm, "phoneNumber");
+    const descriptions = getAllTextByLocalName(pm, "description");
 
-    // Tenta ler ExtendedData se existir (cnpj, telefone, cidade, etc.)
+    const rawName = names[0] || "Ponto sem nome";
+    const rawAddress = addresses[0] || snippets[0] || "";
+    const rawPhone = phones[0] || "";
+    const desc = cleanDescription(descriptions[0] || "");
+
     const ext = {};
-    for (const dataEl of pm.getElementsByTagName("Data")) {
-      const key = (dataEl.getAttribute("name") || "").toLowerCase();
-      const val = getTagText(dataEl, "value");
-      if (key && val) ext[key] = val;
+    for (const dataEl of pm.getElementsByTagName("*")) {
+      const tag = (dataEl.localName || dataEl.nodeName || "").toLowerCase();
+      if (tag === "data") {
+        const key = (dataEl.getAttribute("name") || "").toLowerCase().trim();
+        const val = getAllTextByLocalName(dataEl, "value")[0] ?? (dataEl.textContent || "").trim();
+        if (key && val) ext[key] = val;
+      } else if (tag === "simpledata") {
+        const key = (dataEl.getAttribute("name") || "").toLowerCase().trim();
+        const val = (dataEl.textContent || "").trim();
+        if (key && val) ext[key] = val;
+      }
     }
 
-    const addrParts = parseBrazilianAddress(rawAddress || ext.endereco || ext.address || "");
-    const city = (ext.cidade || ext.city || addrParts.city || "").trim();
-    const state = (ext.estado || ext.state || addrParts.state || "").trim().toUpperCase();
+    const addrParts = parseBrazilianAddress(rawAddress || ext.endereco || ext.address || ext.logradouro || "");
+    let city = (ext.cidade || ext.city || ext.municipio || ext.município || addrParts.city || "").trim();
+    let state = (ext.estado || ext.state || ext.uf || addrParts.state || "").trim().toUpperCase();
+
+    if (!city) {
+      const inferred = inferCityFromCoords(lat, lon);
+      if (inferred.city) {
+        city = inferred.city;
+        state = state || inferred.state;
+      }
+    }
+
     const cnpj = cleanCnpj(ext.cnpj || "");
     const phone = (rawPhone || ext.telefone || ext.whatsapp || ext.phone || "").trim();
 
@@ -132,14 +205,14 @@ export async function parseKmlFile(file, defaultOrigin = "Visita de Campo") {
         mobile: phone,
         email: (ext.email || "").trim(),
         website: (ext.website || ext.site || "").trim(),
-        sector: (ext.segmento || ext.setor || "").trim(),
+        sector: (ext.segmento || ext.setor || ext.categoria || "").trim(),
         desc,
-        address: addrParts.address,
+        address: addrParts.address || rawAddress,
         street: addrParts.street,
         number: addrParts.number,
         district: addrParts.district,
         city,
-        state,
+        state: state || "SC",
         zip: addrParts.zip,
         lat,
         lon,

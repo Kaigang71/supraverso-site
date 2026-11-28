@@ -1,9 +1,25 @@
+import { haversineMeters } from "./storage.js";
+
+export function filterStopsWithinRadius(stops, center, radiusKm) {
+  if (!center || !Number.isFinite(center.lat) || !Number.isFinite(center.lon)) {
+    return [];
+  }
+  const maxMeters = Number(radiusKm) * 1000;
+  return stops
+    .map(s => ({
+      stop: s,
+      distKm: haversineMeters(center.lat, center.lon, s.lat, s.lon) / 1000
+    }))
+    .filter(x => Number.isFinite(x.distKm) && x.distKm <= maxMeters / 1000)
+    .sort((a, b) => a.distKm - b.distKm)
+    .map(x => ({ ...x.stop, _distFromOriginKm: Number(x.distKm.toFixed(2)) }));
+}
+
 export async function optimizeStops(stops, origin = null) {
   if (stops.length < 2) {
     return { stops, distKm: null, timeMin: null, geometry: null };
   }
 
-  // Limite seguro para a API pública OSRM
   if (stops.length > 85) {
     const approx = nearestNeighbor(stops, origin);
     return {
@@ -11,7 +27,7 @@ export async function optimizeStops(stops, origin = null) {
       distKm: null,
       timeMin: null,
       geometry: approx.map(p => [p.lat, p.lon]),
-      fallbackReason: "Muitos pontos nesta cidade; aplicada ordenação por proximidade."
+      fallbackReason: "Muitos pontos nesta seleção; aplicada ordenação por proximidade."
     };
   }
 
@@ -52,7 +68,7 @@ export function nearestNeighbor(stops, origin = null) {
     let bestIdx = 0;
     let bestDist = Infinity;
     remaining.forEach((p, i) => {
-      const d = Math.hypot((p.lat - current.lat) * 111, (p.lon - current.lon) * 95);
+      const d = haversineMeters(current.lat, current.lon, p.lat, p.lon);
       if (d < bestDist) {
         bestDist = d;
         bestIdx = i;

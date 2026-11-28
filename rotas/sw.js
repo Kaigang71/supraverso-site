@@ -1,4 +1,4 @@
-const CACHE_NAME = "supraverso-rotas-v4";
+const CACHE_NAME = "supraverso-rotas-v5";
 const ASSETS = [
   "./",
   "./index.html",
