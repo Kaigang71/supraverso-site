@@ -116,7 +116,6 @@ $("btnOptimize").addEventListener("click",async()=>{
 });
 $("btnStartGps").addEventListener("click",()=>{if(!navigator.geolocation){status("GPS não disponível.");return;}status("Obtendo GPS...");navigator.geolocation.getCurrentPosition(p=>{userLocation={lat:p.coords.latitude,lon:p.coords.longitude};status("GPS definido como origem da próxima otimização.");},()=>status("Não foi possível obter GPS. Verifique a permissão."),{enableHighAccuracy:true,timeout:15000});});
 $("btnClear").addEventListener("click",()=>{if(!confirm("Limpar os pontos da rota? O cadastro local será removido desta lista."))return;state.stops=[];state.distKm=null;state.timeMin=null;render();status("Lista de rota limpa.");});
-$("btnLoadSample").addEventListener("click",()=>{state.stops=[[-28.2400,-48.6685,"Centro Imbituba"],[-28.2298,-48.6762,"Nova Brasília Imbituba"],[-28.2525,-48.6850,"Araçatuba Imbituba"],[-28.0235,-48.6208,"Garopaba Centro"]].map(([lat,lon,name])=>normalizeStop({lat,lon,name:"Ponto - "+name,city:name.includes("Garopaba")?"Garopaba":"Imbituba",status:"pending"}));render();status("Pontos de exemplo carregados.");});
 $("btnNewCompany").addEventListener("click",()=>openCompany());$("btnManualVisit").addEventListener("click",()=>openCompany());$("btnCloseModal").addEventListener("click",closeCompany);companyForm.addEventListener("submit",saveCompany);
 $("btnPickMap").addEventListener("click",()=>{
  closeCompany();
