@@ -1,4 +1,3 @@
-
 export function nextStatus(status){return ({pending:"visited",visited:"return",return:"pending"})[status||"pending"];}
 export function makeSummary(stops){
   const lines=[`RELATÓRIO DE VISITAS — SUPRAVERSO ROTAS`,`Data: ${new Date().toLocaleString("pt-BR")}`,

@@ -30,11 +30,12 @@
   </header>
 
   <main class="container">
-    <section class="frosted hero-panel">
+    <!-- 1. Cabeçalho e configurações -->
+    <section class="frosted hero-panel" id="sectionConfig">
       <div class="hero-top">
         <div>
           <h1>Otimizador de Rotas &amp; Relatório de Visitas</h1>
-          <p class="subtitle">Importe pontos (.KML / .KMZ) do Google Earth, otimize pela rede viária, registre visitas e exporte para o Agendor.</p>
+          <p class="subtitle">Localize pontos no Google Earth, importe .KML / .KMZ, otimize pela rede viária, registre visitas e exporte para o Agendor.</p>
         </div>
       </div>
 
@@ -68,12 +69,25 @@
         </div>
       </div>
 
-      <label class="file-label" for="fileInput">
-        Importar arquivo .KML ou .KMZ do Google Earth
-      </label>
-      <input type="file" id="fileInput" accept=".kml,.kmz" />
+      <!-- 2. Importação KML/KMZ e botão Google Earth -->
+      <div class="kml-earth-box" id="sectionKmlEarth">
+        <label class="file-label" for="fileInput">
+          Importar arquivo .KML ou .KMZ para o Rotas
+        </label>
+        <input type="file" id="fileInput" accept=".kml,.kmz" />
 
-      <div class="controls">
+        <div class="earth-actions">
+          <button type="button" class="btn btn-secondary" id="btnOpenGoogleEarth">
+            Abrir Google Earth
+          </button>
+          <span class="small-note" id="earthHint">
+            No computador abre o Google Earth Web; no celular tenta abrir o app e depois importa o KML/KMZ aqui.
+          </span>
+        </div>
+      </div>
+
+      <!-- 3. Otimização da rota e GPS -->
+      <div class="controls" id="sectionRouteControls">
         <button type="button" class="btn btn-primary" id="btnOptimize" disabled>Otimizar Rota (Rede Viária)</button>
         <button type="button" class="btn btn-secondary" id="btnStartGps">Usar Meu GPS como Partida</button>
         <button type="button" class="btn btn-danger" id="btnClear">Limpar Rota</button>
@@ -81,54 +95,16 @@
       <div class="controls" style="grid-template-columns: 1fr; margin-top: 8px;">
         <button type="button" class="btn btn-secondary" id="btnLoadSample">Carregar pontos de exemplo</button>
       </div>
-
-      <div class="extra-toolbar">
-        <button type="button" class="btn btn-primary" id="btnNewCompany">+ Cadastrar empresa</button>
-        <button type="button" class="btn btn-secondary" id="btnManualVisit">+ Visita manual</button>
-        <button type="button" class="btn btn-secondary" id="btnBackup">Backup dos dados</button>
-        <label class="btn btn-secondary" for="restoreInput">Restaurar backup</label>
-        <input type="file" id="restoreInput" accept=".json,application/json" />
-      </div>
-      <div class="status" id="statusMsg"></div>
     </section>
 
-    <section class="frosted export-panel">
-      <div class="export-title">
-        <strong>Relatório &amp; Exportação para o Agendor</strong>
-        <span>Gera CSV no padrão de importação de Empresas do Agendor (30 colunas) ou resumo rápido em texto.</span>
-      </div>
-      <div class="export-buttons">
-        <button type="button" class="btn btn-primary" id="btnExportAgendorCsv" disabled>Baixar CSV Agendor (.csv)</button>
-        <button type="button" class="btn btn-secondary" id="btnToggleSummary" disabled>Resumo de Visitas</button>
-      </div>
-    </section>
-
-    <section class="frosted report-modal" id="summaryPanel">
-      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-        <strong>Resumo das Visitas do Dia</strong>
-        <div style="display: flex; gap: 8px;">
-          <button type="button" class="btn btn-primary" id="btnCopySummary">Copiar Texto</button>
-          <button type="button" class="btn btn-secondary" id="btnDownloadTxt">Baixar .TXT</button>
-        </div>
-      </div>
-      <textarea id="summaryText" readonly></textarea>
-    </section>
-
-    <section class="frosted export-panel" style="display:block">
+    <!-- 4. Dashboard -->
+    <section class="frosted export-panel" id="sectionDashboard" style="display:block">
       <strong>Dashboard de campo</strong>
       <div class="dashboard-grid" id="dashboardGrid"></div>
       <div class="small-note">Indicadores calculados a partir dos registros armazenados neste navegador.</div>
     </section>
-    <div class="toolbar">
-      <div class="filters" id="statusFilters">
-        <button type="button" class="chip active" data-status="all">Todos</button>
-        <button type="button" class="chip" data-status="pending">Pendentes</button>
-        <button type="button" class="chip" data-status="return">Retornar</button>
-        <button type="button" class="chip" data-status="visited">Visitados</button>
-      </div>
-      <input type="search" class="search-input" id="filterText" placeholder="Filtrar empresa, contato, interesse ou nota..." />
-    </div>
 
+    <!-- 5. Mapa e sequência dos pontos -->
     <section class="frosted map-panel" id="embeddedMapPanel">
       <div class="map-head">
         <div>
@@ -152,7 +128,59 @@
       </div>
     </section>
 
-    <div id="stopsList"></div>
+    <!-- 6. Filtros e listagem das empresas, com nome em destaque -->
+    <section id="sectionListings">
+      <div class="toolbar">
+        <div class="filters" id="statusFilters">
+          <button type="button" class="chip active" data-status="all">Todos</button>
+          <button type="button" class="chip" data-status="pending">Pendentes</button>
+          <button type="button" class="chip" data-status="return">Retornar</button>
+          <button type="button" class="chip" data-status="visited">Visitados</button>
+        </div>
+        <input type="search" class="search-input" id="filterText" placeholder="Filtrar empresa, contato, interesse ou nota..." />
+      </div>
+
+      <div id="stopsList"></div>
+    </section>
+
+    <!-- 7. Card de ferramentas: cadastrar empresa e visita manual -->
+    <section class="frosted export-panel" id="sectionFieldTools" style="display:block">
+      <div class="export-title">
+        <strong>Ferramentas de campo</strong>
+        <span>Cadastre novas empresas ou registre visitas manuais fora da importação KML/KMZ.</span>
+      </div>
+      <div class="extra-toolbar">
+        <button type="button" class="btn btn-primary" id="btnNewCompany">+ Cadastrar empresa</button>
+        <button type="button" class="btn btn-secondary" id="btnManualVisit">+ Visita manual</button>
+      </div>
+      <div class="status" id="statusMsg"></div>
+    </section>
+
+    <!-- 8. Card final: relatório Agendor, resumo, backup e restauração -->
+    <section class="frosted export-panel" id="sectionFinalExport" style="display:block">
+      <div class="export-title">
+        <strong>Relatório Agendor, Resumo, Backup e Restauração</strong>
+        <span>Exporte o CSV para o Agendor (30 colunas), gere o resumo textual ou faça backup/restauração dos dados.</span>
+      </div>
+      <div class="export-buttons" style="margin-top: 10px;">
+        <button type="button" class="btn btn-primary" id="btnExportAgendorCsv" disabled>Baixar CSV Agendor (.csv)</button>
+        <button type="button" class="btn btn-secondary" id="btnToggleSummary" disabled>Resumo de Visitas</button>
+        <button type="button" class="btn btn-secondary" id="btnBackup">Backup dos dados</button>
+        <label class="btn btn-secondary" for="restoreInput">Restaurar backup</label>
+        <input type="file" id="restoreInput" accept=".json,application/json" />
+      </div>
+    </section>
+
+    <section class="frosted report-modal" id="summaryPanel">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <strong>Resumo das Visitas do Dia</strong>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn btn-primary" id="btnCopySummary">Copiar Texto</button>
+          <button type="button" class="btn btn-secondary" id="btnDownloadTxt">Baixar .TXT</button>
+        </div>
+      </div>
+      <textarea id="summaryText" readonly></textarea>
+    </section>
   </main>
 
   <div class="modal-backdrop" id="companyModal" role="dialog" aria-modal="true" aria-label="Cadastro de empresa">

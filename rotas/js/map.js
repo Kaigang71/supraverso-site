@@ -1,4 +1,3 @@
-
 let map, cluster, routeLine, pickHandler;
 export function initMap(onPick){
   if(!window.L) throw new Error("Biblioteca de mapa não carregada. Verifique a conexão.");

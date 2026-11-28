@@ -1,4 +1,3 @@
-
 export const STORAGE_KEY = "supraverso_rotas_v3";
 const BACKUP_VERSION = 1;
 const emptyState = () => ({stops:[], companies:[], distKm:null, timeMin:null, responsible:"", originTag:"Visita de Campo", updatedAt:new Date().toISOString()});
@@ -12,14 +11,17 @@ export function loadState(){
   } catch { return emptyState(); }
 }
 export function normalizeStop(s){
-  return {id:s.id || crypto.randomUUID(), name:s.name||"Empresa sem nome", desc:s.desc||"", contactName:s.contactName||"",
-    phone:s.phone||"", interest:s.interest||"", note:s.note||"", visitedAt:s.visitedAt||"", status:s.status||"pending",
-    lat:Number(s.lat)||0, lon:Number(s.lon)||0, address:s.address||"", cnpj:s.cnpj||"", legalName:s.legalName||"",
-    category:s.category||"", origin:s.origin||"", sector:s.sector||"", email:s.email||"", website:s.website||"",
-    zip:s.zip||"", country:s.country||"Brasil", state:s.state||"", city:s.city||"", district:s.district||"",
-    street:s.street||"", number:s.number||"", complement:s.complement||"", product:s.product||s.interest||"",
-    facebook:s.facebook||"", twitter:s.twitter||"", linkedin:s.linkedin||"", skype:s.skype||"", instagram:s.instagram||"",
-    ranking:s.ranking??1, fax:s.fax||"", extension:s.extension||"", landline:s.landline||"", mobile:s.mobile||s.phone||""};
+  const cleanName = String(s?.name ?? "").trim() || "Ponto sem nome";
+  const cleanPhone = String(s?.phone ?? "").trim();
+  const cleanMobile = String(s?.mobile ?? s?.phone ?? "").trim();
+  return {id:s?.id || crypto.randomUUID(), name:cleanName, desc:s?.desc||"", contactName:s?.contactName||"",
+    phone:cleanPhone, interest:s?.interest||"", note:s?.note||"", visitedAt:s?.visitedAt||"", status:s?.status||"pending",
+    lat:Number(s?.lat)||0, lon:Number(s?.lon)||0, address:s?.address||"", cnpj:s?.cnpj||"", legalName:s?.legalName||"",
+    category:s?.category||"", origin:s?.origin||"", sector:s?.sector||"", email:s?.email||"", website:s?.website||"",
+    zip:s?.zip||"", country:s?.country||"Brasil", state:s?.state||"", city:s?.city||"", district:s?.district||"",
+    street:s?.street||"", number:s?.number||"", complement:s?.complement||"", product:s?.product||s?.interest||"",
+    facebook:s?.facebook||"", twitter:s?.twitter||"", linkedin:s?.linkedin||"", skype:s?.skype||"", instagram:s?.instagram||"",
+    ranking:s?.ranking??1, fax:s?.fax||"", extension:s?.extension||"", landline:s?.landline||"", mobile:cleanMobile};
 }
 export function saveState(state){
   state.updatedAt = new Date().toISOString();

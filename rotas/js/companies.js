@@ -1,4 +1,3 @@
-
 export const fields=[
 ["name","Nome da empresa","text",true],["cnpj","CNPJ","text"],["legalName","Razão social","text"],["category","Categoria Agendor","text"],
 ["sector","Setor","text"],["email","E-mail","email"],["phone","WhatsApp / telefone","tel"],["landline","Telefone fixo","tel"],["mobile","Celular","tel"],
@@ -9,13 +8,14 @@ export const fields=[
 ["ranking","Ranking (1 a 5)","number"],["contactName","Contato / responsável","text"],["note","Anotação / próximo passo","textarea"]
 ];
 export function renderCompanyFields(container,values={}){
-  container.innerHTML=fields.map(([key,label,type,required])=>`<div class="field-group ${type==="textarea"?"full":""}">
+  container.innerHTML=fields.map(([key,label,type,required])=>`<div class="field-group ${type==="textarea"||key==="name"?"full":""}">
     <label for="f_${key}">${label}${required?" *":""}</label>
     ${type==="textarea"?`<textarea id="f_${key}" name="${key}">${esc(values[key]||"")}</textarea>`:`<input id="f_${key}" name="${key}" type="${type}" value="${esc(values[key]??(key==="country"?"Brasil":key==="ranking"?1:""))}" ${required?"required":""} ${key==="ranking"?'min="1" max="5"':''}/>`}
   </div>`).join("");
 }
 export function readCompanyForm(form){
   const data=Object.fromEntries(new FormData(form).entries());
+  data.name=String(data.name||"").trim();
   data.ranking=Number(data.ranking||1);
   return data;
 }

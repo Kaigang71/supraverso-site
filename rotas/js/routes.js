@@ -1,4 +1,3 @@
-
 export async function optimizeStops(stops, origin){
   if(stops.length<2) return {stops,distKm:null,timeMin:null};
   const pts=origin?[{...origin,name:"Origem GPS",isOrigin:true},...stops]:[...stops];

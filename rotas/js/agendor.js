@@ -1,4 +1,3 @@
-
 export const HEADERS = ["Nome ","CNPJ","Razão Social","Categoria","Origem","Usuário responsável","Setor","Descrição","E-mail","WhatsApp","Telefone","Celular","Fax","Ramal","Website","CEP","País","Estado","Cidade","Bairro","Rua","Número","Complemento","Produto","Facebook","Twitter","LinkedIn","Skype","Instagram","Ranking"];
 const csv = v => `"${String(v??"").replace(/"/g,'""')}"`;
 export function buildAgendorCsv(stops, responsible, origin){
