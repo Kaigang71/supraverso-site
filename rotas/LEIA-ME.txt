@@ -1,0 +1,32 @@
+SUPRAVERSO ROTAS — VERSÃO MODULAR DE TESTE
+
+COMO EXECUTAR
+1. Extraia todo o conteúdo do ZIP para uma pasta.
+2. Abra a pasta em um servidor local (recomendado: VS Code + Live Server, ou `python -m http.server 8000`).
+3. Acesse http://localhost:8000
+   Não abra index.html diretamente por file://, pois os módulos ES6 e o Service Worker exigem HTTP/HTTPS.
+
+RECURSOS IMPLEMENTADOS NESTA VERSÃO
+- Modularização HTML, CSS e JavaScript.
+- Preservação da chave localStorage `supraverso_rotas_v3` e leitura dos registros antigos.
+- Importação KML/KMZ.
+- Mapa OpenStreetMap com Leaflet e agrupamento automático de marcadores (clustering).
+- Otimização de rota via OSRM, com contingência por proximidade.
+- GPS como origem.
+- Abertura individual no Google Maps e Waze.
+- Cadastro/edição de empresas e visitas manuais, geocodificação de endereço e seleção de coordenada clicando no mapa.
+- Campos de empresa e exportação CSV com 30 colunas Agendor.
+- Dashboard, filtros, agrupamento por cidade e resumo de visitas.
+- Backup e restauração JSON.
+- Tema claro/escuro.
+
+DEPENDÊNCIAS ONLINE
+Leaflet, Leaflet MarkerCluster, JSZip, tiles OpenStreetMap, Nominatim e OSRM são carregados/consultados pela internet.
+Esta versão não usa Firebase nem banco de dados próprio. Os dados ficam no armazenamento local do navegador.
+IA e comandos por voz não fazem parte desta versão.
+
+ATENÇÃO
+- Faça backup antes de testar importações/restaurações.
+- A opção "Limpar Rota" limpa os registros da lista atual; use backup para preservar dados.
+- O geocodificador pode não localizar endereços incompletos; nesse caso, escolha o ponto diretamente no mapa.
+- O mapa e os serviços públicos externos dependem de disponibilidade e políticas de uso dos respectivos provedores.
