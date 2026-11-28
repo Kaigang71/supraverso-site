@@ -1,7 +1,3 @@
-self.addEventListener('install', (e) => {
-  self.skipWaiting();
-});
-
-self.addEventListener('fetch', (e) => {
-  // Mantém a navegação fluida e permite o modo PWA
-});
+self.addEventListener('install', (event) => { self.skipWaiting(); });
+self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()); });
+self.addEventListener('fetch', () => { /* Online-first: os recursos são servidos pela rede. */ });
