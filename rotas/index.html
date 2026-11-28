@@ -1,311 +1,1156 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Supraverso Rotas</title>
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#0284c7">
-  <!-- Biblioteca leve para descompactar arquivos KMZ direto no celular -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Supraverso Rotas | Planejador &amp; Exportação Agendor</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0284c7" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --primary: #0284c7;
-      --primary-hover: #0369a1;
-      --success: #16a34a;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --border: #334155;
+    :root,
+    [data-theme="dark"] {
+      --bg: #080c14;
+      --bg-grad-1: rgba(16, 185, 129, 0.16);
+      --bg-grad-2: rgba(14, 165, 233, 0.16);
+      --glass: rgba(18, 25, 39, 0.68);
+      --glass-strong: rgba(24, 34, 53, 0.84);
+      --glass-border: rgba(255, 255, 255, 0.13);
+      --glass-highlight: rgba(255, 255, 255, 0.24);
+      --glass-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+      --text: #f4f7fb;
+      --muted: #9fb0c8;
+      --input-bg: rgba(8, 12, 20, 0.72);
+      --accent: #10b981;
+      --accent-ink: #04130d;
+      --accent-2: #38bdf8;
+      --waze-bg: #0891b2;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --warn-border: rgba(245, 158, 11, 0.35);
+      --warn-text: #fcd34d;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --danger-border: rgba(239, 68, 68, 0.35);
+      --danger-text: #fca5a5;
+      --tag-bg: rgba(56, 189, 248, 0.14);
+      --badge-bg: rgba(16, 185, 129, 0.16);
+      --badge-text: #34d399;
     }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; padding-bottom: 80px; }
-    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
-    h1 { font-size: 1.25rem; margin: 0; color: #38bdf8; }
-    .badge { background: var(--card); border: 1px solid var(--border); padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; color: var(--muted); }
-    
-    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 16px; }
+
+    [data-theme="light"] {
+      --bg: #eef3f8;
+      --bg-grad-1: rgba(16, 185, 129, 0.14);
+      --bg-grad-2: rgba(2, 132, 199, 0.14);
+      --glass: rgba(255, 255, 255, 0.72);
+      --glass-strong: rgba(255, 255, 255, 0.88);
+      --glass-border: rgba(15, 23, 42, 0.12);
+      --glass-highlight: rgba(255, 255, 255, 0.92);
+      --glass-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+      --text: #0f172a;
+      --muted: #475569;
+      --input-bg: rgba(255, 255, 255, 0.86);
+      --accent: #059669;
+      --accent-ink: #ffffff;
+      --accent-2: #0284c7;
+      --waze-bg: #0284c7;
+      --warn-bg: rgba(217, 119, 6, 0.12);
+      --warn-border: rgba(217, 119, 6, 0.3);
+      --warn-text: #92400e;
+      --danger-bg: rgba(220, 38, 38, 0.1);
+      --danger-border: rgba(220, 38, 38, 0.28);
+      --danger-text: #991b1b;
+      --tag-bg: rgba(2, 132, 199, 0.12);
+      --badge-bg: rgba(5, 150, 105, 0.12);
+      --badge-text: #047857;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 12% 8%, var(--bg-grad-1), transparent 42%),
+        radial-gradient(circle at 88% 14%, var(--bg-grad-2), transparent 44%);
+      background-attachment: fixed;
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 56px;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    .frosted {
+      position: relative;
+      background: var(--glass);
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      overflow: hidden;
+    }
+
+    .frosted::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      box-shadow: inset 1px 1px 0 var(--glass-highlight);
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--glass-strong);
+      backdrop-filter: blur(16px) saturate(145%);
+      -webkit-backdrop-filter: blur(16px) saturate(145%);
+      border-bottom: 1px solid var(--glass-border);
+      margin-bottom: 20px;
+    }
+
+    .nav-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 64px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+
+    .brand-badge {
+      font-size: 11px;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      border: 1px solid var(--glass-border);
+    }
+
+    .theme-switch {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+      gap: 2px;
+    }
+
+    .theme-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .theme-btn.active {
+      background: var(--glass-strong);
+      color: var(--text);
+    }
+
+    .hero-panel {
+      border-radius: 22px 12px 22px 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: clamp(1.45rem, 3vw, 2rem);
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .config-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .field-group label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--glass-border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 13.5px;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      border-radius: 14px;
+      padding: 12px;
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+    }
+
+    .stat-box strong {
+      display: block;
+      font-size: 16px;
+      color: var(--accent-2);
+    }
+
+    .stat-box span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
     .file-label {
-      display: block; text-align: center; background: #0f172a; border: 2px dashed #38bdf8;
-      padding: 18px; border-radius: 10px; cursor: pointer; font-weight: 600; color: #38bdf8;
+      display: block;
+      text-align: center;
+      border: 2px dashed var(--accent-2);
+      background: var(--input-bg);
+      padding: 16px 14px;
+      border-radius: 16px;
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--accent-2);
+      transition: 0.2s ease;
     }
-    input[type="file"] { display: none; }
-    
-    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-    button {
-      border: none; border-radius: 8px; padding: 12px; font-weight: 600; font-size: 0.9rem;
-      cursor: pointer; color: white; transition: 0.2s;
+
+    .file-label:hover {
+      background: var(--tag-bg);
     }
-    .btn-opt { background: var(--primary); grid-column: span 2; font-size: 1rem; }
-    .btn-opt:hover { background: var(--primary-hover); }
-    .btn-opt:disabled { background: #475569; cursor: not-allowed; }
-    .btn-clear { background: #dc2626; }
-    .btn-gps { background: #475569; }
-    
-    .status { font-size: 0.85rem; color: #fbbf24; margin-top: 10px; text-align: center; min-height: 20px; }
-    
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 0.8fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .export-panel {
+      border-radius: 20px 10px 20px 10px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .export-title strong {
+      display: block;
+      font-size: 15px;
+    }
+
+    .export-title span {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .export-buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 15px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 13.5px;
+      border: 1px solid var(--glass-border);
+      cursor: pointer;
+      text-decoration: none;
+      transition: 0.2s ease;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: transparent;
+    }
+
+    .btn-secondary {
+      background: var(--glass-strong);
+      color: var(--text);
+    }
+
+    .btn-danger {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border-color: var(--danger-border);
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 13.5px;
+      color: var(--warn-text);
+      text-align: center;
+      min-height: 20px;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .chip.active, .chip:hover {
+      background: var(--glass-strong);
+      color: var(--text);
+      border-color: var(--accent-2);
+    }
+
+    .search-input {
+      padding: 9px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--glass-border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 13.5px;
+      min-width: 220px;
+    }
+
     .stop-card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-      padding: 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px;
+      border-radius: 20px 10px 20px 10px;
+      padding: 16px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
-    .stop-card.done { opacity: 0.5; border-color: var(--success); }
-    .stop-top { display: flex; align-items: flex-start; gap: 10px; }
+
+    .stop-card.visited {
+      opacity: 0.72;
+      border-color: var(--accent);
+    }
+
+    .stop-card.return-later {
+      border-color: var(--warn-border);
+    }
+
+    .stop-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
     .stop-num {
-      background: var(--primary); color: white; font-weight: bold; min-width: 28px; height: 28px;
-      border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem;
+      min-width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--tag-bg);
+      color: var(--accent-2);
+      border: 1px solid var(--accent-2);
+      font-weight: 800;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .stop-card.done .stop-num { background: var(--success); }
-    .stop-info { flex: 1; }
-    .stop-name { font-weight: 600; font-size: 1rem; margin-bottom: 2px; }
-    .stop-card.done .stop-name { text-decoration: line-through; }
-    .stop-desc { font-size: 0.8rem; color: var(--muted); }
-    
-    .stop-actions { display: flex; gap: 8px; margin-top: 4px; }
-    .btn-nav { flex: 1; padding: 8px; font-size: 0.85rem; text-align: center; text-decoration: none; border-radius: 6px; font-weight: 600; color: white; }
-    .maps { background: #2563eb; }
-    .waze { background: #0891b2; }
-    .btn-check { background: #334155; padding: 8px 12px; font-size: 0.85rem; }
-    .stop-card.done .btn-check { background: var(--success); }
+
+    .stop-card.visited .stop-num {
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      border-color: var(--accent);
+    }
+
+    .stop-card.return-later .stop-num {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-color: var(--warn-border);
+    }
+
+    .stop-info {
+      flex: 1;
+    }
+
+    .stop-name {
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .stop-card.visited .stop-name {
+      text-decoration: line-through;
+    }
+
+    .stop-desc {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .visit-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stop-actions {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .btn-maps {
+      background: var(--accent-2);
+      color: #06131d;
+    }
+
+    .btn-waze {
+      background: var(--waze-bg);
+      color: #ffffff;
+    }
+
+    .empty-state {
+      border-radius: 20px;
+      padding: 28px 18px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .report-modal {
+      border-radius: 20px 10px 20px 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .report-modal.open {
+      display: block;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      background: var(--input-bg);
+      color: var(--text);
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      margin-top: 8px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 760px) {
+      .stats-row, .config-row, .visit-grid {
+        grid-template-columns: 1fr;
+      }
+      .controls {
+        grid-template-columns: 1fr;
+      }
+      .stop-actions {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .search-input {
+        width: 100%;
+      }
+    }
   </style>
 </head>
 <body>
-
   <header>
-    <h1>Supraverso Rotas</h1>
-    <span class="badge" id="counter">0 paradas</span>
+    <div class="container nav-wrap">
+      <div class="brand">
+        <span>SUPRAVERSO ROTAS</span>
+        <span class="brand-badge">Campo &amp; Agendor</span>
+      </div>
+      <div class="theme-switch" role="group" aria-label="Alternar tema">
+        <button type="button" class="theme-btn" data-theme-choice="dark">Escuro</button>
+        <button type="button" class="theme-btn" data-theme-choice="light">Claro</button>
+      </div>
+    </div>
   </header>
 
-  <div class="panel">
-    <label class="file-label" for="fileInput">
-      📂 Importar .KML ou .KMZ do Google Earth
-    </label>
-    <input type="file" id="fileInput" accept=".kml,.kmz">
+  <main class="container">
+    <section class="frosted hero-panel">
+      <div class="hero-top">
+        <div>
+          <h1>Otimizador de Rotas &amp; Relatório de Visitas</h1>
+          <p class="subtitle">Importe pontos (.KML / .KMZ) do Google Earth, otimize pela rede viária, registre visitas e exporte para o Agendor.</p>
+        </div>
+      </div>
 
-    <div class="controls">
-      <button class="btn-opt" id="btnOptimize" disabled>🚀 Otimizar Rota (Rede Viária)</button>
-      <button class="btn-gps" id="btnStartGps">📍 Partir da minha posição</button>
-      <button class="btn-clear" id="btnClear">🗑️ Limpar Lista</button>
+      <div class="config-row">
+        <div class="field-group">
+          <label for="responsibleInput">Usuário responsável (Agendor)</label>
+          <input type="text" id="responsibleInput" placeholder="Ex.: Marcos" />
+        </div>
+        <div class="field-group">
+          <label for="originTagInput">Origem padrão (Agendor)</label>
+          <input type="text" id="originTagInput" placeholder="Ex.: Visita de Campo" />
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-box">
+          <strong id="statTotal">0</strong>
+          <span>Pontos na rota</span>
+        </div>
+        <div class="stat-box">
+          <strong id="statDone">0</strong>
+          <span>Visitados</span>
+        </div>
+        <div class="stat-box">
+          <strong id="statDist">—</strong>
+          <span>Distância estimada</span>
+        </div>
+        <div class="stat-box">
+          <strong id="statTime">—</strong>
+          <span>Tempo de direção</span>
+        </div>
+      </div>
+
+      <label class="file-label" for="fileInput">
+        Importar arquivo .KML ou .KMZ do Google Earth
+      </label>
+      <input type="file" id="fileInput" accept=".kml,.kmz" />
+
+      <div class="controls">
+        <button type="button" class="btn btn-primary" id="btnOptimize" disabled>Otimizar Rota (Rede Viária)</button>
+        <button type="button" class="btn btn-secondary" id="btnStartGps">Usar Meu GPS como Partida</button>
+        <button type="button" class="btn btn-danger" id="btnClear">Limpar Rota</button>
+      </div>
+
+      <div class="status" id="statusMsg"></div>
+    </section>
+
+    <section class="frosted export-panel">
+      <div class="export-title">
+        <strong>Relatório &amp; Exportação para o Agendor</strong>
+        <span>Gera CSV no padrão de importação de Empresas do Agendor (30 colunas) ou resumo rápido em texto.</span>
+      </div>
+      <div class="export-buttons">
+        <button type="button" class="btn btn-primary" id="btnExportAgendorCsv" disabled>Baixar CSV Agendor (.csv)</button>
+        <button type="button" class="btn btn-secondary" id="btnToggleSummary" disabled>Resumo de Visitas</button>
+      </div>
+    </section>
+
+    <section class="frosted report-modal" id="summaryPanel">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <strong>Resumo das Visitas do Dia</strong>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn btn-primary" id="btnCopySummary">Copiar Texto</button>
+          <button type="button" class="btn btn-secondary" id="btnDownloadTxt">Baixar .TXT</button>
+        </div>
+      </div>
+      <textarea id="summaryText" readonly></textarea>
+    </section>
+
+    <div class="toolbar">
+      <div class="filters" id="statusFilters">
+        <button type="button" class="chip active" data-status="all">Todos</button>
+        <button type="button" class="chip" data-status="pending">Pendentes</button>
+        <button type="button" class="chip" data-status="return">Retornar</button>
+        <button type="button" class="chip" data-status="visited">Visitados</button>
+      </div>
+      <input type="search" class="search-input" id="filterText" placeholder="Filtrar empresa, contato, interesse ou nota..." />
     </div>
-    <div class="status" id="statusMsg"></div>
-  </div>
 
-  <div id="stopsList"></div>
+    <div id="stopsList"></div>
+  </main>
 
   <script>
-    // Registra o Service Worker para permitir instalação no celular
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
     }
 
-    let stops = JSON.parse(localStorage.getItem('supraverso_rotas') || '[]');
-    let userLocation = null;
+    const htmlEl = document.documentElement;
+    const THEME_KEY = "supraverso_rotas_theme";
 
-    const fileInput = document.getElementById('fileInput');
-    const btnOptimize = document.getElementById('btnOptimize');
-    const btnClear = document.getElementById('btnClear');
-    const btnStartGps = document.getElementById('btnStartGps');
-    const statusMsg = document.getElementById('statusMsg');
-    const stopsList = document.getElementById('stopsList');
-    const counter = document.getElementById('counter');
+    function applyTheme(theme) {
+      const next = theme === "light" ? "light" : "dark";
+      htmlEl.setAttribute("data-theme", next);
+      if (document.body) {
+        document.body.setAttribute("data-theme", next);
+      }
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) {
+        metaTheme.setAttribute("content", next === "light" ? "#eef3f8" : "#080c14");
+      }
+      document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.themeChoice === next);
+      });
+      try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
+    }
+
+    document.addEventListener("click", (ev) => {
+      const btn = ev.target.closest("[data-theme-choice]");
+      if (btn) {
+        ev.preventDefault();
+        applyTheme(btn.dataset.themeChoice);
+      }
+    });
+
+    const savedTheme = (() => {
+      try { return localStorage.getItem(THEME_KEY); } catch (_) { return null; }
+    })();
+    applyTheme(savedTheme || "dark");
+
+    const STORAGE_KEY = "supraverso_rotas_v3";
+    let state = (() => {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+          stops: [],
+          distKm: null,
+          timeMin: null,
+          responsible: "",
+          originTag: "Visita de Campo"
+        };
+      } catch (_) {
+        return { stops: [], distKm: null, timeMin: null, responsible: "", originTag: "Visita de Campo" };
+      }
+    })();
+
+    let userLocation = null;
+    let activeStatusFilter = "all";
+
+    const fileInput = document.getElementById("fileInput");
+    const btnOptimize = document.getElementById("btnOptimize");
+    const btnStartGps = document.getElementById("btnStartGps");
+    const btnClear = document.getElementById("btnClear");
+    const btnExportAgendorCsv = document.getElementById("btnExportAgendorCsv");
+    const btnToggleSummary = document.getElementById("btnToggleSummary");
+    const summaryPanel = document.getElementById("summaryPanel");
+    const summaryText = document.getElementById("summaryText");
+    const btnCopySummary = document.getElementById("btnCopySummary");
+    const btnDownloadTxt = document.getElementById("btnDownloadTxt");
+    const statusMsg = document.getElementById("statusMsg");
+    const stopsList = document.getElementById("stopsList");
+    const filterText = document.getElementById("filterText");
+    const responsibleInput = document.getElementById("responsibleInput");
+    const originTagInput = document.getElementById("originTagInput");
+
+    responsibleInput.value = state.responsible || "";
+    originTagInput.value = state.originTag || "Visita de Campo";
+
+    responsibleInput.addEventListener("input", () => {
+      state.responsible = responsibleInput.value;
+      saveState();
+    });
+
+    originTagInput.addEventListener("input", () => {
+      state.originTag = originTagInput.value;
+      saveState();
+    });
 
     function setStatus(msg) {
       statusMsg.textContent = msg;
     }
 
-    function saveAndRender() {
-      localStorage.setItem('supraverso_rotas', JSON.stringify(stops));
-      const doneCount = stops.filter(s => s.done).length;
-      counter.textContent = `${doneCount}/${stops.length} concluídas`;
-      btnOptimize.disabled = stops.length < 2;
-
-      stopsList.innerHTML = '';
-      stops.forEach((stop, index) => {
-        const card = document.createElement('div');
-        card.className = `stop-card ${stop.done ? 'done' : ''}`;
-        
-        const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${stop.lat},${stop.lon}`;
-        const wazeUrl = `https://waze.com/ul?ll=${stop.lat},${stop.lon}&navigate=yes`;
-
-        card.innerHTML = `
-          <div class="stop-top">
-            <div class="stop-num">${index + 1}</div>
-            <div class="stop-info">
-              <div class="stop-name">${stop.name}</div>
-              ${stop.desc ? `<div class="stop-desc">${stop.desc}</div>` : ''}
-            </div>
-          </div>
-          <div class="stop-actions">
-            <a href="${mapsUrl}" target="_blank" class="btn-nav maps">Google Maps</a>
-            <a href="${wazeUrl}" target="_blank" class="btn-nav waze">Waze</a>
-            <button class="btn-check" onclick="toggleDone(${index})">${stop.done ? '✔ Feito' : 'Check'}</button>
-          </div>
-        `;
-        stopsList.appendChild(card);
-      });
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
     }
 
-    window.toggleDone = function(index) {
-      stops[index].done = !stops[index].done;
-      saveAndRender();
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function render() {
+      saveState();
+      const total = state.stops.length;
+      const done = state.stops.filter((s) => s.status === "visited").length;
+
+      document.getElementById("statTotal").textContent = total;
+      document.getElementById("statDone").textContent = done;
+      document.getElementById("statDist").textContent = state.distKm ? `${state.distKm} km` : "—";
+      document.getElementById("statTime").textContent = state.timeMin ? `${state.timeMin} min` : "—";
+
+      btnOptimize.disabled = total < 2;
+      btnExportAgendorCsv.disabled = total === 0;
+      btnToggleSummary.disabled = total === 0;
+
+      if (summaryPanel.classList.contains("open") && total > 0) {
+        summaryText.value = buildTextSummary();
+      }
+
+      const query = filterText.value.trim().toLowerCase();
+      const visibleStops = state.stops
+        .map((stop, realIndex) => ({ stop, realIndex }))
+        .filter(({ stop }) => {
+          const matchesStatus = activeStatusFilter === "all" || (stop.status || "pending") === activeStatusFilter;
+          const matchesQuery = !query ||
+            (stop.name || "").toLowerCase().includes(query) ||
+            (stop.desc || "").toLowerCase().includes(query) ||
+            (stop.contactName || "").toLowerCase().includes(query) ||
+            (stop.interest || "").toLowerCase().includes(query) ||
+            (stop.note || "").toLowerCase().includes(query);
+          return matchesStatus && matchesQuery;
+        });
+
+      if (!visibleStops.length) {
+        stopsList.innerHTML = `
+          <div class="frosted empty-state">
+            <strong>Nenhuma parada exibida</strong>
+            <p style="margin-top: 6px;">Importe um arquivo .KML ou .KMZ do Google Earth para montar a rota e registrar visitas.</p>
+          </div>
+        `;
+        return;
+      }
+
+      stopsList.innerHTML = visibleStops.map(({ stop, realIndex }) => {
+        const st = stop.status || "pending";
+        const cardClass = st === "visited" ? "visited" : st === "return" ? "return-later" : "";
+        const statusLabel = st === "visited" ? "Visitado" : st === "return" ? "Retornar" : "Marcar Feito";
+        const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${stop.lat},${stop.lon}`;
+        const wazeUrl = `https://waze.com/ul?ll=${stop.lat},${stop.lon}&navigate=yes`;
+        const interest = stop.interest || "";
+
+        return `
+          <article class="frosted stop-card ${cardClass}">
+            <div class="stop-head">
+              <div class="stop-num">${realIndex + 1}</div>
+              <div class="stop-info">
+                <div class="stop-name">${escapeHtml(stop.name)}</div>
+                <div class="stop-desc">
+                  ${stop.desc ? escapeHtml(stop.desc) + " • " : ""}Lat/Lon: ${stop.lat.toFixed(6)}, ${stop.lon.toFixed(6)}
+                  ${stop.visitedAt ? " • Registrado: " + escapeHtml(stop.visitedAt) : ""}
+                </div>
+              </div>
+            </div>
+
+            <div class="visit-grid">
+              <input
+                type="text"
+                placeholder="Contato / Responsável"
+                value="${escapeHtml(stop.contactName || "")}"
+                onchange="updateField(${realIndex}, 'contactName', this.value)"
+              />
+              <input
+                type="text"
+                placeholder="Telefone / WhatsApp"
+                value="${escapeHtml(stop.phone || "")}"
+                onchange="updateField(${realIndex}, 'phone', this.value)"
+              />
+              <select onchange="updateField(${realIndex}, 'interest', this.value)">
+                <option value="" ${interest === "" ? "selected" : ""}>Interesse / Foco...</option>
+                <option value="Display Balcão" ${interest === "Display Balcão" ? "selected" : ""}>Display Balcão</option>
+                <option value="Programa Vínculo (54 kits)" ${interest === "Programa Vínculo (54 kits)" ? "selected" : ""}>Programa Vínculo (54 kits)</option>
+                <option value="Display + Vínculo" ${interest === "Display + Vínculo" ? "selected" : ""}>Display + Vínculo</option>
+                <option value="Retornar depois" ${interest === "Retornar depois" ? "selected" : ""}>Retornar depois</option>
+                <option value="Sem interesse" ${interest === "Sem interesse" ? "selected" : ""}>Sem interesse</option>
+              </select>
+            </div>
+
+            <input
+              type="text"
+              placeholder="Anotação da visita / próximo passo para o Agendor..."
+              value="${escapeHtml(stop.note || "")}"
+              onchange="updateField(${realIndex}, 'note', this.value)"
+            />
+
+            <div class="stop-actions">
+              <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-maps">Maps</a>
+              <a href="${wazeUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-waze">Waze</a>
+              <button type="button" class="btn btn-secondary" onclick="cycleStatus(${realIndex})">${statusLabel}</button>
+              <button type="button" class="btn btn-secondary" onclick="makeFirst(${realIndex})">1º da Fila</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    window.updateField = function(index, field, val) {
+      state.stops[index][field] = val;
+      if (!state.stops[index].visitedAt && val.trim()) {
+        state.stops[index].visitedAt = new Date().toLocaleString("pt-BR");
+      }
+      saveState();
     };
 
-    // Leitura de arquivo KML ou KMZ
-    fileInput.addEventListener('change', async (e) => {
+    window.cycleStatus = function(index) {
+      const order = ["pending", "visited", "return"];
+      const current = state.stops[index].status || "pending";
+      const next = order[(order.indexOf(current) + 1) % order.length];
+      state.stops[index].status = next;
+      state.stops[index].visitedAt = new Date().toLocaleString("pt-BR");
+      render();
+    };
+
+    window.makeFirst = function(index) {
+      if (index <= 0) return;
+      const [item] = state.stops.splice(index, 1);
+      state.stops.unshift(item);
+      setStatus(`"${item.name}" definido como próximo ponto inicial.`);
+      render();
+    };
+
+    // Exportação CSV compatível com a planilha de Empresas do Agendor (30 colunas)
+    const AGENDOR_HEADERS = [
+      "Nome ", "CNPJ", "Razão Social", "Categoria", "Origem", "Usuário responsável",
+      "Setor", "Descrição", "E-mail", "WhatsApp", "Telefone", "Celular", "Fax",
+      "Ramal", "Website", "CEP", "País", "Estado", "Cidade", "Bairro", "Rua",
+      "Número", "Complemento", "Produto", "Facebook", "Twitter", "LinkedIn",
+      "Skype", "Instagram", "Ranking"
+    ];
+
+    function mapStatusToCategory(st) {
+      if (st === "visited") return "Cliente em potencial";
+      if (st === "return") return "Retornar";
+      return "A visitar";
+    }
+
+    function buildAgendorCsv() {
+      const responsible = (state.responsible || "").trim();
+      const origin = (state.originTag || "Visita de Campo").trim();
+      const sep = ";";
+
+      const rows = state.stops.map((s) => {
+        const partsDesc = [];
+        if (s.status) partsDesc.push(`Status visita: ${s.status}`);
+        if (s.contactName) partsDesc.push(`Contato: ${s.contactName}`);
+        if (s.interest) partsDesc.push(`Interesse: ${s.interest}`);
+        if (s.note) partsDesc.push(`Obs: ${s.note}`);
+        if (s.desc) partsDesc.push(`KML: ${s.desc}`);
+        partsDesc.push(`Coords: ${s.lat.toFixed(6)}, ${s.lon.toFixed(6)}`);
+        if (s.visitedAt) partsDesc.push(`Data: ${s.visitedAt}`);
+
+        const phoneClean = (s.phone || "").trim();
+        const rowMap = {
+          "Nome ": s.name || "",
+          "CNPJ": "",
+          "Razão Social": "",
+          "Categoria": mapStatusToCategory(s.status || "pending"),
+          "Origem": origin,
+          "Usuário responsável": responsible,
+          "Setor": "",
+          "Descrição": partsDesc.join(" | "),
+          "E-mail": "",
+          "WhatsApp": phoneClean,
+          "Telefone": "",
+          "Celular": phoneClean,
+          "Fax": "",
+          "Ramal": "",
+          "Website": "",
+          "CEP": "",
+          "País": "Brasil",
+          "Estado": "",
+          "Cidade": "",
+          "Bairro": "",
+          "Rua": "",
+          "Número": "",
+          "Complemento": "",
+          "Produto": s.interest || "",
+          "Facebook": "",
+          "Twitter": "",
+          "LinkedIn": "",
+          "Skype": "",
+          "Instagram": "",
+          "Ranking": s.status === "visited" ? 3 : 1
+        };
+
+        return AGENDOR_HEADERS.map((h) => {
+          const val = String(rowMap[h] ?? "").replace(/"/g, '""');
+          return `"${val}"`;
+        }).join(sep);
+      });
+
+      return "﻿" + [AGENDOR_HEADERS.map((h) => `"${h}"`).join(sep), ...rows].join("
+");
+    }
+
+    btnExportAgendorCsv.addEventListener("click", () => {
+      if (!state.stops.length) return;
+      const csvContent = buildAgendorCsv();
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `agendor-empresas-visitas-${dateStr}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setStatus("Arquivo CSV no padrão Agendor baixado com sucesso.");
+    });
+
+    function buildTextSummary() {
+      const lines = [
+        `RELATÓRIO DE VISITAS — SUPRAVERSO ROTAS`,
+        `Data: ${new Date().toLocaleString("pt-BR")}`,
+        `Total de pontos: ${state.stops.length} | Visitados: ${state.stops.filter((s) => s.status === "visited").length}`,
+        `----------------------------------------`
+      ];
+      state.stops.forEach((s, idx) => {
+        lines.push(`${idx + 1}. ${s.name} [${(s.status || "pending").toUpperCase()}]`);
+        if (s.contactName) lines.push(`   Contato: ${s.contactName}${s.phone ? " (" + s.phone + ")" : ""}`);
+        if (s.interest) lines.push(`   Interesse: ${s.interest}`);
+        if (s.note) lines.push(`   Anotação: ${s.note}`);
+        lines.push(`   GPS: ${s.lat.toFixed(6)}, ${s.lon.toFixed(6)}`);
+      });
+      return lines.join("
+");
+    }
+
+    btnToggleSummary.addEventListener("click", () => {
+      summaryPanel.classList.toggle("open");
+      if (summaryPanel.classList.contains("open")) {
+        summaryText.value = buildTextSummary();
+      }
+    });
+
+    btnCopySummary.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(summaryText.value);
+        setStatus("Resumo copiado para a área de transferência.");
+      } catch (_) {
+        summaryText.select();
+        document.execCommand("copy");
+        setStatus("Resumo selecionado para cópia.");
+      }
+    });
+
+    btnDownloadTxt.addEventListener("click", () => {
+      const blob = new Blob([buildTextSummary()], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `resumo-visitas-${new Date().toISOString().slice(0, 10)}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    fileInput.addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
+      setStatus("Lendo arquivo do Google Earth...");
 
-      setStatus('Lendo arquivo do Google Earth...');
       try {
-        let kmlText = '';
-        if (file.name.toLowerCase().endsWith('.kmz')) {
+        let kmlText = "";
+        if (file.name.toLowerCase().endsWith(".kmz")) {
           const zip = await JSZip.loadAsync(file);
-          const kmlFile = Object.keys(zip.files).find(name => name.toLowerCase().endsWith('.kml'));
-          if (!kmlFile) throw new Error('Nenhum KML encontrado dentro do KMZ.');
-          kmlText = await zip.files[kmlFile].async('string');
+          const kmlFile = Object.keys(zip.files).find((n) => n.toLowerCase().endsWith(".kml"));
+          if (!kmlFile) throw new Error("KML não encontrado dentro do KMZ.");
+          kmlText = await zip.files[kmlFile].async("string");
         } else {
           kmlText = await file.text();
         }
 
-        parseKML(kmlText);
+        const parser = new DOMParser();
+        const xmlDoc = parser.parseFromString(kmlText, "text/xml");
+        const placemarks = xmlDoc.getElementsByTagName("Placemark");
+        const parsed = [];
+
+        for (let i = 0; i < placemarks.length; i++) {
+          const pm = placemarks[i];
+          const coordNode = pm.getElementsByTagName("coordinates")[0];
+          if (!coordNode) continue;
+          const parts = coordNode.textContent.trim().split(/\s+/)[0].split(",");
+          const lon = parseFloat(parts[0]);
+          const lat = parseFloat(parts[1]);
+          if (!isNaN(lat) && !isNaN(lon)) {
+            const nameNode = pm.getElementsByTagName("name")[0];
+            const descNode = pm.getElementsByTagName("description")[0];
+            parsed.push({
+              name: nameNode ? nameNode.textContent.trim() : `Visita ${i + 1}`,
+              desc: descNode ? descNode.textContent.replace(/<[^>]*>?/gm, "").trim().slice(0, 90) : "",
+              contactName: "",
+              phone: "",
+              interest: "",
+              note: "",
+              visitedAt: "",
+              status: "pending",
+              lat,
+              lon
+            });
+          }
+        }
+
+        if (!parsed.length) throw new Error("Nenhum ponto com coordenadas válido encontrado.");
+        state.stops = parsed;
+        state.distKm = null;
+        state.timeMin = null;
+        setStatus(`${parsed.length} pontos carregados. Clique em "Otimizar Rota".`);
+        render();
       } catch (err) {
-        setStatus('Erro ao ler arquivo: ' + err.message);
+        setStatus("Erro na leitura: " + err.message);
       }
-      fileInput.value = '';
+      fileInput.value = "";
     });
 
-    function parseKML(xmlString) {
-      const parser = new DOMParser();
-      const xmlDoc = parser.parseFromString(xmlString, 'text/xml');
-      const placemarks = xmlDoc.getElementsByTagName('Placemark');
-      const parsed = [];
-
-      for (let i = 0; i < placemarks.length; i++) {
-        const pm = placemarks[i];
-        const coordNode = pm.getElementsByTagName('coordinates')[0];
-        if (!coordNode) continue;
-
-        // No KML a ordem é: longitude,latitude,altitude
-        const coords = coordNode.textContent.trim().split(/\s+/)[0].split(',');
-        const lon = parseFloat(coords[0]);
-        const lat = parseFloat(coords[1]);
-
-        if (!isNaN(lat) && !isNaN(lon)) {
-          const nameNode = pm.getElementsByTagName('name')[0];
-          const descNode = pm.getElementsByTagName('description')[0];
-          parsed.push({
-            name: nameNode ? nameNode.textContent.trim() : `Ponto ${i + 1}`,
-            desc: descNode ? descNode.textContent.replace(/<[^>]*>?/gm, '').trim().slice(0, 80) : '',
-            lat,
-            lon,
-            done: false
-          });
-        }
-      }
-
-      if (parsed.length === 0) {
-        setStatus('Nenhum pino com coordenadas encontrado no arquivo.');
-        return;
-      }
-
-      stops = parsed;
-      setStatus(`${stops.length} pontos importados! Clique em Otimizar Rota.`);
-      saveAndRender();
-    }
-
-    // Captura localização GPS atual para usar como ponto de partida
-    btnStartGps.addEventListener('click', () => {
+    btnStartGps.addEventListener("click", () => {
       if (!navigator.geolocation) {
-        setStatus('GPS não suportado neste navegador.');
+        setStatus("GPS não disponível neste dispositivo.");
         return;
       }
-      setStatus('Obtendo sua localização atual...');
+      setStatus("Capturando localização atual...");
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           userLocation = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-          setStatus('Localização capturada! Ela será usada como ponto de partida.');
+          setStatus("Posição atual definida como partida para a próxima otimização.");
         },
-        () => setStatus('Não foi possível obter o GPS. Verifique a permissão.')
+        () => setStatus("Não foi possível obter o GPS. Verifique a permissão de localização.")
       );
     });
 
-    // Otimização pela rede viária real via OSRM (gratuito)
-    btnOptimize.addEventListener('click', async () => {
-      if (stops.length < 2) return;
-      setStatus('Calculando melhor rota pelas ruas (OSRM)...');
+    btnOptimize.addEventListener("click", async () => {
+      if (state.stops.length < 2) return;
+      setStatus("Calculando melhor sequência pela malha viária...");
       btnOptimize.disabled = true;
 
       try {
-        let pointsToRoute = [...stops];
-        let hasUserStart = false;
+        let points = [...state.stops];
+        let hasUserOrigin = false;
 
         if (userLocation) {
-          pointsToRoute.unshift({ name: 'Partida (Meu GPS)', lat: userLocation.lat, lon: userLocation.lon, isStart: true });
-          hasUserStart = true;
+          points.unshift({ name: "Origem GPS", lat: userLocation.lat, lon: userLocation.lon, isOrigin: true });
+          hasUserOrigin = true;
         }
 
-        // Monta string lon,lat;lon,lat para o OSRM
-        const coordString = pointsToRoute.map(p => `${p.lon},${p.lat}`).join(';');
-        const url = `https://router.project-osrm.org/trip/v1/driving/${coordString}?source=first&roundtrip=false&destination=any`;
+        const coords = points.map((p) => `${p.lon},${p.lat}`).join(";");
+        const url = `https://router.project-osrm.org/trip/v1/driving/${coords}?source=first&roundtrip=false&destination=any`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.code !== "Ok") throw new Error("Servidor viário indisponível.");
 
-        const response = await fetch(url);
-        const data = await response.json();
-
-        if (data.code !== 'Ok') throw new Error('Falha no servidor de rotas');
-
-        // Reordena conforme o índice devolvido pelo OSRM
         const ordered = [];
-        data.waypoints.forEach((wp, originalIdx) => {
-          ordered[wp.waypoint_index] = pointsToRoute[originalIdx];
+        data.waypoints.forEach((wp, idx) => {
+          ordered[wp.waypoint_index] = points[idx];
         });
 
-        // Remove o ponto virtual de GPS do usuário da lista de visitas
-        stops = hasUserStart ? ordered.filter(p => !p.isStart) : ordered;
+        state.stops = hasUserOrigin ? ordered.filter((p) => !p.isOrigin) : ordered;
+        state.distKm = (data.trips[0].distance / 1000).toFixed(1);
+        state.timeMin = Math.round(data.trips[0].duration / 60);
+        setStatus("Rota otimizada pela rede viária com sucesso.");
+        render();
+      } catch (_) {
+        const remaining = [...state.stops];
+        const sorted = [];
+        let current = userLocation || remaining.shift();
+        if (!userLocation) sorted.push(current);
 
-        const km = (data.trips[0].distance / 1000).toFixed(1);
-        const min = Math.round(data.trips[0].duration / 60);
-        setStatus(`✅ Rota otimizada! Total: ${km} km (~${min} min de direção).`);
-        saveAndRender();
-      } catch (err) {
-        setStatus('Servidor viário ocupado. Aplicando ordenação por proximidade...');
-        fallbackNearestNeighbor();
+        while (remaining.length) {
+          let bestIdx = 0;
+          let bestDist = Infinity;
+          remaining.forEach((pt, idx) => {
+            const d = Math.hypot(pt.lat - current.lat, pt.lon - current.lon);
+            if (d < bestDist) { bestDist = d; bestIdx = idx; }
+          });
+          current = remaining.splice(bestIdx, 1)[0];
+          sorted.push(current);
+        }
+        state.stops = sorted;
+        setStatus("Ordenação por proximidade aplicada (modo contingência).");
+        render();
       } finally {
         btnOptimize.disabled = false;
       }
     });
 
-    // Plano B offline caso fique sem internet na estrada
-    function fallbackNearestNeighbor() {
-      const remaining = [...stops];
-      const sorted = [];
-      let current = userLocation || remaining.shift();
-      if (!userLocation) sorted.push(current);
-
-      while (remaining.length > 0) {
-        let nearestIdx = 0;
-        let minDist = Infinity;
-        remaining.forEach((pt, idx) => {
-          const d = Math.hypot(pt.lat - current.lat, pt.lon - current.lon);
-          if (d < minDist) {
-            minDist = d;
-            nearestIdx = idx;
-          }
-        });
-        current = remaining.splice(nearestIdx, 1)[0];
-        sorted.push(current);
-      }
-      stops = sorted;
-      saveAndRender();
-    }
-
-    btnClear.addEventListener('click', () => {
-      stops = [];
-      localStorage.removeItem('supraverso_rotas');
-      setStatus('Lista limpa.');
-      saveAndRender();
+    btnClear.addEventListener("click", () => {
+      state = {
+        stops: [],
+        distKm: null,
+        timeMin: null,
+        responsible: responsibleInput.value,
+        originTag: originTagInput.value || "Visita de Campo"
+      };
+      summaryPanel.classList.remove("open");
+      setStatus("Rota limpa.");
+      render();
     });
 
-    saveAndRender();
+    document.querySelectorAll("#statusFilters .chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll("#statusFilters .chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        activeStatusFilter = chip.dataset.status;
+        render();
+      });
+    });
+
+    filterText.addEventListener("input", render);
+    render();
   </script>
 </body>
 </html>
