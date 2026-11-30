@@ -375,8 +375,8 @@
     <!-- Resumo dinâmico por produto -->
     <section class="card">
       <div class="card-header">
-        <div class="card-title">Resumo de Saldo por Produto (Dinâmico)</div>
-        <span class="badge">Consolidado</span>
+        <div class="card-title">Resumo de Saldo por Produto (Dinâmico — Todos os Produtos)</div>
+        <span class="badge" id="badgeQtdProdutos">0 produtos</span>
       </div>
       <div class="table-wrap">
         <table>
@@ -489,6 +489,7 @@
       const btnBloquear = document.getElementById("btnBloquear");
       const btnAtualizarBanco = document.getElementById("btnAtualizarBanco");
       const pcpSessaoInfo = document.getElementById("pcpSessaoInfo");
+      const badgeQtdProdutos = document.getElementById("badgeQtdProdutos");
       const msgMov = document.getElementById("msgMov");
 
       function lerTema() {
@@ -535,12 +536,7 @@
         : null;
 
       let movimentos = [];
-      let catalogoProdutos = [
-        { cod: "ISOPRO-001", desc: "ISOPRO SPRAY ELETRÔNICO (5 mL)" },
-        { cod: "ISOPRO-002", desc: "ISOPRO SPRAY ÓPTICO (5 mL)" },
-        { cod: "ISOPRO-003", desc: "ISOPRO ECO EXTREME 3 EM 1 (30 mL)" },
-        { cod: "ISOPRO-004", desc: "ISOPRO ECO MATERIAIS & DISPLAYS (30 mL)" }
-      ];
+      let catalogoProdutos = [];
       let listaLotes = [];
 
       const movCodProd = document.getElementById("movCodProd");
@@ -561,7 +557,7 @@
         return {
           id: row.id,
           data: row.data_mov || row.data || "",
-          cod: row.codigo_produto || row.cod || "",
+          cod: String(row.codigo_produto || row.cod || "").trim(),
           desc: row.descricao_produto || row.desc || "",
           lote: row.lote_fabricacao || row.lote || "",
           entrada: Number(row.entrada_un ?? row.entrada ?? 0),
@@ -572,12 +568,37 @@
         };
       }
 
+      function obterCatalogoConsolidado() {
+        const mapaCat = new Map();
+
+        catalogoProdutos.forEach((p) => {
+          const cod = String(p.cod || "").trim();
+          if (!cod) return;
+          mapaCat.set(cod, { cod, desc: p.desc || cod });
+        });
+
+        movimentos.forEach((m) => {
+          const cod = String(m.cod || "").trim();
+          if (!cod) return;
+          if (!mapaCat.has(cod)) {
+            mapaCat.set(cod, { cod, desc: m.desc || cod });
+          } else if (m.desc && !mapaCat.get(cod).desc) {
+            mapaCat.get(cod).desc = m.desc;
+          }
+        });
+
+        return Array.from(mapaCat.values());
+      }
+
       function renderSelectsCatalogo() {
+        const catalogo = obterCatalogoConsolidado();
         const codAtual = movCodProd.value;
-        movCodProd.innerHTML = catalogoProdutos.map((p) => `
-          <option value="${esc(p.cod)}" data-desc="${esc(p.desc)}">${esc(p.cod)}</option>
-        `).join("");
-        if (codAtual && catalogoProdutos.some((p) => p.cod === codAtual)) {
+
+        movCodProd.innerHTML = catalogo.length
+          ? catalogo.map((p) => `<option value="${esc(p.cod)}" data-desc="${esc(p.desc)}">${esc(p.cod)}</option>`).join("")
+          : `<option value="" data-desc="">Nenhum produto encontrado</option>`;
+
+        if (codAtual && catalogo.some((p) => p.cod === codAtual)) {
           movCodProd.value = codAtual;
         }
 
@@ -595,30 +616,50 @@
 
       function calcularResumoProdutos() {
         const mapa = {};
+        const catalogo = obterCatalogoConsolidado();
+
+        catalogo.forEach((p) => {
+          mapa[p.cod] = {
+            cod: p.cod,
+            desc: p.desc || p.cod,
+            entradas: 0,
+            saidas: 0,
+            saldo: 0
+          };
+        });
+
         movimentos.forEach((m) => {
-          if (!mapa[m.cod]) {
-            mapa[m.cod] = { cod: m.cod, desc: m.desc, entradas: 0, saidas: 0, saldo: 0 };
+          const cod = String(m.cod || "").trim();
+          if (!cod) return;
+          if (!mapa[cod]) {
+            mapa[cod] = { cod, desc: m.desc || cod, entradas: 0, saidas: 0, saldo: 0 };
+          }
+          if (m.desc && mapa[cod].desc === cod) {
+            mapa[cod].desc = m.desc;
           }
           const ent = Number(m.entrada || 0);
           const sai = Number(m.saida || 0);
-          mapa[m.cod].entradas += ent;
-          mapa[m.cod].saidas += sai;
-          mapa[m.cod].saldo += ent - sai;
+          mapa[cod].entradas += ent;
+          mapa[cod].saidas += sai;
+          mapa[cod].saldo += ent - sai;
         });
+
         return mapa;
       }
 
       function sincronizarCamposProduto() {
         const opt = movCodProd.options[movCodProd.selectedIndex];
         if (opt) {
-          movDescProd.value = opt.dataset.desc || "";
+          movDescProd.value = opt.dataset.desc || movCodProd.value || "";
           const loteDoProd = movimentos.find((m) => m.cod === movCodProd.value && m.lote)?.lote;
           if (loteDoProd) movLote.value = loteDoProd;
+        } else {
+          movDescProd.value = "";
         }
         const mapa = calcularResumoProdutos();
         const saldoAtual = mapa[movCodProd.value] ? mapa[movCodProd.value].saldo : 0;
         const delta = Number(movEntrada.value || 0) - Number(movSaida.value || 0);
-        movSaldoPrev.value = `${saldoAtual + delta} un (atual: ${saldoAtual})`;
+        movSaldoPrev.value = `${(saldoAtual + delta).toLocaleString("pt-BR")} un (atual: ${saldoAtual.toLocaleString("pt-BR")})`;
       }
 
       movCodProd.addEventListener("change", sincronizarCamposProduto);
@@ -639,6 +680,10 @@
         document.getElementById("kpiAguardandoRt").textContent = String(aguardandoRt);
 
         const resumoLista = Object.values(mapa);
+        if (badgeQtdProdutos) {
+          badgeQtdProdutos.textContent = `${resumoLista.length} produto(s)`;
+        }
+
         document.getElementById("tbodyResumoProdutos").innerHTML = resumoLista.map((r) => `
           <tr>
             <td><strong>${esc(r.cod)}</strong></td>
@@ -647,7 +692,7 @@
             <td>${r.saidas.toLocaleString("pt-BR")} un</td>
             <td><span class="badge ${r.saldo > 0 ? "badge-ok" : "badge-warn"}">${r.saldo.toLocaleString("pt-BR")} un</span></td>
           </tr>
-        `).join("") || `<tr><td colspan="5" style="color:var(--muted);">Sem movimentações.</td></tr>`;
+        `).join("") || `<tr><td colspan="5" style="color:var(--muted);">Nenhum produto encontrado em <code>pcp_produtos</code>.</td></tr>`;
 
         const saldoAcumuladoPorCod = {};
         document.getElementById("tbodyMovAcabados").innerHTML = movimentos.map((m) => {
@@ -676,24 +721,45 @@
       async function carregarCatalogoELotes() {
         if (!sessaoAtiva || typeof core.buscarTabelaPcp !== "function") return;
         try {
-          const [prods, lotesPrep] = await Promise.all([
-            core.buscarTabelaPcp(sessaoAtiva, "pcp_produtos", "order=sku.asc&limit=100"),
-            core.buscarTabelaPcp(sessaoAtiva, "pcp_preparacao_lotes", "order=data_op.asc&limit=200")
+          const [prods, fichas, lotesPrep] = await Promise.all([
+            core.buscarTabelaPcp(sessaoAtiva, "pcp_produtos", "order=sku.asc&limit=1000"),
+            core.buscarTabelaPcp(sessaoAtiva, "pcp_fichas_tecnicas", "order=codigo.asc&limit=1000").catch(() => []),
+            core.buscarTabelaPcp(sessaoAtiva, "pcp_preparacao_lotes", "order=data_op.asc&limit=300").catch(() => [])
           ]);
-          if (Array.isArray(prods) && prods.length > 0) {
-            const mapped = prods
-              .filter((p) => p.sku)
-              .map((p) => ({
-                cod: String(p.sku).trim(),
-                desc: p.nome || String(p.sku).trim()
-              }));
-            if (mapped.length > 0) catalogoProdutos = mapped;
+
+          const acumCat = new Map();
+
+          if (Array.isArray(prods)) {
+            prods.forEach((p) => {
+              const cod = String(p.sku || p.codigo || "").trim();
+              if (!cod) return;
+              acumCat.set(cod, {
+                cod,
+                desc: String(p.nome || p.descricao || cod).trim()
+              });
+            });
           }
+
+          if (Array.isArray(fichas)) {
+            fichas.forEach((f) => {
+              const cod = String(f.codigo || f.sku || "").trim();
+              if (!cod) return;
+              if (!acumCat.has(cod)) {
+                acumCat.set(cod, {
+                  cod,
+                  desc: String(f.nome || f.descricao || cod).trim()
+                });
+              }
+            });
+          }
+
+          catalogoProdutos = Array.from(acumCat.values());
+
           if (Array.isArray(lotesPrep)) {
             listaLotes = lotesPrep.map((l) => l.lote_fabricacao || l.numero_op).filter(Boolean);
           }
-          renderSelectsCatalogo();
-          sincronizarCamposProduto();
+
+          renderTudo();
         } catch (_) {}
       }
 
@@ -710,11 +776,11 @@
         }
 
         try {
-          const dados = await core.buscarTabelaPcp(sessaoAtiva, TABELA_MOV, "order=data_mov.asc,criado_em.asc&limit=300");
+          const dados = await core.buscarTabelaPcp(sessaoAtiva, TABELA_MOV, "order=data_mov.asc,criado_em.asc&limit=1000");
           movimentos = Array.isArray(dados) ? dados.map(normalizarMov) : [];
           renderTudo();
           if (pcpSessaoInfo) {
-            pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email || "Ativo"} • ${movimentos.length} lançamento(s) em ${TABELA_MOV}`;
+            pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email || "Ativo"} • ${obterCatalogoConsolidado().length} produto(s) • ${movimentos.length} lançamento(s)`;
           }
         } catch (err) {
           movimentos = [];
@@ -726,13 +792,19 @@
 
       document.getElementById("formMovAcabado").addEventListener("submit", async (e) => {
         e.preventDefault();
+        if (!movCodProd.value) {
+          msgMov.textContent = "Selecione um produto válido antes de registrar.";
+          msgMov.className = "msg msg-err";
+          return;
+        }
+
         msgMov.textContent = "Gravando movimentação no Supabase...";
         msgMov.className = "msg";
 
         const payload = {
           data_mov: document.getElementById("movData").value,
           codigo_produto: movCodProd.value,
-          descricao_produto: movDescProd.value,
+          descricao_produto: movDescProd.value || movCodProd.value,
           lote_fabricacao: movLote.value || "",
           entrada_un: Number(movEntrada.value || 0),
           saida_un: Number(movSaida.value || 0),
@@ -783,8 +855,7 @@
 
       document.getElementById("movData").value = new Date().toISOString().slice(0, 10);
       renderTudo();
-      carregarCatalogoELotes();
-      carregarMovimentos();
+      Promise.all([carregarCatalogoELotes(), carregarMovimentos()]);
     })();
   </script>
 </body>
