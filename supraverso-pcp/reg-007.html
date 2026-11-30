@@ -126,7 +126,7 @@
     }
 
     .container {
-      max-width: 960px;
+      max-width: 980px;
       margin: 0 auto;
       padding: 20px;
     }
@@ -165,6 +165,7 @@
       color: var(--text);
       font-size: 13px;
       font-weight: 600;
+      min-width: 260px;
     }
 
     /* Folha A4 (210mm x 297mm) */
@@ -177,12 +178,12 @@
       color: #0f172a;
       border: 1px solid #cbd5e1;
       border-radius: 6px;
-      padding: 10mm 11mm;
+      padding: 9mm 10mm;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      font-size: 11px;
+      gap: 7px;
+      font-size: 10.5px;
     }
 
     .doc-header {
@@ -190,25 +191,25 @@
       justify-content: space-between;
       align-items: flex-start;
       border-bottom: 2px solid #0f172a;
-      padding-bottom: 6px;
+      padding-bottom: 5px;
       gap: 10px;
     }
 
     .doc-title {
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 800;
       letter-spacing: 0.2px;
       color: #0f172a;
     }
 
     .doc-sub {
-      font-size: 10px;
+      font-size: 9.5px;
       color: #475569;
     }
 
     .doc-tag {
       text-align: right;
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 700;
       background: #e2e8f0;
       color: #0f172a;
@@ -220,7 +221,7 @@
     .sec-title {
       background: #1e293b;
       color: #ffffff;
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 700;
       padding: 3px 7px;
       border-radius: 3px;
@@ -251,47 +252,85 @@
     }
 
     .cell-label {
-      font-size: 8.5px;
+      font-size: 8px;
       font-weight: 700;
       color: #475569;
       text-transform: uppercase;
     }
 
     .cell-val {
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 600;
       color: #0f172a;
       margin-top: 1px;
     }
 
+    .a4-input-inline {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 9.5px;
+      font-family: inherit;
+      padding: 2px 5px;
+      margin-top: 2px;
+    }
+
     table.a4-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 10px;
+      font-size: 9.5px;
     }
 
     table.a4-table th,
     table.a4-table td {
       border: 1px solid #cbd5e1;
-      padding: 3.5px 6px;
+      padding: 3px 5px;
       text-align: left;
+      vertical-align: middle;
     }
 
     table.a4-table th {
       background: #f1f5f9;
       color: #0f172a;
       font-weight: 700;
-      font-size: 9.5px;
+      font-size: 9px;
+    }
+
+    .chk-select {
+      width: 100%;
+      border: 1px solid #94a3b8;
+      border-radius: 3px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 9px;
+      font-weight: 600;
+      padding: 2px 3px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .chk-obs {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 9px;
+      padding: 2px 6px;
+      font-family: inherit;
     }
 
     .status-aprovado {
       border: 1.5px solid #15803d;
       background: #f0fdf4;
       color: #14532d;
-      padding: 5px 8px;
+      padding: 3px 7px;
       border-radius: 4px;
       font-weight: 700;
-      font-size: 10px;
+      font-size: 9.5px;
+      display: inline-block;
     }
 
     .assinaturas {
@@ -299,27 +338,27 @@
       grid-template-columns: repeat(2, 1fr);
       gap: 14px;
       margin-top: auto;
-      padding-top: 8px;
+      padding-top: 6px;
     }
 
     .ass-box {
       border: 1px solid #cbd5e1;
       border-radius: 4px;
-      padding: 6px 8px;
-      font-size: 9.5px;
+      padding: 5px 8px;
+      font-size: 9px;
     }
 
     .ass-linha {
       border-top: 1px solid #64748b;
-      margin-top: 22px;
+      margin-top: 18px;
       padding-top: 3px;
       font-weight: 700;
       color: #0f172a;
     }
 
     .guia-fora-impressao {
-      max-width: 960px;
-      margin: 18px auto 0;
+      max-width: 980px;
+      margin: 16px auto 0;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
@@ -328,7 +367,17 @@
       color: var(--muted);
     }
 
-    /* Regras estritas de impressão em A4 */
+    .msg {
+      margin-top: 8px;
+      font-size: 12px;
+      min-height: 16px;
+    }
+
+    .msg-err { color: #f87171; }
+    .msg-ok { color: #4ade80; }
+    body.light-theme .msg-err { color: #dc2626; }
+    body.light-theme .msg-ok { color: #16a34a; }
+
     @page {
       size: A4 portrait;
       margin: 8mm;
@@ -361,9 +410,19 @@
         border-radius: 0 !important;
         box-shadow: none !important;
         padding: 0 !important;
-        gap: 6px !important;
+        gap: 5px !important;
         page-break-inside: avoid;
         break-inside: avoid;
+      }
+
+      .chk-select,
+      .chk-obs,
+      .a4-input-inline {
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        appearance: none;
+        -webkit-appearance: none;
       }
 
       .sec-title,
@@ -378,14 +437,14 @@
 </head>
 <body>
   <script src="config.js" onerror="void(0)"></script>
-  <script src="pcp-core.js"></script>
+  <script src="pcp-core.js" onerror="void(0)"></script>
 
   <header class="topbar">
     <div class="brand">
       <span class="brand-badge">REG-007</span>
       <div>
         <div class="brand-title">Supraverso PCP — Liberação RT</div>
-        <div class="brand-sub">Relatório de Conferência de Lote &amp; Validação Técnica (A4)</div>
+        <div class="brand-sub" id="pcpSessaoInfo">Relatório de Conferência de Lote &amp; Validação Técnica (A4)</div>
       </div>
     </div>
 
@@ -413,16 +472,13 @@
   <main class="container">
     <div class="toolbar-lote">
       <div class="lote-select-group">
-        <label for="selectLote">SELECIONE O Nº DO LOTE:</label>
-        <select id="selectLote">
-          <option value="LOTE-ISO01-261110">LOTE-ISO01-261110 (ISOPRO-001 • OP-001)</option>
-          <option value="LOTE-ISO02-261111">LOTE-ISO02-261111 (ISOPRO-002 • OP-002)</option>
-          <option value="LOTE-ISO03-261112">LOTE-ISO03-261112 (ISOPRO-003 • OP-003)</option>
-          <option value="LOTE-ISO04-261113">LOTE-ISO04-261113 (ISOPRO-004 • OP-004)</option>
-        </select>
+        <label for="selectLote">SELECIONE O Nº DO LOTE (carregamento dinâmico):</label>
+        <select id="selectLote"></select>
       </div>
 
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" class="btn" id="btnAtualizarLotes">Atualizar Lotes</button>
+        <button type="button" class="btn btn-primary" id="btnSalvarRt">Salvar Validação RT no Banco</button>
         <button type="button" class="btn btn-primary" id="btnImprimirA4">Imprimir / Gerar PDF (A4)</button>
       </div>
     </div>
@@ -436,7 +492,7 @@
         <div class="doc-tag">CÓDIGO: REG-007 | A4</div>
       </div>
 
-      <div class="sec-title">1. Identificação do Estabelecimento e do Lote</div>
+      <div class="sec-title">1. Identificação do Estabelecimento e do Lote (carregamento dinâmico)</div>
       <div class="grid-info">
         <div class="cell">
           <div class="cell-label">Estabelecimento Executor</div>
@@ -447,68 +503,68 @@
           <div class="cell-val" id="rtCnpj">19.845.414/0001-40</div>
         </div>
         <div class="cell">
-          <div class="cell-label">Código / Nome do Produto</div>
-          <div class="cell-val" id="rtProduto">ISOPRO-001 — ISOPRO SPRAY ELETRÔNICO (5 mL)</div>
+          <div class="cell-label">Código / Nome do Produto (carregamento dinâmico)</div>
+          <div class="cell-val" id="rtProduto">—</div>
         </div>
         <div class="cell">
-          <div class="cell-label">Ordem de Produção / Versão Fórmula</div>
-          <div class="cell-val" id="rtOpVersao">OP-001 | Versão v01</div>
+          <div class="cell-label">Ordem de Produção / Versão Fórmula (carregamento dinâmico)</div>
+          <div class="cell-val" id="rtOpVersao">—</div>
         </div>
         <div class="cell">
-          <div class="cell-label">Lote de Fabricação / Data</div>
-          <div class="cell-val" id="rtLoteData">LOTE-ISO01-261110 | 10/11/2026</div>
+          <div class="cell-label">Lote de Fabricação / Data (carregamento dinâmico)</div>
+          <div class="cell-val" id="rtLoteData">—</div>
         </div>
         <div class="cell">
-          <div class="cell-label">Operador Responsável</div>
-          <div class="cell-val" id="rtOperador">Operador</div>
+          <div class="cell-label">Operador Responsável (carregamento dinâmico)</div>
+          <div class="cell-val" id="rtOperador">—</div>
         </div>
         <div class="cell">
-          <div class="cell-label">Lotes Matérias-Primas</div>
-          <div class="cell-val" id="rtLotesMp">Água L-901 (300mL) | Álcool L-884 (700mL)</div>
+          <div class="cell-label">Lotes Matérias-Primas (carregamento dinâmico)</div>
+          <div class="cell-val" id="rtLotesMp">—</div>
         </div>
         <div class="cell">
-          <div class="cell-label">Equipamentos Utilizados</div>
-          <div class="cell-val" id="rtEquipamentos">Becker Inox 2L + Misturador</div>
+          <div class="cell-label">Equipamentos Utilizados (carregamento dinâmico)</div>
+          <div class="cell-val" id="rtEquipamentos">—</div>
         </div>
       </div>
 
-      <div class="sec-title">2. Balanço de Preparação, Fracionamento, Custo e Logística Reversa</div>
+      <div class="sec-title">2. Balanço de Preparação, Fracionamento, Custo e Logística Reversa (carregamento dinâmico)</div>
       <div class="grid-3-a4">
         <div class="cell">
-          <div class="cell-label">Volume Planejado (mL)</div>
-          <div class="cell-val" id="rtVolPlanejado">1.000 mL</div>
+          <div class="cell-label">Volume Planejado (mL) (carregamento dinâmico)</div>
+          <div class="cell-val" id="rtVolPlanejado">—</div>
         </div>
         <div class="cell">
-          <div class="cell-label">Volume Obtido (mL)</div>
-          <div class="cell-val" id="rtVolObtido">990 mL</div>
+          <div class="cell-label">Volume Obtido (mL) (carregamento dinâmico)</div>
+          <div class="cell-val" id="rtVolObtido">—</div>
         </div>
         <div class="cell">
-          <div class="cell-label">Rendimento Mistura</div>
-          <div class="cell-val" id="rtRendimento">99,0%</div>
+          <div class="cell-label">Rendimento Mistura (carregamento dinâmico)</div>
+          <div class="cell-val" id="rtRendimento">—</div>
         </div>
         <div class="cell">
-          <div class="cell-label">Unidades Envasadas</div>
-          <div class="cell-val" id="rtUnidEnvasadas">300 un</div>
+          <div class="cell-label">Unidades Envasadas (carregamento dinâmico)</div>
+          <div class="cell-val" id="rtUnidEnvasadas">—</div>
         </div>
         <div class="cell">
-          <div class="cell-label">Kits Aprovados (Un)</div>
-          <div class="cell-val" id="rtKitsAprovados">195 un</div>
+          <div class="cell-label">Kits Aprovados (Un) (carregamento dinâmico)</div>
+          <div class="cell-val" id="rtKitsAprovados">—</div>
         </div>
         <div class="cell">
-          <div class="cell-label">Custo Real / Kit</div>
-          <div class="cell-val" id="rtCustoKit">R$ 1.116,90</div>
+          <div class="cell-label">Custo Real / Kit (carregamento dinâmico)</div>
+          <div class="cell-val" id="rtCustoKit">—</div>
         </div>
         <div class="cell">
-          <div class="cell-label">Massa Embalagens (kg)</div>
-          <div class="cell-val" id="rtMassaEmb">6,815 kg</div>
+          <div class="cell-label">Massa Embalagens (kg) (carregamento dinâmico)</div>
+          <div class="cell-val" id="rtMassaEmb">—</div>
         </div>
         <div class="cell">
-          <div class="cell-label">Massa Compensar (kg)</div>
-          <div class="cell-val" id="rtMassaComp">1,626 kg</div>
+          <div class="cell-label">Massa Compensar (kg) (carregamento dinâmico)</div>
+          <div class="cell-val" id="rtMassaComp">—</div>
         </div>
         <div class="cell">
-          <div class="cell-label">Custo SISREV Est.</div>
-          <div class="cell-val" id="rtCustoSisrev">R$ 1,63</div>
+          <div class="cell-label">Custo SISREV Est. (carregamento dinâmico)</div>
+          <div class="cell-val" id="rtCustoSisrev">—</div>
         </div>
       </div>
 
@@ -516,36 +572,27 @@
       <table class="a4-table">
         <thead>
           <tr>
-            <th style="width: 66%;">Item de Verificação</th>
-            <th style="width: 16%;">Status</th>
-            <th style="width: 18%;">Observação</th>
+            <th style="width: 53%;">Item de Verificação</th>
+            <th style="width: 17%;">Status</th>
+            <th style="width: 30%;">Observação</th>
           </tr>
         </thead>
-        <tbody>
-          <tr><td>1. Identificação correta do produto e versão da fórmula</td><td>Conforme</td><td>—</td></tr>
-          <tr><td>2. Número do lote e prazo de validade legíveis no rótulo</td><td>Conforme</td><td>—</td></tr>
-          <tr><td>3. Integridade física dos frascos (vidro 5mL ou PET 30mL) sem avarias</td><td>Conforme</td><td>—</td></tr>
-          <tr><td>4. Fechamento adequado e funcionamento do atomizador spray</td><td>Conforme</td><td>—</td></tr>
-          <tr><td>5. Ausência de vazamentos aparentes após envase</td><td>Conforme</td><td>—</td></tr>
-          <tr><td>6. Volume nominal conferido conforme especificação</td><td>Conforme</td><td>—</td></tr>
-          <tr><td>7. Composição completa do kit comercial (frasco, flanela, elástico qdo aplicável)</td><td>Conforme</td><td>—</td></tr>
-          <tr><td>8. Registros de consumo, limpeza e resíduos (REG-001/005/006) concluídos</td><td>Conforme</td><td>—</td></tr>
-        </tbody>
+        <tbody id="tbodyChecklistRt"></tbody>
       </table>
 
       <div class="sec-title">4. Parâmetros Físico-Químicos &amp; Parecer do Responsável Técnico (RT)</div>
       <div class="grid-info">
         <div class="cell">
           <div class="cell-label">Aspecto / Cor / Odor</div>
-          <div class="cell-val" id="rtAspecto">Límpido / Conforme</div>
+          <input type="text" class="a4-input-inline" id="rtAspectoInput" value="Límpido / Conforme" />
         </div>
         <div class="cell">
           <div class="cell-label">pH Medido (Opcional)</div>
-          <div class="cell-val" id="rtPh">—</div>
+          <input type="text" class="a4-input-inline" id="rtPhInput" value="—" />
         </div>
         <div class="cell">
           <div class="cell-label">Validação Químico (OP)</div>
-          <div class="cell-val" id="rtValidacaoOp">Validado pelo Químico</div>
+          <input type="text" class="a4-input-inline" id="rtValidacaoOpInput" value="Validado pelo Químico" />
         </div>
         <div class="cell">
           <div class="cell-label">Resultado Final do Lote</div>
@@ -555,7 +602,7 @@
 
       <div class="cell" style="border: 1px solid #cbd5e1; border-radius: 4px;">
         <div class="cell-label">Parecer / Ressalvas RT</div>
-        <div class="cell-val" id="rtParecer">Lote conferido conforme especificações técnicas da formulação e procedimentos operacionais Supraverso.</div>
+        <input type="text" class="a4-input-inline" id="rtParecerInput" value="Lote conferido conforme especificações técnicas da formulação e procedimentos operacionais Supraverso." />
       </div>
 
       <div class="assinaturas">
@@ -573,32 +620,49 @@
     </article>
 
     <div class="guia-fora-impressao">
-      <strong>Guia de uso (não sai na impressão A4):</strong> Selecione o lote no topo para alternar os dados e clique em <em>Imprimir / Gerar PDF (A4)</em>. Quando você me passar os campos exatos e de onde cada um puxa, ligamos este documento direto às suas tabelas/abas.
+      <strong>Guia de uso (não sai na impressão A4):</strong> Selecione o lote para carregar os dados dinâmicos do banco, escolha o <em>Status</em> (<em>Conforme</em>, <em>Não Conforme</em>, <em>Não Aplicável</em>) e digite observações no campo ampliado ao lado. Clique em <em>Salvar Validação RT no Banco</em> para gravar e em <em>Imprimir / Gerar PDF (A4)</em> para emitir.
+      <div id="msgRt" class="msg"></div>
     </div>
   </main>
 
   <script>
     (function () {
       const TEMA_KEY = "supraverso_pcp_tema";
+      const TABELA_RT = "pcp_liberacao_rt";
       const core = window.SupraversoPCP || {};
+
       const btnTema = document.getElementById("btnTema");
       const btnBloquear = document.getElementById("btnBloquear");
       const selectLote = document.getElementById("selectLote");
+      const btnAtualizarLotes = document.getElementById("btnAtualizarLotes");
+      const btnSalvarRt = document.getElementById("btnSalvarRt");
       const btnImprimirA4 = document.getElementById("btnImprimirA4");
+      const pcpSessaoInfo = document.getElementById("pcpSessaoInfo");
+      const msgRt = document.getElementById("msgRt");
+
+      function lerTema() {
+        try {
+          const val = localStorage.getItem(TEMA_KEY);
+          if (val === "light" || val === "dark") return val;
+        } catch (_) {}
+        return "dark";
+      }
 
       function aplicarTema(tema) {
         const claro = tema === "light";
         document.body.classList.toggle("light-theme", claro);
+        document.documentElement.dataset.theme = claro ? "light" : "dark";
         if (btnTema) btnTema.textContent = claro ? "Tema: Claro" : "Tema: Escuro";
         try { localStorage.setItem(TEMA_KEY, claro ? "light" : "dark"); } catch (_) {}
       }
 
-      let temaSalvo = "dark";
-      try { temaSalvo = localStorage.getItem(TEMA_KEY) || "dark"; } catch (_) {}
-      aplicarTema(temaSalvo);
+      aplicarTema(lerTema());
+      document.addEventListener("DOMContentLoaded", () => aplicarTema(lerTema()));
+      window.addEventListener("load", () => aplicarTema(lerTema()));
 
       if (btnTema) {
-        btnTema.addEventListener("click", () => {
+        btnTema.addEventListener("click", (ev) => {
+          ev.preventDefault();
           aplicarTema(document.body.classList.contains("light-theme") ? "dark" : "light");
         });
       }
@@ -610,119 +674,284 @@
         });
       }
 
-      const lotesBase = {
-        "LOTE-ISO01-261110": {
-          produto: "ISOPRO-001 — ISOPRO SPRAY ELETRÔNICO (5 mL)",
-          opVersao: "OP-001 | Versão v01",
-          loteData: "LOTE-ISO01-261110 | 10/11/2026",
-          operador: "Operador",
-          lotesMp: "Água L-901 (300mL) | Álcool L-884 (700mL)",
-          equipamentos: "Becker Inox 2L + Misturador",
-          volPlanejado: "1.000 mL",
-          volObtido: "990 mL",
-          rendimento: "99,0%",
-          unidEnvasadas: "300 un",
-          kitsAprovados: "195 un",
-          custoKit: "R$ 1.116,90",
-          massaEmb: "6,815 kg",
-          massaComp: "1,626 kg",
-          custoSisrev: "R$ 1,63",
-          aspecto: "Límpido / Conforme",
-          validacaoOp: "Validado pelo Químico",
-          parecer: "Lote conferido conforme especificações técnicas da formulação e procedimentos operacionais Supraverso."
-        },
-        "LOTE-ISO02-261111": {
-          produto: "ISOPRO-002 — ISOPRO SPRAY ÓPTICO (5 mL)",
-          opVersao: "OP-002 | Versão v01",
-          loteData: "LOTE-ISO02-261111 | 11/11/2026",
-          operador: "Operador",
-          lotesMp: "Água L-901 (949mL) | Álcool L-884 (50mL) | Lauril L-44 (1mL)",
-          equipamentos: "Becker Inox 2L + Bastão Vidro",
-          volPlanejado: "1.000 mL",
-          volObtido: "985 mL",
-          rendimento: "98,5%",
-          unidEnvasadas: "300 un",
-          kitsAprovados: "194 un",
-          custoKit: "R$ 1.116,85",
-          massaEmb: "6,815 kg",
-          massaComp: "1,626 kg",
-          custoSisrev: "R$ 1,63",
-          aspecto: "Límpido / Sem espuma excessiva",
-          validacaoOp: "Validado pelo Químico",
-          parecer: "Compatível antirreflexo. Conferido conforme especificações técnicas."
-        },
-        "LOTE-ISO03-261112": {
-          produto: "ISOPRO-003 — ISOPRO ECO EXTREME 3 EM 1 (30 mL)",
-          opVersao: "OP-003 | Versão v01",
-          loteData: "LOTE-ISO03-261112 | 12/11/2026",
-          operador: "Operador",
-          lotesMp: "Água L-901 | Lauril L-44 | Polissorbato L-19 | Dimeticone L-77 | MIT L-302",
-          equipamentos: "Tanque Inox 5L + Agitador",
-          volPlanejado: "2.000 mL",
-          volObtido: "1.980 mL",
-          rendimento: "99,0%",
-          unidEnvasadas: "48 un",
-          kitsAprovados: "65 un",
-          custoKit: "R$ 1,20",
-          massaEmb: "0,650 kg",
-          massaComp: "0,046 kg",
-          custoSisrev: "R$ 0,05",
-          aspecto: "Translúcido / Homogeneizado",
-          validacaoOp: "Aguardando Químico",
-          parecer: "Aguardando confirmação/boletim técnico do conservante MIT."
-        },
-        "LOTE-ISO04-261113": {
-          produto: "ISOPRO-004 — ISOPRO ECO MATERIAIS & DISPLAYS (30 mL)",
-          opVersao: "OP-004 | Versão v01",
-          loteData: "LOTE-ISO04-261113 | 13/11/2026",
-          operador: "Operador",
-          lotesMp: "Água L-901 | Lauril L-44 | Glicerina L-510 | MIT L-302",
-          equipamentos: "Tanque Inox 5L + Agitador",
-          volPlanejado: "1.500 mL",
-          volObtido: "1.485 mL",
-          rendimento: "99,0%",
-          unidEnvasadas: "48 un",
-          kitsAprovados: "49 un",
-          custoKit: "R$ 1,13",
-          massaEmb: "0,650 kg",
-          massaComp: "0,046 kg",
-          custoSisrev: "R$ 0,05",
-          aspecto: "Límpido / Conforme",
-          validacaoOp: "Não Exigido / Rotina",
-          parecer: "Lote piloto para displays acrílicos / superfícies plásticas."
+      const sessaoAtiva = typeof core.exigirAcessoPcp === "function"
+        ? core.exigirAcessoPcp("index.html")
+        : null;
+
+      const itensChecklistPadrao = [
+        "1. Identificação correta do produto e versão da fórmula",
+        "2. Número do lote e prazo de validade legíveis no rótulo",
+        "3. Integridade física dos frascos (vidro 5mL ou PET 30mL) sem avarias",
+        "4. Fechamento adequado e funcionamento do atomizador spray",
+        "5. Ausência de vazamentos aparentes após envase",
+        "6. Volume nominal conferido conforme especificação",
+        "7. Composição completa do kit comercial (frasco, flanela, elástico qdo aplicável)",
+        "8. Registros de consumo, limpeza e resíduos (REG-001/005/006) concluídos"
+      ];
+
+      let lotesMapa = {};
+      let validacoesSalvas = {};
+
+      function esc(v) {
+        if (typeof core.escaparHtml === "function") return core.escaparHtml(v);
+        return String(v ?? "").replace(/[&<>"']/g, (m) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[m]));
+      }
+
+      function formatarDataBr(iso) {
+        if (!iso) return "—";
+        const p = String(iso).slice(0, 10).split("-");
+        return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+      }
+
+      function renderChecklist(listaSalva) {
+        const tbody = document.getElementById("tbodyChecklistRt");
+        tbody.innerHTML = itensChecklistPadrao.map((textoItem, idx) => {
+          const saved = Array.isArray(listaSalva) && listaSalva[idx] ? listaSalva[idx] : {};
+          const st = saved.status || "Conforme";
+          const obs = saved.obs || "";
+          return `
+            <tr data-chk-idx="${idx}">
+              <td>${esc(textoItem)}</td>
+              <td>
+                <select class="chk-select" data-chk-status="${idx}">
+                  <option value="Conforme" ${st === "Conforme" ? "selected" : ""}>Conforme</option>
+                  <option value="Não Conforme" ${st === "Não Conforme" ? "selected" : ""}>Não Conforme</option>
+                  <option value="Não Aplicável" ${st === "Não Aplicável" ? "selected" : ""}>Não Aplicável</option>
+                </select>
+              </td>
+              <td>
+                <input type="text" class="chk-obs" data-chk-obs="${idx}" value="${esc(obs)}" placeholder="Digite observação..." />
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      function coletarChecklistAtual() {
+        return itensChecklistPadrao.map((item, idx) => {
+          const sel = document.querySelector(`[data-chk-status="${idx}"]`);
+          const inp = document.querySelector(`[data-chk-obs="${idx}"]`);
+          return {
+            item,
+            status: sel ? sel.value : "Conforme",
+            obs: inp ? inp.value.trim() : ""
+          };
+        });
+      }
+
+      function renderSelectLotes(loteSelecionado) {
+        const codigos = Object.keys(lotesMapa);
+        if (!codigos.length) {
+          selectLote.innerHTML = `<option value="">Nenhum lote encontrado</option>`;
+          return;
         }
-      };
+        selectLote.innerHTML = codigos.map((cod) => {
+          const item = lotesMapa[cod];
+          return `<option value="${esc(cod)}">${esc(cod)} (${esc(item.codProduto)} • ${esc(item.numeroOp)})</option>`;
+        }).join("");
+
+        if (loteSelecionado && lotesMapa[loteSelecionado]) {
+          selectLote.value = loteSelecionado;
+        } else {
+          selectLote.value = codigos[0];
+        }
+      }
 
       function renderLote(codigo) {
-        const d = lotesBase[codigo] || lotesBase["LOTE-ISO01-261110"];
-        document.getElementById("rtProduto").textContent = d.produto;
-        document.getElementById("rtOpVersao").textContent = d.opVersao;
-        document.getElementById("rtLoteData").textContent = d.loteData;
-        document.getElementById("rtOperador").textContent = d.operador;
-        document.getElementById("rtLotesMp").textContent = d.lotesMp;
-        document.getElementById("rtEquipamentos").textContent = d.equipamentos;
-        document.getElementById("rtVolPlanejado").textContent = d.volPlanejado;
-        document.getElementById("rtVolObtido").textContent = d.volObtido;
-        document.getElementById("rtRendimento").textContent = d.rendimento;
-        document.getElementById("rtUnidEnvasadas").textContent = d.unidEnvasadas;
-        document.getElementById("rtKitsAprovados").textContent = d.kitsAprovados;
-        document.getElementById("rtCustoKit").textContent = d.custoKit;
-        document.getElementById("rtMassaEmb").textContent = d.massaEmb;
-        document.getElementById("rtMassaComp").textContent = d.massaComp;
-        document.getElementById("rtCustoSisrev").textContent = d.custoSisrev;
-        document.getElementById("rtAspecto").textContent = d.aspecto;
-        document.getElementById("rtValidacaoOp").textContent = d.validacaoOp;
-        document.getElementById("rtParecer").textContent = d.parecer;
+        const d = lotesMapa[codigo];
+        if (!d) {
+          renderChecklist([]);
+          return;
+        }
+
+        document.getElementById("rtProduto").textContent = d.nomeProduto ? `${d.codProduto} — ${d.nomeProduto}` : d.codProduto;
+        document.getElementById("rtOpVersao").textContent = `${d.numeroOp || "—"} | ${d.versaoFormula || "v01"}`;
+        document.getElementById("rtLoteData").textContent = `${d.lote} | ${formatarDataBr(d.dataOp)}`;
+        document.getElementById("rtOperador").textContent = d.operador || "Operador";
+        document.getElementById("rtLotesMp").textContent = d.lotesMp || "—";
+        document.getElementById("rtEquipamentos").textContent = d.equipamentos || "—";
+
+        document.getElementById("rtVolPlanejado").textContent = `${Number(d.volPlanejado || 0).toLocaleString("pt-BR")} mL`;
+        document.getElementById("rtVolObtido").textContent = `${Number(d.volObtido || 0).toLocaleString("pt-BR")} mL`;
+        document.getElementById("rtRendimento").textContent = `${Number(d.rendimento || 0).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+        document.getElementById("rtUnidEnvasadas").textContent = `${Number(d.unidEnvasadas || 0).toLocaleString("pt-BR")} un`;
+        document.getElementById("rtKitsAprovados").textContent = `${Number(d.kitsAprovados || 0).toLocaleString("pt-BR")} un`;
+        document.getElementById("rtCustoKit").textContent = Number(d.custoRealKit || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+        document.getElementById("rtMassaEmb").textContent = d.massaEmb || "—";
+        document.getElementById("rtMassaComp").textContent = d.massaComp || "—";
+        document.getElementById("rtCustoSisrev").textContent = d.custoSisrev || "—";
+
+        const val = validacoesSalvas[codigo] || {};
+        document.getElementById("rtAspectoInput").value = val.aspecto_cor_odor || "Límpido / Conforme";
+        document.getElementById("rtPhInput").value = val.ph_medido || "—";
+        document.getElementById("rtValidacaoOpInput").value = val.validacao_quimico || "Validado pelo Químico";
+        document.getElementById("rtParecerInput").value = val.parecer_rt || "Lote conferido conforme especificações técnicas da formulação e procedimentos operacionais Supraverso.";
+        document.getElementById("rtResultado").textContent = val.resultado_final || "APROVADO / LIBERADO PARA EXPEDIÇÃO";
+
+        renderChecklist(val.checklist_json || []);
+      }
+
+      async function carregarDadosDinamicos() {
+        msgRt.textContent = "";
+        msgRt.className = "msg";
+
+        if (!sessaoAtiva || typeof core.buscarTabelaPcp !== "function") {
+          msgRt.textContent = "Sessão PCP não iniciada ou pcp-core.js indisponível.";
+          msgRt.className = "msg msg-err";
+          renderChecklist([]);
+          return;
+        }
+
+        try {
+          const [prepRows, fracRows, prodRows, rtRows, revRows] = await Promise.all([
+            core.buscarTabelaPcp(sessaoAtiva, "pcp_preparacao_lotes", "order=data_op.asc,numero_op.asc&limit=300").catch(() => []),
+            core.buscarTabelaPcp(sessaoAtiva, "pcp_fracionamento_envase", "order=data_envase.asc,numero_envase.asc&limit=300").catch(() => []),
+            core.buscarTabelaPcp(sessaoAtiva, "pcp_produtos", "order=sku.asc&limit=500").catch(() => []),
+            core.buscarTabelaPcp(sessaoAtiva, TABELA_RT, "limit=300").catch(() => []),
+            core.buscarTabelaPcp(sessaoAtiva, "pcp_logistica_reversa", "limit=200").catch(() => [])
+          ]);
+
+          const prodsBySku = {};
+          (Array.isArray(prodRows) ? prodRows : []).forEach((p) => {
+            if (p.sku) prodsBySku[String(p.sku).trim().toUpperCase()] = p;
+          });
+
+          const fracByLote = {};
+          (Array.isArray(fracRows) ? fracRows : []).forEach((f) => {
+            const k = String(f.lote_fabricacao || "").trim();
+            if (k) fracByLote[k] = f;
+          });
+
+          const revBySku = {};
+          (Array.isArray(revRows) ? revRows : []).forEach((rv) => {
+            const k = String(rv.codigo_produto || rv.sku || "").trim().toUpperCase();
+            if (k) revBySku[k] = rv;
+          });
+
+          const mapa = {};
+          (Array.isArray(prepRows) ? prepRows : []).forEach((l) => {
+            const loteCod = String(l.lote_fabricacao || l.numero_op || "").trim();
+            if (!loteCod) return;
+            const sku = String(l.codigo_produto || "").trim().toUpperCase();
+            const prod = prodsBySku[sku] || {};
+            const frac = fracByLote[loteCod] || {};
+            const rev = revBySku[sku] || {};
+
+            const volPlanejado = Number(l.volume_planejado_ml || 0);
+            const volObtido = Number(l.volume_obtido_ml || 0);
+            const rendimento = volPlanejado > 0 ? (volObtido / volPlanejado) * 100 : 0;
+
+            const unidEnvasadas = Number(frac.unidades_envasadas || 0);
+            const kitsAprovados = Number(frac.kits_aprovados || 0);
+            const custoLoteMp = Number(frac.custo_lote_mp || 0);
+            const custoUnitKit = Number(frac.custo_unitario_kit || 0);
+            const custoRealKit = kitsAprovados > 0
+              ? (custoLoteMp + unidEnvasadas * custoUnitKit) / kitsAprovados
+              : 0;
+
+            mapa[loteCod] = {
+              lote: loteCod,
+              numeroOp: l.numero_op || "",
+              versaoFormula: l.versao_formula || "v01",
+              dataOp: l.data_op || "",
+              codProduto: sku,
+              nomeProduto: prod.nome || "",
+              operador: l.operador || frac.operador || "Operador",
+              lotesMp: l.lotes_mp || "—",
+              equipamentos: l.equipamentos || "—",
+              volPlanejado,
+              volObtido,
+              rendimento,
+              unidEnvasadas,
+              kitsAprovados,
+              custoRealKit,
+              massaEmb: rev.massa_embalagens_kg != null ? `${Number(rev.massa_embalagens_kg).toLocaleString("pt-BR")} kg` : "—",
+              massaComp: rev.massa_compensar_kg != null ? `${Number(rev.massa_compensar_kg).toLocaleString("pt-BR")} kg` : "—",
+              custoSisrev: rev.custo_sisrev_est != null ? Number(rev.custo_sisrev_est).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—"
+            };
+          });
+
+          lotesMapa = mapa;
+
+          const valMap = {};
+          (Array.isArray(rtRows) ? rtRows : []).forEach((r) => {
+            if (r.lote_fabricacao) {
+              valMap[String(r.lote_fabricacao).trim()] = r;
+            }
+          });
+          validacoesSalvas = valMap;
+
+          const loteAtual = selectLote.value;
+          renderSelectLotes(loteAtual);
+          renderLote(selectLote.value);
+
+          if (pcpSessaoInfo) {
+            pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email || "Ativo"} • ${Object.keys(lotesMapa).length} lote(s) carregado(s) do banco`;
+          }
+        } catch (err) {
+          msgRt.textContent = `Erro ao carregar dados dinâmicos: ${err.message}`;
+          msgRt.className = "msg msg-err";
+          renderChecklist([]);
+        }
+      }
+
+      async function salvarValidacaoNoBanco() {
+        const loteCod = selectLote.value;
+        if (!loteCod) {
+          msgRt.textContent = "Selecione um lote antes de salvar.";
+          msgRt.className = "msg msg-err";
+          return;
+        }
+
+        msgRt.textContent = "Salvando validação RT no Supabase...";
+        msgRt.className = "msg";
+
+        const checklistAtual = coletarChecklistAtual();
+        const temNaoConforme = checklistAtual.some((c) => c.status === "Não Conforme");
+        const resultadoCalculado = temNaoConforme
+          ? "RETIDO / NÃO CONFORME PARA AVALIAÇÃO RT"
+          : "APROVADO / LIBERADO PARA EXPEDIÇÃO";
+
+        const payload = {
+          lote_fabricacao: loteCod,
+          aspecto_cor_odor: document.getElementById("rtAspectoInput").value.trim() || "Límpido / Conforme",
+          ph_medido: document.getElementById("rtPhInput").value.trim() || "—",
+          validacao_quimico: document.getElementById("rtValidacaoOpInput").value.trim() || "Validado pelo Químico",
+          resultado_final: resultadoCalculado,
+          parecer_rt: document.getElementById("rtParecerInput").value.trim(),
+          conferido_por: document.getElementById("rtConferidoPor").textContent.trim(),
+          responsavel_rt: document.getElementById("rtQuimico").textContent.trim(),
+          checklist_json: checklistAtual,
+          atualizado_em: new Date().toISOString()
+        };
+
+        try {
+          const existente = validacoesSalvas[loteCod];
+          if (existente && existente.id && typeof core.atualizarRegistroPcp === "function") {
+            await core.atualizarRegistroPcp(sessaoAtiva, TABELA_RT, existente.id, payload);
+          } else {
+            await core.inserirRegistroPcp(sessaoAtiva, TABELA_RT, payload);
+          }
+          await carregarDadosDinamicos();
+          msgRt.textContent = `Validação RT do lote ${loteCod} salva com sucesso em ${TABELA_RT}.`;
+          msgRt.className = "msg msg-ok";
+        } catch (err) {
+          msgRt.textContent = `Erro ao salvar validação RT: ${err.message}`;
+          msgRt.className = "msg msg-err";
+        }
       }
 
       selectLote.addEventListener("change", () => renderLote(selectLote.value));
+      btnAtualizarLotes.addEventListener("click", carregarDadosDinamicos);
+      btnSalvarRt.addEventListener("click", salvarValidacaoNoBanco);
       btnImprimirA4.addEventListener("click", () => window.print());
 
-      renderLote(selectLote.value);
+      renderChecklist([]);
+      carregarDadosDinamicos();
     })();
   </script>
 </body>
 </html>
-```[cite: 13]
-
-Manda a próxima!
