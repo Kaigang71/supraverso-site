@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supraverso PCP — Estoque, Pedidos &amp; Ordens de Produção</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #283548;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --radius: 12px;
+    }
+
+    body.light-theme {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      letter-spacing: 0.4px;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-link, .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-link:hover, .btn:hover {
+      border-color: var(--primary);
+    }
+
+    .nav-link.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-danger {
+      background: transparent;
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+
+    body.light-theme .btn-danger {
+      color: var(--danger);
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 22px 20px 44px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .badge-alerta {
+      background: rgba(220, 38, 38, 0.18);
+      color: #fca5a5;
+    }
+
+    body.light-theme .badge-alerta {
+      background: rgba(220, 38, 38, 0.12);
+      color: #b91c1c;
+    }
+
+    .badge-ok {
+      background: rgba(22, 163, 74, 0.18);
+      color: #86efac;
+    }
+
+    body.light-theme .badge-ok {
+      background: rgba(22, 163, 74, 0.12);
+      color: #15803d;
+    }
+
+    .msg {
+      margin-top: 10px;
+      font-size: 13px;
+      min-height: 18px;
+    }
+
+    .msg-err {
+      color: #f87171;
+    }
+
+    body.light-theme .msg-err {
+      color: #dc2626;
+    }
+
+    .msg-ok {
+      color: #4ade80;
+    }
+
+    body.light-theme .msg-ok {
+      color: #16a34a;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 640px) {
+      .topbar {
+        padding: 12px 14px;
+      }
+      .container {
+        padding: 16px 14px 36px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <script src="config.js" onerror="void(0)"></script>
+  <script src="pcp-core.js"></script>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">PCP</span>
+      <div>
+        <div class="brand-title">Supraverso PCP</div>
+        <div class="brand-sub">Estoque, Pedidos &amp; Ordens de Produção</div>
+      </div>
+    </div>
+
+    <nav class="nav-links" id="pcpNav">
+      <a href="index.html" class="nav-link">Painel</a>
+      <a href="produtos.html" class="nav-link">Produtos</a>
+      <a href="fichas-tecnicas.html" class="nav-link">Fichas Técnicas</a>
+      <a href="simulacoes.html" class="nav-link">Simulações 24m</a>
+      <a href="kits-5ml-vs-30ml.html" class="nav-link">Kits 5ml vs 30ml</a>
+      <a href="cenarios-comerciais.html" class="nav-link">COM-001 Cenários</a>
+      <a href="operacao.html" class="nav-link active">Operação</a>
+      <a href="reg-001-insumos.html" class="nav-link">REG-001 Insumos</a>
+      <a href="reg-002.html" class="nav-link">REG-002 Preparação</a>
+      <a href="reg-003.html" class="nav-link">REG-003 Fracionamento</a>
+      <a href="reg-004.html" class="nav-link">REG-004 Acabados</a>
+      <a href="qualidade-reg-005-006-008.html" class="nav-link">Qualidade (005/006/008)</a>
+      <a href="reg-007.html" class="nav-link">REG-007 RT</a>
+      <a href="custos-compras-fin-001.html" class="nav-link">FIN-001 Custos</a>
+      <a href="ambi-001.html" class="nav-link">AMBI-001 Reversa</a>
+      <button type="button" class="btn" id="btnTema" aria-label="Alternar tema claro e escuro">Tema: Escuro</button>
+      <button type="button" class="btn btn-danger" id="btnBloquear">Bloquear PCP</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section id="pcpOpApp">
+      <div class="card-header" style="margin-bottom: 18px;">
+        <div>
+          <h1 style="font-size: 22px;">Estoque, Pedidos (CRM) &amp; Ordens de Produção</h1>
+          <p style="font-size: 13px; color: var(--muted);" id="pcpSessaoInfo">
+            Tabelas pcp_estoque, pcp_pedidos e pcp_ordens_producao conectadas.
+          </p>
+        </div>
+        <button type="button" class="btn" id="btnAtualizarOp">Atualizar operação</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Itens em Ponto de Reposição</div>
+          <div class="kpi-value" id="kpiRepor">0</div>
+          <div class="kpi-sub" id="kpiEstoqueTotal">0 itens no estoque</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Pedidos Registrados</div>
+          <div class="kpi-value" id="kpiPedidosQtd">0</div>
+          <div class="kpi-sub" id="kpiPedidosSoma">R$ 0,00</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">OPs em Andamento / Planejadas</div>
+          <div class="kpi-value" id="kpiOpsAtivas">0</div>
+          <div class="kpi-sub" id="kpiOpsConcluidas">0 concluídas</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Volume Planejado nas OPs</div>
+          <div class="kpi-value" id="kpiVolOps">0</div>
+          <div class="kpi-sub" id="kpiVolProduzido">0 produzidos</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">1. Estoque &amp; Reposição (pcp_estoque)</div>
+          <button type="button" class="btn" id="btnLimparEstoque">Novo item de estoque</button>
+        </div>
+
+        <form id="formEstoque">
+          <input type="hidden" id="estId" />
+          <div class="grid-3">
+            <div class="form-group">
+              <label for="estNome">Nome do Item</label>
+              <input type="text" id="estNome" placeholder="Ex.: Álcool Isopropílico IPA" required />
+            </div>
+            <div class="form-group">
+              <label for="estCodigo">Código</label>
+              <input type="text" id="estCodigo" placeholder="Opcional" />
+            </div>
+            <div class="form-group">
+              <label for="estTipo">Tipo de Estoque</label>
+              <input type="text" id="estTipo" value="Insumo" required />
+            </div>
+            <div class="form-group">
+              <label for="estProduto">Produto Vinculado (opcional)</label>
+              <select id="estProduto"></select>
+            </div>
+            <div class="form-group">
+              <label for="estUnidade">Unidade</label>
+              <input type="text" id="estUnidade" value="un" required />
+            </div>
+            <div class="form-group">
+              <label for="estSaldoAtual">Saldo Atual</label>
+              <input type="number" id="estSaldoAtual" step="0.0001" value="0" required />
+            </div>
+            <div class="form-group">
+              <label for="estSaldoReservado">Saldo Reservado</label>
+              <input type="number" id="estSaldoReservado" step="0.0001" value="0" required />
+            </div>
+            <div class="form-group">
+              <label for="estPontoReposicao">Ponto de Reposição</label>
+              <input type="number" id="estPontoReposicao" step="0.0001" value="0" required />
+            </div>
+            <div class="form-group">
+              <label for="estCustoMedio">Custo Médio (R$)</label>
+              <input type="number" id="estCustoMedio" step="0.0001" value="0" required />
+            </div>
+            <div class="form-group">
+              <label for="estLocalizacao">Localização / Lote</label>
+              <input type="text" id="estLocalizacao" placeholder="Prateleira / Sala / Lote" />
+            </div>
+            <div class="form-group" style="grid-column: span 2;">
+              <label for="estObs">Observações</label>
+              <input type="text" id="estObs" placeholder="Observações de saldo ou reposição" />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Salvar Item de Estoque</button>
+          <div id="msgEstoque" class="msg"></div>
+        </form>
+
+        <div style="overflow-x: auto; margin-top: 16px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Tipo</th>
+                <th>Disponível</th>
+                <th>Ponto Rep.</th>
+                <th>Custo Méd.</th>
+                <th>Status</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyEstoque">
+              <tr><td colspan="7" style="color: var(--muted);">Carregando estoque...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">2. Pedidos &amp; Vínculo CRM (pcp_pedidos)</div>
+          <button type="button" class="btn" id="btnLimparPedido">Novo pedido</button>
+        </div>
+
+        <form id="formPedido">
+          <input type="hidden" id="pedId" />
+          <div class="grid-3">
+            <div class="form-group">
+              <label for="pedNumero">Número do Pedido</label>
+              <input type="text" id="pedNumero" placeholder="Ex.: PED-2026-001" />
+            </div>
+            <div class="form-group">
+              <label for="pedCliente">Cliente / Nome</label>
+              <input type="text" id="pedCliente" placeholder="Nome do cliente ou empresa" required />
+            </div>
+            <div class="form-group">
+              <label for="pedEmpresa">Empresa do CRM (opcional)</label>
+              <select id="pedEmpresa"></select>
+            </div>
+            <div class="form-group">
+              <label for="pedNegocio">Negócio do CRM (opcional)</label>
+              <select id="pedNegocio"></select>
+            </div>
+            <div class="form-group">
+              <label for="pedStatus">Status</label>
+              <select id="pedStatus">
+                <option value="Rascunho">Rascunho</option>
+                <option value="Aprovado">Aprovado</option>
+                <option value="Em Produção">Em Produção</option>
+                <option value="Faturado">Faturado</option>
+                <option value="Concluído">Concluído</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="pedValorTotal">Valor Total (R$)</label>
+              <input type="number" id="pedValorTotal" min="0" step="0.01" value="0" required />
+            </div>
+            <div class="form-group">
+              <label for="pedData">Data do Pedido</label>
+              <input type="date" id="pedData" required />
+            </div>
+            <div class="form-group">
+              <label for="pedEntrega">Entrega Prevista</label>
+              <input type="date" id="pedEntrega" />
+            </div>
+            <div class="form-group">
+              <label for="pedObs">Observações / Resumo dos Itens</label>
+              <input type="text" id="pedObs" placeholder="Ex.: 200x Kit 30ml + 100x Kit 5ml" />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Salvar Pedido</button>
+          <div id="msgPedido" class="msg"></div>
+        </form>
+
+        <div style="overflow-x: auto; margin-top: 16px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Pedido</th>
+                <th>Cliente</th>
+                <th>Data</th>
+                <th>Valor Total</th>
+                <th>Status</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyPedidos">
+              <tr><td colspan="6" style="color: var(--muted);">Carregando pedidos...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">3. Ordens de Produção (pcp_ordens_producao)</div>
+          <button type="button" class="btn" id="btnLimparOp">Nova OP</button>
+        </div>
+
+        <form id="formOp">
+          <input type="hidden" id="opId" />
+          <div class="grid-3">
+            <div class="form-group">
+              <label for="opCodigo">Código da OP</label>
+              <input type="text" id="opCodigo" placeholder="Ex.: OP-001" />
+            </div>
+            <div class="form-group">
+              <label for="opDescricao">Descrição do Item / Lote</label>
+              <input type="text" id="opDescricao" placeholder="Ex.: Envase Kit 30ml Eletrônico" required />
+            </div>
+            <div class="form-group">
+              <label for="opProduto">Produto Vinculado (opcional)</label>
+              <select id="opProduto"></select>
+            </div>
+            <div class="form-group">
+              <label for="opPedido">Pedido Vinculado (opcional)</label>
+              <select id="opPedido"></select>
+            </div>
+            <div class="form-group">
+              <label for="opQtdPlanejada">Quantidade Planejada</label>
+              <input type="number" id="opQtdPlanejada" min="0" step="0.0001" value="100" required />
+            </div>
+            <div class="form-group">
+              <label for="opQtdProduzida">Quantidade Produzida</label>
+              <input type="number" id="opQtdProduzida" min="0" step="0.0001" value="0" required />
+            </div>
+            <div class="form-group">
+              <label for="opStatus">Etapa / Status</label>
+              <select id="opStatus">
+                <option value="Planejada">Planejada</option>
+                <option value="Em Preparação">Em Preparação</option>
+                <option value="Em Envase">Em Envase</option>
+                <option value="Em Acabamento">Em Acabamento</option>
+                <option value="Concluída">Concluída</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="opPrioridade">Prioridade</label>
+              <select id="opPrioridade">
+                <option value="Baixa">Baixa</option>
+                <option value="Normal" selected>Normal</option>
+                <option value="Alta">Alta</option>
+                <option value="Urgente">Urgente</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="opInicioPrev">Início Previsto</label>
+              <input type="date" id="opInicioPrev" />
+            </div>
+            <div class="form-group">
+              <label for="opFimPrev">Fim Previsto</label>
+              <input type="date" id="opFimPrev" />
+            </div>
+            <div class="form-group">
+              <label for="opConclusao">Data de Conclusão</label>
+              <input type="date" id="opConclusao" />
+            </div>
+            <div class="form-group">
+              <label for="opObs">Observações da OP</label>
+              <input type="text" id="opObs" placeholder="Lote de matéria-prima, observações..." />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Salvar Ordem de Produção</button>
+          <div id="msgOp" class="msg"></div>
+        </form>
+
+        <div style="overflow-x: auto; margin-top: 16px;">
+          <table>
+            <thead>
+              <tr>
+                <th>OP / Descrição</th>
+                <th>Planejado</th>
+                <th>Produzido</th>
+                <th>Prioridade</th>
+                <th>Status</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyOps">
+              <tr><td colspan="6" style="color: var(--muted);">Carregando ordens de produção...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const core = window.SupraversoPCP;
+      const sessaoAtiva = core.exigirAcessoPcp("index.html");
+      if (!sessaoAtiva) return;
+
+      let estoqueCache = [];
+      let pedidosCache = [];
+      let opsCache = [];
+      let produtosCache = [];
+      let empresasCache = [];
+      let negociosCache = [];
+
+      const els = {
+        btnTema: document.getElementById("btnTema"),
+        btnBloquear: document.getElementById("btnBloquear"),
+        pcpSessaoInfo: document.getElementById("pcpSessaoInfo"),
+        btnAtualizarOp: document.getElementById("btnAtualizarOp"),
+        kpiRepor: document.getElementById("kpiRepor"),
+        kpiEstoqueTotal: document.getElementById("kpiEstoqueTotal"),
+        kpiPedidosQtd: document.getElementById("kpiPedidosQtd"),
+        kpiPedidosSoma: document.getElementById("kpiPedidosSoma"),
+        kpiOpsAtivas: document.getElementById("kpiOpsAtivas"),
+        kpiOpsConcluidas: document.getElementById("kpiOpsConcluidas"),
+        kpiVolOps: document.getElementById("kpiVolOps"),
+        kpiVolProduzido: document.getElementById("kpiVolProduzido"),
+        formEstoque: document.getElementById("formEstoque"),
+        btnLimparEstoque: document.getElementById("btnLimparEstoque"),
+        estId: document.getElementById("estId"),
+        estNome: document.getElementById("estNome"),
+        estCodigo: document.getElementById("estCodigo"),
+        estTipo: document.getElementById("estTipo"),
+        estProduto: document.getElementById("estProduto"),
+        estUnidade: document.getElementById("estUnidade"),
+        estSaldoAtual: document.getElementById("estSaldoAtual"),
+        estSaldoReservado: document.getElementById("estSaldoReservado"),
+        estPontoReposicao: document.getElementById("estPontoReposicao"),
+        estCustoMedio: document.getElementById("estCustoMedio"),
+        estLocalizacao: document.getElementById("estLocalizacao"),
+        estObs: document.getElementById("estObs"),
+        msgEstoque: document.getElementById("msgEstoque"),
+        tbodyEstoque: document.getElementById("tbodyEstoque"),
+        formPedido: document.getElementById("formPedido"),
+        btnLimparPedido: document.getElementById("btnLimparPedido"),
+        pedId: document.getElementById("pedId"),
+        pedNumero: document.getElementById("pedNumero"),
+        pedCliente: document.getElementById("pedCliente"),
+        pedEmpresa: document.getElementById("pedEmpresa"),
+        pedNegocio: document.getElementById("pedNegocio"),
+        pedStatus: document.getElementById("pedStatus"),
+        pedValorTotal: document.getElementById("pedValorTotal"),
+        pedData: document.getElementById("pedData"),
+        pedEntrega: document.getElementById("pedEntrega"),
+        pedObs: document.getElementById("pedObs"),
+        msgPedido: document.getElementById("msgPedido"),
+        tbodyPedidos: document.getElementById("tbodyPedidos"),
+        formOp: document.getElementById("formOp"),
+        btnLimparOp: document.getElementById("btnLimparOp"),
+        opId: document.getElementById("opId"),
+        opCodigo: document.getElementById("opCodigo"),
+        opDescricao: document.getElementById("opDescricao"),
+        opProduto: document.getElementById("opProduto"),
+        opPedido: document.getElementById("opPedido"),
+        opQtdPlanejada: document.getElementById("opQtdPlanejada"),
+        opQtdProduzida: document.getElementById("opQtdProduzida"),
+        opStatus: document.getElementById("opStatus"),
+        opPrioridade: document.getElementById("opPrioridade"),
+        opInicioPrev: document.getElementById("opInicioPrev"),
+        opFimPrev: document.getElementById("opFimPrev"),
+        opConclusao: document.getElementById("opConclusao"),
+        opObs: document.getElementById("opObs"),
+        msgOp: document.getElementById("msgOp"),
+        tbodyOps: document.getElementById("tbodyOps")
+      };
+
+      function definirDataHoje() {
+        if (!els.pedData.value) {
+          els.pedData.value = new Date().toISOString().slice(0, 10);
+        }
+      }
+
+      function bloquear() {
+        core.marcarDesbloqueado(false);
+        window.location.replace("index.html");
+      }
+
+      function popularSelects() {
+        const optsProdutos = [`<option value="">— Nenhum —</option>`].concat(
+          produtosCache.map((p) => `<option value="${core.escaparHtml(p.id)}">${core.escaparHtml(p.nome)}</option>`)
+        ).join("");
+        els.estProduto.innerHTML = optsProdutos;
+        els.opProduto.innerHTML = optsProdutos;
+
+        els.pedEmpresa.innerHTML = [`<option value="">— Nenhuma —</option>`].concat(
+          empresasCache.map((e) => `<option value="${core.escaparHtml(e.id)}">${core.escaparHtml(e.nome)}</option>`)
+        ).join("");
+
+        els.pedNegocio.innerHTML = [`<option value="">— Nenhum —</option>`].concat(
+          negociosCache.map((n) => `<option value="${core.escaparHtml(n.id)}">${core.escaparHtml(n.titulo)}</option>`)
+        ).join("");
+
+        els.opPedido.innerHTML = [`<option value="">— Nenhum —</option>`].concat(
+          pedidosCache.map((p) => `<option value="${core.escaparHtml(p.id)}">${core.escaparHtml(p.numero_pedido || p.cliente_nome)}</option>`)
+        ).join("");
+      }
+
+      function renderEstoque() {
+        const repor = estoqueCache.filter((i) => {
+          const disp = Number(i.saldo_atual || 0) - Number(i.saldo_reservado || 0);
+          return disp <= Number(i.ponto_reposicao || 0);
+        });
+        els.kpiRepor.textContent = String(repor.length);
+        els.kpiEstoqueTotal.textContent = `${estoqueCache.length} itens no estoque`;
+
+        if (!estoqueCache.length) {
+          els.tbodyEstoque.innerHTML = `<tr><td colspan="7" style="color: var(--muted);">Nenhum item cadastrado no estoque.</td></tr>`;
+          return;
+        }
+
+        els.tbodyEstoque.innerHTML = estoqueCache.map((item) => {
+          const disp = Number(item.saldo_atual || 0) - Number(item.saldo_reservado || 0);
+          const min = Number(item.ponto_reposicao || 0);
+          const precisaRepor = disp <= min;
+          return `
+            <tr>
+              <td><strong>${core.escaparHtml(item.nome_item)}</strong></td>
+              <td>${core.escaparHtml(item.tipo_estoque || "Insumo")}</td>
+              <td>${core.formatarNumero(disp, 2)} ${core.escaparHtml(item.unidade || "")}</td>
+              <td>${core.formatarNumero(min, 2)} ${core.escaparHtml(item.unidade || "")}</td>
+              <td>${core.formatarMoeda(item.custo_medio)}</td>
+              <td><span class="badge ${precisaRepor ? "badge-alerta" : "badge-ok"}">${precisaRepor ? "Repor" : "OK"}</span></td>
+              <td style="white-space: nowrap;">
+                <button type="button" class="btn" data-acao="editar-est" data-id="${core.escaparHtml(item.id)}">Editar</button>
+                <button type="button" class="btn btn-danger" data-acao="excluir-est" data-id="${core.escaparHtml(item.id)}">Excluir</button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      function renderPedidos() {
+        const soma = pedidosCache.reduce((acc, p) => acc + Number(p.valor_total || 0), 0);
+        els.kpiPedidosQtd.textContent = String(pedidosCache.length);
+        els.kpiPedidosSoma.textContent = core.formatarMoeda(soma);
+
+        if (!pedidosCache.length) {
+          els.tbodyPedidos.innerHTML = `<tr><td colspan="6" style="color: var(--muted);">Nenhum pedido registrado.</td></tr>`;
+          return;
+        }
+
+        els.tbodyPedidos.innerHTML = pedidosCache.map((ped) => `
+          <tr>
+            <td><strong>${core.escaparHtml(ped.numero_pedido || "—")}</strong></td>
+            <td>${core.escaparHtml(ped.cliente_nome)}</td>
+            <td>${core.escaparHtml(ped.data_pedido || "—")}</td>
+            <td>${core.formatarMoeda(ped.valor_total)}</td>
+            <td><span class="badge">${core.escaparHtml(ped.status || "Rascunho")}</span></td>
+            <td style="white-space: nowrap;">
+              <button type="button" class="btn" data-acao="editar-ped" data-id="${core.escaparHtml(ped.id)}">Editar</button>
+              <button type="button" class="btn btn-danger" data-acao="excluir-ped" data-id="${core.escaparHtml(ped.id)}">Excluir</button>
+            </td>
+          </tr>
+        `).join("");
+      }
+
+      function renderOps() {
+        const concluidas = opsCache.filter((o) => {
+          const st = String(o.etapa_status || "").toLowerCase();
+          return st === "concluída" || st === "concluida";
+        }).length;
+        const ativas = opsCache.length - concluidas;
+        const volPlan = opsCache.reduce((acc, o) => acc + Number(o.quantidade_planejada || 0), 0);
+        const volProd = opsCache.reduce((acc, o) => acc + Number(o.quantidade_produzida || 0), 0);
+
+        els.kpiOpsAtivas.textContent = String(ativas);
+        els.kpiOpsConcluidas.textContent = `${concluidas} concluídas`;
+        els.kpiVolOps.textContent = core.formatarNumero(volPlan, 0);
+        els.kpiVolProduzido.textContent = `${core.formatarNumero(volProd, 0)} produzidos`;
+
+        if (!opsCache.length) {
+          els.tbodyOps.innerHTML = `<tr><td colspan="6" style="color: var(--muted);">Nenhuma ordem de produção cadastrada.</td></tr>`;
+          return;
+        }
+
+        els.tbodyOps.innerHTML = opsCache.map((op) => {
+          const isDone = ["concluída", "concluida"].includes(String(op.etapa_status || "").toLowerCase());
+          return `
+            <tr>
+              <td><strong>${core.escaparHtml(op.codigo_op || "OP")}</strong> — ${core.escaparHtml(op.descricao_item)}</td>
+              <td>${core.formatarNumero(op.quantidade_planejada, 2)}</td>
+              <td>${core.formatarNumero(op.quantidade_produzida, 2)}</td>
+              <td>${core.escaparHtml(op.prioridade || "Normal")}</td>
+              <td><span class="badge ${isDone ? "badge-ok" : ""}">${core.escaparHtml(op.etapa_status || "Planejada")}</span></td>
+              <td style="white-space: nowrap;">
+                <button type="button" class="btn" data-acao="editar-op" data-id="${core.escaparHtml(op.id)}">Editar</button>
+                <button type="button" class="btn btn-danger" data-acao="excluir-op" data-id="${core.escaparHtml(op.id)}">Excluir</button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      async function carregarTudo() {
+        try {
+          const [est, ped, ops, prods] = await Promise.all([
+            core.buscarTabelaPcp(sessaoAtiva, "pcp_estoque", "order=nome_item.asc"),
+            core.buscarTabelaPcp(sessaoAtiva, "pcp_pedidos", "order=data_pedido.desc,criado_em.desc"),
+            core.buscarTabelaPcp(sessaoAtiva, "pcp_ordens_producao", "order=criado_em.desc"),
+            core.buscarTabelaPcp(sessaoAtiva, "pcp_produtos", "select=id,nome&order=nome.asc")
+          ]);
+          estoqueCache = Array.isArray(est) ? est : [];
+          pedidosCache = Array.isArray(ped) ? ped : [];
+          opsCache = Array.isArray(ops) ? ops : [];
+          produtosCache = Array.isArray(prods) ? prods : [];
+
+          try {
+            const [emps, negs] = await Promise.all([
+              core.buscarTabelaPcp(sessaoAtiva, "empresas", "select=id,nome&order=nome.asc&limit=100"),
+              core.buscarTabelaPcp(sessaoAtiva, "negocios", "select=id,titulo&order=criado_em.desc&limit=100")
+            ]);
+            empresasCache = Array.isArray(emps) ? emps : [];
+            negociosCache = Array.isArray(negs) ? negs : [];
+          } catch (_) {
+            empresasCache = [];
+            negociosCache = [];
+          }
+
+          popularSelects();
+          renderEstoque();
+          renderPedidos();
+          renderOps();
+        } catch (err) {
+          els.pcpSessaoInfo.textContent = `Erro ao carregar operação: ${err.message}`;
+        }
+      }
+
+      function limparEstoque() {
+        els.estId.value = "";
+        els.formEstoque.reset();
+        els.estTipo.value = "Insumo";
+        els.estUnidade.value = "un";
+        els.estSaldoAtual.value = "0";
+        els.estSaldoReservado.value = "0";
+        els.estPontoReposicao.value = "0";
+        els.estCustoMedio.value = "0";
+      }
+
+      function limparPedido() {
+        els.pedId.value = "";
+        els.formPedido.reset();
+        els.pedStatus.value = "Rascunho";
+        els.pedValorTotal.value = "0";
+        definirDataHoje();
+      }
+
+      function limparOp() {
+        els.opId.value = "";
+        els.formOp.reset();
+        els.opQtdPlanejada.value = "100";
+        els.opQtdProduzida.value = "0";
+        els.opStatus.value = "Planejada";
+        els.opPrioridade.value = "Normal";
+      }
+
+      els.formEstoque.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        els.msgEstoque.textContent = "Salvando item de estoque...";
+        els.msgEstoque.className = "msg";
+
+        const payload = {
+          nome_item: els.estNome.value.trim(),
+          codigo_item: els.estCodigo.value.trim() || null,
+          tipo_estoque: els.estTipo.value.trim() || "Insumo",
+          produto_id: els.estProduto.value || null,
+          unidade: els.estUnidade.value.trim() || "un",
+          saldo_atual: Number(els.estSaldoAtual.value || 0),
+          saldo_reservado: Number(els.estSaldoReservado.value || 0),
+          ponto_reposicao: Number(els.estPontoReposicao.value || 0),
+          custo_medio: Number(els.estCustoMedio.value || 0),
+          localizacao: els.estLocalizacao.value.trim() || null,
+          observacoes: els.estObs.value.trim() || null
+        };
+
+        try {
+          if (els.estId.value) {
+            await core.atualizarRegistroPcp(sessaoAtiva, "pcp_estoque", els.estId.value, payload);
+            els.msgEstoque.textContent = "Estoque atualizado.";
+          } else {
+            await core.inserirRegistroPcp(sessaoAtiva, "pcp_estoque", payload);
+            els.msgEstoque.textContent = "Item adicionado ao estoque.";
+          }
+          els.msgEstoque.className = "msg msg-ok";
+          limparEstoque();
+          await carregarTudo();
+        } catch (err) {
+          els.msgEstoque.textContent = err.message;
+          els.msgEstoque.className = "msg msg-err";
+        }
+      });
+
+      els.tbodyEstoque.addEventListener("click", async (e) => {
+        const btn = e.target.closest("button[data-acao]");
+        if (!btn) return;
+        const acao = btn.getAttribute("data-acao");
+        const id = btn.getAttribute("data-id");
+        const item = estoqueCache.find((i) => i.id === id);
+
+        if (acao === "editar-est" && item) {
+          els.estId.value = item.id;
+          els.estNome.value = item.nome_item || "";
+          els.estCodigo.value = item.codigo_item || "";
+          els.estTipo.value = item.tipo_estoque || "Insumo";
+          els.estProduto.value = item.produto_id || "";
+          els.estUnidade.value = item.unidade || "un";
+          els.estSaldoAtual.value = item.saldo_atual ?? 0;
+          els.estSaldoReservado.value = item.saldo_reservado ?? 0;
+          els.estPontoReposicao.value = item.ponto_reposicao ?? 0;
+          els.estCustoMedio.value = item.custo_medio ?? 0;
+          els.estLocalizacao.value = item.localizacao || "";
+          els.estObs.value = item.observacoes || "";
+        } else if (acao === "excluir-est" && item) {
+          if (!confirm(`Excluir "${item.nome_item}" do estoque?`)) return;
+          try {
+            await core.excluirRegistroPcp(sessaoAtiva, "pcp_estoque", id);
+            await carregarTudo();
+          } catch (err) {
+            els.msgEstoque.textContent = err.message;
+            els.msgEstoque.className = "msg msg-err";
+          }
+        }
+      });
+
+      els.formPedido.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        els.msgPedido.textContent = "Salvando pedido...";
+        els.msgPedido.className = "msg";
+
+        const payload = {
+          numero_pedido: els.pedNumero.value.trim() || null,
+          cliente_nome: els.pedCliente.value.trim(),
+          empresa_id: els.pedEmpresa.value || null,
+          negocio_id: els.pedNegocio.value || null,
+          status: els.pedStatus.value,
+          valor_total: Number(els.pedValorTotal.value || 0),
+          data_pedido: els.pedData.value,
+          data_entrega_prevista: els.pedEntrega.value || null,
+          observacoes: els.pedObs.value.trim() || null
+        };
+
+        try {
+          if (els.pedId.value) {
+            await core.atualizarRegistroPcp(sessaoAtiva, "pcp_pedidos", els.pedId.value, payload);
+            els.msgPedido.textContent = "Pedido atualizado.";
+          } else {
+            await core.inserirRegistroPcp(sessaoAtiva, "pcp_pedidos", payload);
+            els.msgPedido.textContent = "Pedido salvo.";
+          }
+          els.msgPedido.className = "msg msg-ok";
+          limparPedido();
+          await carregarTudo();
+        } catch (err) {
+          els.msgPedido.textContent = err.message;
+          els.msgPedido.className = "msg msg-err";
+        }
+      });
+
+      els.tbodyPedidos.addEventListener("click", async (e) => {
+        const btn = e.target.closest("button[data-acao]");
+        if (!btn) return;
+        const acao = btn.getAttribute("data-acao");
+        const id = btn.getAttribute("data-id");
+        const item = pedidosCache.find((p) => p.id === id);
+
+        if (acao === "editar-ped" && item) {
+          els.pedId.value = item.id;
+          els.pedNumero.value = item.numero_pedido || "";
+          els.pedCliente.value = item.cliente_nome || "";
+          els.pedEmpresa.value = item.empresa_id || "";
+          els.pedNegocio.value = item.negocio_id || "";
+          els.pedStatus.value = item.status || "Rascunho";
+          els.pedValorTotal.value = item.valor_total ?? 0;
+          els.pedData.value = item.data_pedido || new Date().toISOString().slice(0, 10);
+          els.pedEntrega.value = item.data_entrega_prevista || "";
+          els.pedObs.value = item.observacoes || "";
+        } else if (acao === "excluir-ped" && item) {
+          if (!confirm(`Excluir o pedido "${item.numero_pedido || item.cliente_nome}"?`)) return;
+          try {
+            await core.excluirRegistroPcp(sessaoAtiva, "pcp_pedidos", id);
+            await carregarTudo();
+          } catch (err) {
+            els.msgPedido.textContent = err.message;
+            els.msgPedido.className = "msg msg-err";
+          }
+        }
+      });
+
+      els.formOp.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        els.msgOp.textContent = "Salvando ordem de produção...";
+        els.msgOp.className = "msg";
+
+        const payload = {
+          codigo_op: els.opCodigo.value.trim() || null,
+          descricao_item: els.opDescricao.value.trim(),
+          produto_id: els.opProduto.value || null,
+          pedido_id: els.opPedido.value || null,
+          quantidade_planejada: Number(els.opQtdPlanejada.value || 0),
+          quantidade_produzida: Number(els.opQtdProduzida.value || 0),
+          etapa_status: els.opStatus.value,
+          prioridade: els.opPrioridade.value,
+          data_inicio_prevista: els.opInicioPrev.value || null,
+          data_fim_prevista: els.opFimPrev.value || null,
+          data_conclusao: els.opConclusao.value || null,
+          observacoes: els.opObs.value.trim() || null
+        };
+
+        try {
+          if (els.opId.value) {
+            await core.atualizarRegistroPcp(sessaoAtiva, "pcp_ordens_producao", els.opId.value, payload);
+            els.msgOp.textContent = "OP atualizada.";
+          } else {
+            await core.inserirRegistroPcp(sessaoAtiva, "pcp_ordens_producao", payload);
+            els.msgOp.textContent = "OP criada.";
+          }
+          els.msgOp.className = "msg msg-ok";
+          limparOp();
+          await carregarTudo();
+        } catch (err) {
+          els.msgOp.textContent = err.message;
+          els.msgOp.className = "msg msg-err";
+        }
+      });
+
+      els.tbodyOps.addEventListener("click", async (e) => {
+        const btn = e.target.closest("button[data-acao]");
+        if (!btn) return;
+        const acao = btn.getAttribute("data-acao");
+        const id = btn.getAttribute("data-id");
+        const item = opsCache.find((o) => o.id === id);
+
+        if (acao === "editar-op" && item) {
+          els.opId.value = item.id;
+          els.opCodigo.value = item.codigo_op || "";
+          els.opDescricao.value = item.descricao_item || "";
+          els.opProduto.value = item.produto_id || "";
+          els.opPedido.value = item.pedido_id || "";
+          els.opQtdPlanejada.value = item.quantidade_planejada ?? 0;
+          els.opQtdProduzida.value = item.quantidade_produzida ?? 0;
+          els.opStatus.value = item.etapa_status || "Planejada";
+          els.opPrioridade.value = item.prioridade || "Normal";
+          els.opInicioPrev.value = item.data_inicio_prevista || "";
+          els.opFimPrev.value = item.data_fim_prevista || "";
+          els.opConclusao.value = item.data_conclusao || "";
+          els.opObs.value = item.observacoes || "";
+        } else if (acao === "excluir-op" && item) {
+          if (!confirm(`Excluir a ordem "${item.codigo_op || item.descricao_item}"?`)) return;
+          try {
+            await core.excluirRegistroPcp(sessaoAtiva, "pcp_ordens_producao", id);
+            await carregarTudo();
+          } catch (err) {
+            els.msgOp.textContent = err.message;
+            els.msgOp.className = "msg msg-err";
+          }
+        }
+      });
+
+      els.btnTema.addEventListener("click", () => core.alternarTema(els.btnTema));
+      els.btnBloquear.addEventListener("click", bloquear);
+      els.btnAtualizarOp.addEventListener("click", carregarTudo);
+      els.btnLimparEstoque.addEventListener("click", limparEstoque);
+      els.btnLimparPedido.addEventListener("click", limparPedido);
+      els.btnLimparOp.addEventListener("click", limparOp);
+
+      core.aplicarTemaSalvo(els.btnTema);
+      definirDataHoje();
+      els.pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email} • Operação PCP ativa`;
+      carregarTudo();
+    })();
+  </script>
+</body>
+</html>

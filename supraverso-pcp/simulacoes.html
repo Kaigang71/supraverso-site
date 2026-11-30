@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supraverso PCP — Simulações 24 Meses (5 ml vs. 30 ml)</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #283548;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --radius: 12px;
+    }
+
+    body.light-theme {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      letter-spacing: 0.4px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-link, .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-link:hover, .btn:hover {
+      border-color: var(--primary);
+    }
+
+    .nav-link.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-danger {
+      background: transparent;
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+
+    body.light-theme .btn-danger {
+      color: var(--danger);
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 22px 20px 44px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .msg {
+      margin-top: 10px;
+      font-size: 13px;
+      min-height: 18px;
+    }
+
+    .msg-err {
+      color: #f87171;
+    }
+
+    body.light-theme .msg-err {
+      color: #dc2626;
+    }
+
+    .msg-ok {
+      color: #4ade80;
+    }
+
+    body.light-theme .msg-ok {
+      color: #16a34a;
+    }
+
+    @media (max-width: 640px) {
+      .topbar {
+        padding: 12px 14px;
+      }
+      .container {
+        padding: 16px 14px 36px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <script src="config.js" onerror="void(0)"></script>
+  <script src="pcp-core.js"></script>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">PCP</span>
+      <div>
+        <div class="brand-title">Supraverso PCP</div>
+        <div class="brand-sub">15 Páginas • Simulações de 24 Meses (5 ml vs. 30 ml)</div>
+      </div>
+    </div>
+
+    <nav class="nav-links" id="pcpNav">
+      <a href="index.html" class="nav-link">Painel</a>
+      <a href="produtos.html" class="nav-link">Produtos</a>
+      <a href="fichas-tecnicas.html" class="nav-link">Fichas Técnicas</a>
+      <a href="simulacoes.html" class="nav-link active">Simulações 24m</a>
+      <a href="kits-5ml-vs-30ml.html" class="nav-link">Kits 5ml vs 30ml</a>
+      <a href="cenarios-comerciais.html" class="nav-link">COM-001 Cenários</a>
+      <a href="operacao.html" class="nav-link">Operação</a>
+      <a href="reg-001-insumos.html" class="nav-link">REG-001 Insumos</a>
+      <a href="reg-002.html" class="nav-link">REG-002 Preparação</a>
+      <a href="reg-003.html" class="nav-link">REG-003 Fracionamento</a>
+      <a href="reg-004.html" class="nav-link">REG-004 Acabados</a>
+      <a href="qualidade-reg-005-006-008.html" class="nav-link">Qualidade (005/006/008)</a>
+      <a href="reg-007.html" class="nav-link">REG-007 RT</a>
+      <a href="custos-compras-fin-001.html" class="nav-link">FIN-001 Custos</a>
+      <a href="ambi-001.html" class="nav-link">AMBI-001 Reversa</a>
+      <button type="button" class="btn" id="btnTema" aria-label="Alternar tema claro e escuro">Tema: Escuro</button>
+      <button type="button" class="btn btn-danger" id="btnBloquear">Bloquear PCP</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section id="pcpSimApp">
+      <div class="card-header" style="margin-bottom: 18px;">
+        <div>
+          <h1 style="font-size: 22px;">Simulações e Cenários (24 Meses • 5 ml vs. 30 ml)</h1>
+          <p style="font-size: 13px; color: var(--muted);" id="pcpSessaoInfo">
+            Tabela pcp_simulacoes conectada.
+          </p>
+        </div>
+        <button type="button" class="btn" id="btnAtualizarSim">Atualizar cenários</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Receita Projetada (24m)</div>
+          <div class="kpi-value" id="kpiReceita24">R$ 0,00</div>
+          <div class="kpi-sub" id="kpiVolMensal">0 un/mês no mês 1</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Custo Projetado (24m)</div>
+          <div class="kpi-value" id="kpiCusto24">R$ 0,00</div>
+          <div class="kpi-sub" id="kpiLitros24">0,00 L de líquido em 24m</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Margem Bruta Projetada (24m)</div>
+          <div class="kpi-value" id="kpiMargem24">R$ 0,00</div>
+          <div class="kpi-sub" id="kpiMargemPct">0,0% sobre receita</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Cenários Salvos no Banco</div>
+          <div class="kpi-value" id="kpiQtdCenarios">0</div>
+          <div class="kpi-sub">Histórico em pcp_simulacoes</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Parâmetros do Cenário (pcp_simulacoes)</div>
+          <button type="button" class="btn" id="btnNovoCenario">Limpar / Novo cenário</button>
+        </div>
+
+        <form id="formSimulacao">
+          <input type="hidden" id="simId" />
+          <div class="grid-4">
+            <div class="form-group">
+              <label for="simNome">Nome do Cenário</label>
+              <input type="text" id="simNome" placeholder="Ex.: Base Conservador 5ml/30ml" required />
+            </div>
+            <div class="form-group">
+              <label for="simHorizonte">Horizonte (meses)</label>
+              <input type="number" id="simHorizonte" min="1" max="60" value="24" required />
+            </div>
+            <div class="form-group">
+              <label for="simVolumeBase">Volume Mensal Base Mês 1 (un)</label>
+              <input type="number" id="simVolumeBase" min="0" step="1" value="1000" required />
+            </div>
+            <div class="form-group">
+              <label for="simCrescimentoMensal">Crescimento Mensal (%)</label>
+              <input type="number" id="simCrescimentoMensal" step="0.1" value="5" required />
+            </div>
+            <div class="form-group">
+              <label for="simMix5">Mix 5 ml (%)</label>
+              <input type="number" id="simMix5" min="0" max="100" step="0.1" value="40" required />
+            </div>
+            <div class="form-group">
+              <label for="simMix30">Mix 30 ml (%)</label>
+              <input type="number" id="simMix30" min="0" max="100" step="0.1" value="60" required />
+            </div>
+            <div class="form-group">
+              <label for="simPreco5">Preço Médio 5 ml (R$)</label>
+              <input type="number" id="simPreco5" min="0" step="0.01" value="12.00" required />
+            </div>
+            <div class="form-group">
+              <label for="simPreco30">Preço Médio 30 ml (R$)</label>
+              <input type="number" id="simPreco30" min="0" step="0.01" value="24.00" required />
+            </div>
+            <div class="form-group">
+              <label for="simCusto5">Custo Médio Unitário 5 ml (R$)</label>
+              <input type="number" id="simCusto5" min="0" step="0.0001" value="3.50" required />
+            </div>
+            <div class="form-group">
+              <label for="simCusto30">Custo Médio Unitário 30 ml (R$)</label>
+              <input type="number" id="simCusto30" min="0" step="0.0001" value="7.20" required />
+            </div>
+            <div class="form-group" style="grid-column: span 2;">
+              <label for="simObs">Observações do Cenário</label>
+              <input type="text" id="simObs" placeholder="Premissas comerciais, canais ou sazonalidade" />
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn" id="btnCalcularSim">Recalcular Projeção</button>
+            <button type="submit" class="btn btn-primary">Salvar Cenário no Supabase</button>
+          </div>
+          <div id="msgSim" class="msg"></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Cenários Salvos (pcp_simulacoes)</div>
+        </div>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Cenário</th>
+                <th>Mix 5ml / 30ml</th>
+                <th>Vol. Base/Mês</th>
+                <th>Receita (24m)</th>
+                <th>Custo (24m)</th>
+                <th>Margem (24m)</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tbodySimulacoes">
+              <tr><td colspan="7" style="color: var(--muted);">Carregando cenários...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Cronograma Mensal Detalhado</div>
+        </div>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Mês</th>
+                <th>Total Un.</th>
+                <th>Un. 5 ml</th>
+                <th>Un. 30 ml</th>
+                <th>Volume (L)</th>
+                <th>Receita Mês</th>
+                <th>Custo Mês</th>
+                <th>Margem Mês</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyCronograma"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const core = window.SupraversoPCP || {};
+      const sessaoAtiva = typeof core.exigirAcessoPcp === "function"
+        ? core.exigirAcessoPcp("index.html")
+        : true;
+      if (!sessaoAtiva) return;
+
+      let cenariosCache = [];
+
+      const els = {
+        btnTema: document.getElementById("btnTema"),
+        btnBloquear: document.getElementById("btnBloquear"),
+        pcpSessaoInfo: document.getElementById("pcpSessaoInfo"),
+        btnAtualizarSim: document.getElementById("btnAtualizarSim"),
+        kpiReceita24: document.getElementById("kpiReceita24"),
+        kpiVolMensal: document.getElementById("kpiVolMensal"),
+        kpiCusto24: document.getElementById("kpiCusto24"),
+        kpiLitros24: document.getElementById("kpiLitros24"),
+        kpiMargem24: document.getElementById("kpiMargem24"),
+        kpiMargemPct: document.getElementById("kpiMargemPct"),
+        kpiQtdCenarios: document.getElementById("kpiQtdCenarios"),
+        formSimulacao: document.getElementById("formSimulacao"),
+        btnNovoCenario: document.getElementById("btnNovoCenario"),
+        btnCalcularSim: document.getElementById("btnCalcularSim"),
+        simId: document.getElementById("simId"),
+        simNome: document.getElementById("simNome"),
+        simHorizonte: document.getElementById("simHorizonte"),
+        simVolumeBase: document.getElementById("simVolumeBase"),
+        simCrescimentoMensal: document.getElementById("simCrescimentoMensal"),
+        simMix5: document.getElementById("simMix5"),
+        simMix30: document.getElementById("simMix30"),
+        simPreco5: document.getElementById("simPreco5"),
+        simPreco30: document.getElementById("simPreco30"),
+        simCusto5: document.getElementById("simCusto5"),
+        simCusto30: document.getElementById("simCusto30"),
+        simObs: document.getElementById("simObs"),
+        msgSim: document.getElementById("msgSim"),
+        tbodySimulacoes: document.getElementById("tbodySimulacoes"),
+        tbodyCronograma: document.getElementById("tbodyCronograma")
+      };
+
+      function bloquear() {
+        if (typeof core.marcarDesbloqueado === "function") {
+          core.marcarDesbloqueado(false);
+        }
+        window.location.replace("index.html");
+      }
+
+      function ajustarMix30() {
+        const m5 = Math.max(0, Math.min(100, Number(els.simMix5.value || 0)));
+        els.simMix30.value = Number((100 - m5).toFixed(2));
+      }
+
+      function calcularProjecao() {
+        const meses = Math.max(1, Math.min(60, Number(els.simHorizonte.value || 24)));
+        const volBase = Math.max(0, Number(els.simVolumeBase.value || 0));
+        const crescPct = Number(els.simCrescimentoMensal.value || 0) / 100;
+        const mix5 = Math.max(0, Number(els.simMix5.value || 0)) / 100;
+        const mix30 = Math.max(0, Number(els.simMix30.value || 0)) / 100;
+        const preco5 = Math.max(0, Number(els.simPreco5.value || 0));
+        const preco30 = Math.max(0, Number(els.simPreco30.value || 0));
+        const custo5 = Math.max(0, Number(els.simCusto5.value || 0));
+        const custo30 = Math.max(0, Number(els.simCusto30.value || 0));
+
+        let receitaTotal = 0;
+        let custoTotal = 0;
+        let litrosTotal = 0;
+        const linhas = [];
+
+        for (let m = 1; m <= meses; m++) {
+          const fator = Math.pow(1 + crescPct, m - 1);
+          const totalUn = Math.round(volBase * fator);
+          const un5 = Math.round(totalUn * mix5);
+          const un30 = Math.max(0, totalUn - un5);
+          const litrosMes = (un5 * 0.005) + (un30 * 0.030);
+          const receitaMes = (un5 * preco5) + (un30 * preco30);
+          const custoMes = (un5 * custo5) + (un30 * custo30);
+          const margemMes = receitaMes - custoMes;
+
+          receitaTotal += receitaMes;
+          custoTotal += custoMes;
+          litrosTotal += litrosMes;
+
+          linhas.push({ m, totalUn, un5, un30, litrosMes, receitaMes, custoMes, margemMes });
+        }
+
+        const margemTotal = receitaTotal - custoTotal;
+        const margemPct = receitaTotal > 0 ? (margemTotal / receitaTotal) * 100 : 0;
+
+        els.kpiReceita24.textContent = core.formatarMoeda(receitaTotal);
+        els.kpiVolMensal.textContent = `${core.formatarNumero(volBase, 0)} un/mês no mês 1`;
+        els.kpiCusto24.textContent = core.formatarMoeda(custoTotal);
+        els.kpiLitros24.textContent = `${core.formatarNumero(litrosTotal, 2)} L no horizonte`;
+        els.kpiMargem24.textContent = core.formatarMoeda(margemTotal);
+        els.kpiMargemPct.textContent = `${core.formatarNumero(margemPct, 1)}% sobre receita`;
+
+        els.tbodyCronograma.innerHTML = linhas.map((l) => `
+          <tr>
+            <td>Mês ${l.m}</td>
+            <td>${core.formatarNumero(l.totalUn, 0)}</td>
+            <td>${core.formatarNumero(l.un5, 0)}</td>
+            <td>${core.formatarNumero(l.un30, 0)}</td>
+            <td>${core.formatarNumero(l.litrosMes, 2)} L</td>
+            <td>${core.formatarMoeda(l.receitaMes)}</td>
+            <td>${core.formatarMoeda(l.custoMes)}</td>
+            <td>${core.formatarMoeda(l.margemMes)}</td>
+          </tr>
+        `).join("");
+
+        return {
+          horizonte_meses: meses,
+          mix_5ml_pct: Number((mix5 * 100).toFixed(2)),
+          mix_30ml_pct: Number((mix30 * 100).toFixed(2)),
+          volume_mensal_base: Math.round(volBase),
+          preco_medio_5ml: preco5,
+          preco_medio_30ml: preco30,
+          custo_medio_5ml: custo5,
+          custo_medio_30ml: custo30,
+          receita_projetada_24m: Number(receitaTotal.toFixed(2)),
+          custo_projetado_24m: Number(custoTotal.toFixed(2)),
+          margem_projetada_24m: Number(margemTotal.toFixed(2)),
+          parametros_json: {
+            crescimento_mensal_pct: Number(els.simCrescimentoMensal.value || 0),
+            litros_projetados: Number(litrosTotal.toFixed(3))
+          }
+        };
+      }
+
+      function renderCenarios() {
+        els.kpiQtdCenarios.textContent = String(cenariosCache.length);
+        if (!cenariosCache.length) {
+          els.tbodySimulacoes.innerHTML = `<tr><td colspan="7" style="color: var(--muted);">Nenhum cenário salvo em pcp_simulacoes.</td></tr>`;
+          return;
+        }
+
+        els.tbodySimulacoes.innerHTML = cenariosCache.map((c) => `
+          <tr>
+            <td><strong>${core.escaparHtml(c.nome_cenario)}</strong></td>
+            <td>${core.formatarNumero(c.mix_5ml_pct, 0)}% / ${core.formatarNumero(c.mix_30ml_pct, 0)}%</td>
+            <td>${core.formatarNumero(c.volume_mensal_base, 0)}</td>
+            <td>${core.formatarMoeda(c.receita_projetada_24m)}</td>
+            <td>${core.formatarMoeda(c.custo_projetado_24m)}</td>
+            <td><strong>${core.formatarMoeda(c.margem_projetada_24m)}</strong></td>
+            <td style="white-space: nowrap;">
+              <button type="button" class="btn" data-acao="carregar-sim" data-id="${core.escaparHtml(c.id)}">Carregar</button>
+              <button type="button" class="btn btn-danger" data-acao="excluir-sim" data-id="${core.escaparHtml(c.id)}">Excluir</button>
+            </td>
+          </tr>
+        `).join("");
+      }
+
+      async function carregarCenarios() {
+        if (typeof core.buscarTabelaPcp !== "function") return;
+        try {
+          const dados = await core.buscarTabelaPcp(sessaoAtiva, "pcp_simulacoes", "order=criado_em.desc");
+          cenariosCache = Array.isArray(dados) ? dados : [];
+          renderCenarios();
+        } catch (err) {
+          els.msgSim.textContent = `Erro ao buscar cenários: ${err.message}`;
+          els.msgSim.className = "msg msg-err";
+        }
+      }
+
+      function limparFormulario() {
+        els.simId.value = "";
+        els.simNome.value = "";
+        els.simHorizonte.value = "24";
+        els.simVolumeBase.value = "1000";
+        els.simCrescimentoMensal.value = "5";
+        els.simMix5.value = "40";
+        els.simMix30.value = "60";
+        els.simPreco5.value = "12.00";
+        els.simPreco30.value = "24.00";
+        els.simCusto5.value = "3.50";
+        els.simCusto30.value = "7.20";
+        els.simObs.value = "";
+        els.msgSim.textContent = "";
+        calcularProjecao();
+      }
+
+      els.simMix5.addEventListener("input", () => {
+        ajustarMix30();
+        calcularProjecao();
+      });
+
+      [els.simHorizonte, els.simVolumeBase, els.simCrescimentoMensal, els.simMix30, els.simPreco5, els.simPreco30, els.simCusto5, els.simCusto30].forEach((input) => {
+        input.addEventListener("input", calcularProjecao);
+      });
+
+      els.btnCalcularSim.addEventListener("click", calcularProjecao);
+      els.btnNovoCenario.addEventListener("click", limparFormulario);
+
+      els.formSimulacao.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        els.msgSim.textContent = "Salvando cenário no Supabase...";
+        els.msgSim.className = "msg";
+
+        const calc = calcularProjecao();
+        const payload = {
+          nome_cenario: els.simNome.value.trim(),
+          ...calc,
+          observacoes: els.simObs.value.trim() || null
+        };
+
+        try {
+          if (els.simId.value) {
+            await core.atualizarRegistroPcp(sessaoAtiva, "pcp_simulacoes", els.simId.value, payload);
+            els.msgSim.textContent = "Cenário atualizado com sucesso.";
+          } else {
+            await core.inserirRegistroPcp(sessaoAtiva, "pcp_simulacoes", payload);
+            els.msgSim.textContent = "Cenário salvo com sucesso.";
+          }
+          els.msgSim.className = "msg msg-ok";
+          await carregarCenarios();
+        } catch (err) {
+          els.msgSim.textContent = err.message;
+          els.msgSim.className = "msg msg-err";
+        }
+      });
+
+      els.tbodySimulacoes.addEventListener("click", async (e) => {
+        const btn = e.target.closest("button[data-acao]");
+        if (!btn) return;
+        const acao = btn.getAttribute("data-acao");
+        const id = btn.getAttribute("data-id");
+        const item = cenariosCache.find((c) => c.id === id);
+
+        if (acao === "carregar-sim" && item) {
+          const extra = item.parametros_json || {};
+          els.simId.value = item.id;
+          els.simNome.value = item.nome_cenario || "";
+          els.simHorizonte.value = item.horizonte_meses ?? 24;
+          els.simVolumeBase.value = item.volume_mensal_base ?? 0;
+          els.simCrescimentoMensal.value = extra.crescimento_mensal_pct ?? 0;
+          els.simMix5.value = item.mix_5ml_pct ?? 50;
+          els.simMix30.value = item.mix_30ml_pct ?? 50;
+          els.simPreco5.value = item.preco_medio_5ml ?? 0;
+          els.simPreco30.value = item.preco_medio_30ml ?? 0;
+          els.simCusto5.value = item.custo_medio_5ml ?? 0;
+          els.simCusto30.value = item.custo_medio_30ml ?? 0;
+          els.simObs.value = item.observacoes || "";
+          calcularProjecao();
+          els.msgSim.textContent = `Cenário carregado: ${item.nome_cenario}`;
+          els.msgSim.className = "msg";
+        } else if (acao === "excluir-sim" && item) {
+          if (!confirm(`Excluir o cenário "${item.nome_cenario}"?`)) return;
+          try {
+            await core.excluirRegistroPcp(sessaoAtiva, "pcp_simulacoes", id);
+            await carregarCenarios();
+          } catch (err) {
+            els.msgSim.textContent = err.message;
+            els.msgSim.className = "msg msg-err";
+          }
+        }
+      });
+
+      if (els.btnTema && typeof core.alternarTema === "function") {
+        els.btnTema.addEventListener("click", () => core.alternarTema(els.btnTema));
+      }
+      if (els.btnBloquear) {
+        els.btnBloquear.addEventListener("click", bloquear);
+      }
+      if (els.btnAtualizarSim) {
+        els.btnAtualizarSim.addEventListener("click", carregarCenarios);
+      }
+
+      if (typeof core.aplicarTemaSalvo === "function") {
+        core.aplicarTemaSalvo(els.btnTema);
+      }
+      calcularProjecao();
+      els.pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email || "Ativo"} • Simulador 24 meses (pcp_simulacoes)`;
+      carregarCenarios();
+    })();
+  </script>
+</body>
+</html>

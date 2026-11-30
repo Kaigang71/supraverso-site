@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supraverso PCP — REG-004 Produtos Acabados</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #283548;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --radius: 12px;
+    }
+
+    body.light-theme {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 13px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 5px 9px;
+      border-radius: 8px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-link, .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .nav-link:hover, .btn:hover {
+      border-color: var(--primary);
+    }
+
+    .nav-link.active, .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: transparent;
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+
+    body.light-theme .btn-danger {
+      color: var(--danger);
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .legenda {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      font-size: 12px;
+    }
+
+    .leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .dot-auto { width: 9px; height: 9px; border-radius: 50%; background: #38bdf8; }
+    .dot-manual { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; }
+    .dot-select { width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 11px;
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12.5px;
+      font-family: inherit;
+    }
+
+    .campo-dinamico {
+      border-color: #0284c7 !important;
+      background: rgba(2, 132, 199, 0.10) !important;
+      font-weight: 700;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th, td {
+      padding: 8px 9px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--surface-2);
+    }
+
+    .badge-ok {
+      background: rgba(22, 163, 74, 0.18);
+      color: #86efac;
+    }
+
+    body.light-theme .badge-ok {
+      background: rgba(22, 163, 74, 0.12);
+      color: #15803d;
+    }
+
+    .badge-warn {
+      background: rgba(217, 119, 6, 0.20);
+      color: #fcd34d;
+    }
+
+    body.light-theme .badge-warn {
+      background: rgba(217, 119, 6, 0.14);
+      color: #b45309;
+    }
+  </style>
+</head>
+<body>
+  <script src="config.js" onerror="void(0)"></script>
+  <script src="pcp-core.js"></script>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">REG-004</span>
+      <div>
+        <div class="brand-title">Supraverso PCP — Produtos Acabados</div>
+        <div class="brand-sub">Entradas de produção, expedição comercial &amp; saldo de estoque</div>
+      </div>
+    </div>
+
+    <nav class="nav-links" id="pcpNav">
+      <a href="index.html" class="nav-link">Painel</a>
+      <a href="produtos.html" class="nav-link">Produtos</a>
+      <a href="fichas-tecnicas.html" class="nav-link">Fichas Técnicas</a>
+      <a href="simulacoes.html" class="nav-link">Simulações 24m</a>
+      <a href="kits-5ml-vs-30ml.html" class="nav-link">Kits 5ml vs 30ml</a>
+      <a href="cenarios-comerciais.html" class="nav-link">COM-001 Cenários</a>
+      <a href="operacao.html" class="nav-link">Operação</a>
+      <a href="reg-001-insumos.html" class="nav-link">REG-001 Insumos</a>
+      <a href="reg-002.html" class="nav-link">REG-002 Preparação</a>
+      <a href="reg-003.html" class="nav-link">REG-003 Fracionamento</a>
+      <a href="reg-004.html" class="nav-link active">REG-004 Acabados</a>
+      <a href="qualidade-reg-005-006-008.html" class="nav-link">Qualidade (005/006/008)</a>
+      <a href="reg-007.html" class="nav-link">REG-007 RT</a>
+      <a href="custos-compras-fin-001.html" class="nav-link">FIN-001 Custos</a>
+      <a href="ambi-001.html" class="nav-link">AMBI-001 Reversa</a>
+      <button type="button" class="btn" id="btnTema">Tema: Escuro</button>
+      <button type="button" class="btn btn-danger" id="btnBloquear">Bloquear PCP</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="legenda">
+      <span class="leg-item"><span class="dot-auto"></span> Dinâmico / Automático</span>
+      <span class="leg-item"><span class="dot-select"></span> Seleção / Lista</span>
+      <span class="leg-item"><span class="dot-manual"></span> Preenchimento Manual</span>
+      <button type="button" class="btn" id="btnRestaurarExemplos" style="margin-left:auto;">Restaurar dados de exemplo</button>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Saldo Total Acabados (Un)</div>
+        <div class="kpi-value" id="kpiSaldoTotal">0</div>
+        <div class="kpi-sub">Consolidado de todas as linhas</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Entradas de Produção (Un)</div>
+        <div class="kpi-value" id="kpiEntradasTotal">0</div>
+        <div class="kpi-sub">Lotes aprovados lançados</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Saídas / Expedição (Un)</div>
+        <div class="kpi-value" id="kpiSaidasTotal">0</div>
+        <div class="kpi-sub">Pedidos / displays / cortesias</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Lotes Aguardando RT</div>
+        <div class="kpi-value" id="kpiAguardandoRt">0</div>
+        <div class="kpi-sub">Situação técnica pendente</div>
+      </div>
+    </div>
+
+    <!-- Resumo dinâmico por produto -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">Resumo de Saldo por Produto (Dinâmico)</div>
+        <span class="badge">Consolidado</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Cód. Produto</th>
+              <th>Descrição do Produto</th>
+              <th>Entradas (Un)</th>
+              <th>Saídas (Un)</th>
+              <th>Saldo Atual (Un)</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyResumoProdutos"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Lançamento de entrada / saída -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">Lançamento de Movimentação — Entrada ou Expedição (REG-004)</div>
+        <span class="badge">REG-004</span>
+      </div>
+
+      <form id="formMovAcabado">
+        <div class="grid-form">
+          <div class="form-group">
+            <label for="movData">Data (Manual)</label>
+            <input type="date" id="movData" required />
+          </div>
+          <div class="form-group">
+            <label for="movCodProd">Cód. Produto (Seleção)</label>
+            <select id="movCodProd" required>
+              <option value="ISOPRO-001" data-desc="ISOPRO SPRAY ELETRÔNICO (5 mL)" data-lote="LOTE-ISO01-261110">ISOPRO-001</option>
+              <option value="ISOPRO-002" data-desc="ISOPRO SPRAY ÓPTICO (5 mL)" data-lote="LOTE-ISO02-261111">ISOPRO-002</option>
+              <option value="ISOPRO-003" data-desc="ISOPRO ECO EXTREME 3 EM 1 (30 mL)" data-lote="LOTE-ISO03-261112">ISOPRO-003</option>
+              <option value="ISOPRO-004" data-desc="ISOPRO ECO MATERIAIS &amp; DISPLAYS (30 mL)" data-lote="LOTE-ISO04-261113">ISOPRO-004</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="movDescProd">Descrição do Produto (Dinâmico)</label>
+            <input type="text" id="movDescProd" class="campo-dinamico" readonly />
+          </div>
+          <div class="form-group">
+            <label for="movLote">Lote (Seleção)</label>
+            <select id="movLote">
+              <option value="LOTE-ISO01-261110">LOTE-ISO01-261110</option>
+              <option value="LOTE-ISO02-261111">LOTE-ISO02-261111</option>
+              <option value="LOTE-ISO03-261112">LOTE-ISO03-261112</option>
+              <option value="LOTE-ISO04-261113">LOTE-ISO04-261113</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="movEntrada">Entrada Produção (Un) (Manual)</label>
+            <input type="number" id="movEntrada" min="0" step="1" value="0" required />
+          </div>
+          <div class="form-group">
+            <label for="movSaida">Saída Expedição (Un) (Manual)</label>
+            <input type="number" id="movSaida" min="0" step="1" value="0" required />
+          </div>
+          <div class="form-group">
+            <label for="movSaldoPrev">Saldo Projetado Produto (Dinâmico)</label>
+            <input type="text" id="movSaldoPrev" class="campo-dinamico" readonly />
+          </div>
+          <div class="form-group">
+            <label for="movDestino">Destino / Pedido / NF (Manual)</label>
+            <input type="text" id="movDestino" placeholder="Ex.: Estoque Interno ou Pedido #104" required />
+          </div>
+          <div class="form-group">
+            <label for="movSituacao">Situação Técnica (Seleção)</label>
+            <select id="movSituacao">
+              <option value="Liberado" selected>Liberado</option>
+              <option value="Aguardando liberação técnica">Aguardando liberação técnica</option>
+              <option value="Retido">Retido</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="movResponsavel">Responsável (Manual)</label>
+            <input type="text" id="movResponsavel" value="Marcos" required />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Registrar Movimentação (REG-004)</button>
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Cód. Produto</th>
+              <th>Descrição do Produto</th>
+              <th>Lote</th>
+              <th>Entrada (Un)</th>
+              <th>Saída (Un)</th>
+              <th>Saldo Produto (Un)</th>
+              <th>Destino / Pedido / NF</th>
+              <th>Situação Técnica</th>
+              <th>Responsável</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyMovAcabados"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const TEMA_KEY = "supraverso_pcp_tema";
+      const STORAGE_KEY = "supraverso_pcp_acabados_v1";
+      const core = window.SupraversoPCP || {};
+
+      const btnTema = document.getElementById("btnTema");
+      const btnBloquear = document.getElementById("btnBloquear");
+      const btnRestaurarExemplos = document.getElementById("btnRestaurarExemplos");
+
+      function lerTema() {
+        try {
+          const val = localStorage.getItem(TEMA_KEY);
+          if (val === "light" || val === "dark") return val;
+        } catch (_) {}
+        return "dark";
+      }
+
+      function aplicarTema(tema) {
+        const claro = tema === "light";
+        document.body.classList.toggle("light-theme", claro);
+        document.documentElement.dataset.theme = claro ? "light" : "dark";
+        if (btnTema) {
+          btnTema.textContent = claro ? "Tema: Claro" : "Tema: Escuro";
+        }
+        try {
+          localStorage.setItem(TEMA_KEY, claro ? "light" : "dark");
+        } catch (_) {}
+      }
+
+      aplicarTema(lerTema());
+      window.addEventListener("load", () => aplicarTema(lerTema()));
+
+      if (btnTema) {
+        btnTema.onclick = function () {
+          const proximo = document.body.classList.contains("light-theme") ? "dark" : "light";
+          aplicarTema(proximo);
+        };
+      }
+
+      if (btnBloquear) {
+        btnBloquear.addEventListener("click", () => {
+          if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
+          window.location.replace("index.html");
+        });
+      }
+
+      const dadosExemplo = [
+        { id: "m1", data: "2026-11-10", cod: "ISOPRO-001", desc: "ISOPRO SPRAY ELETRÔNICO (5 mL)", lote: "LOTE-ISO01-261110", entrada: 195, saida: 0, destino: "Estoque Interno Supraverso", situacao: "Liberado", responsavel: "Operador" },
+        { id: "m2", data: "2026-11-11", cod: "ISOPRO-002", desc: "ISOPRO SPRAY ÓPTICO (5 mL)", lote: "LOTE-ISO02-261111", entrada: 194, saida: 0, destino: "Estoque Interno Supraverso", situacao: "Liberado", responsavel: "Operador" },
+        { id: "m3", data: "2026-11-12", cod: "ISOPRO-003", desc: "ISOPRO ECO EXTREME 3 EM 1 (30 mL)", lote: "LOTE-ISO03-261112", entrada: 65, saida: 0, destino: "Estoque Interno Supraverso", situacao: "Aguardando liberação técnica", responsavel: "Operador" },
+        { id: "m4", data: "2026-11-13", cod: "ISOPRO-004", desc: "ISOPRO ECO MATERIAIS & DISPLAYS (30 mL)", lote: "LOTE-ISO04-261113", entrada: 49, saida: 0, destino: "Estoque Interno Supraverso", situacao: "Liberado", responsavel: "Operador" },
+        { id: "m5", data: "2026-11-14", cod: "ISOPRO-001", desc: "ISOPRO SPRAY ELETRÔNICO (5 mL)", lote: "LOTE-ISO01-261110", entrada: 0, saida: 50, destino: "Pedido #101 - 5 Displays Ótica Rosa", situacao: "Liberado", responsavel: "Marcos" },
+        { id: "m6", data: "2026-11-14", cod: "ISOPRO-002", desc: "ISOPRO SPRAY ÓPTICO (5 mL)", lote: "LOTE-ISO02-261111", entrada: 0, saida: 54, destino: "Pedido #102 - Cortesia Personalizada (54 kits)", situacao: "Liberado", responsavel: "Marcos" },
+        { id: "m7", data: "2026-11-14", cod: "ISOPRO-004", desc: "ISOPRO ECO MATERIAIS & DISPLAYS (30 mL)", lote: "LOTE-ISO04-261113", entrada: 0, saida: 12, destino: "Pedido #103 - 2 Displays Loja Info", situacao: "Liberado", responsavel: "Marcos" }
+      ];
+
+      let movimentos = JSON.parse(JSON.stringify(dadosExemplo));
+      try {
+        const salvo = localStorage.getItem(STORAGE_KEY);
+        if (salvo) {
+          const parsed = JSON.parse(salvo);
+          if (Array.isArray(parsed)) movimentos = parsed;
+        }
+      } catch (_) {}
+
+      function salvarMovimentos() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(movimentos)); } catch (_) {}
+      }
+
+      const movCodProd = document.getElementById("movCodProd");
+      const movDescProd = document.getElementById("movDescProd");
+      const movLote = document.getElementById("movLote");
+      const movEntrada = document.getElementById("movEntrada");
+      const movSaida = document.getElementById("movSaida");
+      const movSaldoPrev = document.getElementById("movSaldoPrev");
+
+      function calcularResumoProdutos() {
+        const mapa = {};
+        movimentos.forEach((m) => {
+          if (!mapa[m.cod]) {
+            mapa[m.cod] = { cod: m.cod, desc: m.desc, entradas: 0, saidas: 0, saldo: 0 };
+          }
+          const ent = Number(m.entrada || 0);
+          const sai = Number(m.saida || 0);
+          mapa[m.cod].entradas += ent;
+          mapa[m.cod].saidas += sai;
+          mapa[m.cod].saldo += ent - sai;
+        });
+        return mapa;
+      }
+
+      function sincronizarCamposProduto() {
+        const opt = movCodProd.options[movCodProd.selectedIndex];
+        if (opt) {
+          movDescProd.value = opt.dataset.desc || "";
+          if (opt.dataset.lote) {
+            movLote.value = opt.dataset.lote;
+          }
+        }
+        const mapa = calcularResumoProdutos();
+        const saldoAtual = mapa[movCodProd.value] ? mapa[movCodProd.value].saldo : 0;
+        const delta = Number(movEntrada.value || 0) - Number(movSaida.value || 0);
+        movSaldoPrev.value = `${saldoAtual + delta} un (atual: ${saldoAtual})`;
+      }
+
+      movCodProd.addEventListener("change", sincronizarCamposProduto);
+      movEntrada.addEventListener("input", sincronizarCamposProduto);
+      movSaida.addEventListener("input", sincronizarCamposProduto);
+
+      function renderTudo() {
+        const mapa = calcularResumoProdutos();
+        const entradasTotal = movimentos.reduce((acc, m) => acc + Number(m.entrada || 0), 0);
+        const saidasTotal = movimentos.reduce((acc, m) => acc + Number(m.saida || 0), 0);
+        const saldoTotal = entradasTotal - saidasTotal;
+        const aguardandoRt = movimentos.filter((m) => m.situacao !== "Liberado").length;
+
+        document.getElementById("kpiSaldoTotal").textContent = `${saldoTotal} un`;
+        document.getElementById("kpiEntradasTotal").textContent = `${entradasTotal} un`;
+        document.getElementById("kpiSaidasTotal").textContent = `${saidasTotal} un`;
+        document.getElementById("kpiAguardandoRt").textContent = String(aguardandoRt);
+
+        const resumoLista = Object.values(mapa);
+        document.getElementById("tbodyResumoProdutos").innerHTML = resumoLista.map((r) => `
+          <tr>
+            <td><strong>${r.cod}</strong></td>
+            <td>${r.desc}</td>
+            <td>${r.entradas} un</td>
+            <td>${r.saidas} un</td>
+            <td><span class="badge ${r.saldo > 0 ? "badge-ok" : "badge-warn"}">${r.saldo} un</span></td>
+          </tr>
+        `).join("") || `<tr><td colspan="5" style="color:var(--muted);">Sem movimentações.</td></tr>`;
+
+        // Calcula saldo acumulado por linha para o produto
+        const saldoAcumuladoPorCod = {};
+        document.getElementById("tbodyMovAcabados").innerHTML = movimentos.map((m) => {
+          saldoAcumuladoPorCod[m.cod] = (saldoAcumuladoPorCod[m.cod] || 0) + Number(m.entrada || 0) - Number(m.saida || 0);
+          const isLiberado = m.situacao === "Liberado";
+          return `
+            <tr>
+              <td>${m.data}</td>
+              <td><strong>${m.cod}</strong></td>
+              <td>${m.desc}</td>
+              <td>${m.lote}</td>
+              <td>${Number(m.entrada || 0) > 0 ? `+${m.entrada}` : "0"}</td>
+              <td>${Number(m.saida || 0) > 0 ? `-${m.saida}` : "0"}</td>
+              <td><strong>${saldoAcumuladoPorCod[m.cod]} un</strong></td>
+              <td>${m.destino}</td>
+              <td><span class="badge ${isLiberado ? "badge-ok" : "badge-warn"}">${m.situacao}</span></td>
+              <td>${m.responsavel}</td>
+              <td><button type="button" class="btn btn-danger" data-del-mov="${m.id}">Excluir</button></td>
+            </tr>
+          `;
+        }).join("") || `<tr><td colspan="11" style="color:var(--muted);">Nenhum lançamento registrado.</td></tr>`;
+
+        sincronizarCamposProduto();
+        salvarMovimentos();
+      }
+
+      document.getElementById("formMovAcabado").addEventListener("submit", (e) => {
+        e.preventDefault();
+        movimentos.push({
+          id: "m-" + Date.now(),
+          data: document.getElementById("movData").value,
+          cod: movCodProd.value,
+          desc: movDescProd.value,
+          lote: movLote.value,
+          entrada: Number(movEntrada.value || 0),
+          saida: Number(movSaida.value || 0),
+          destino: document.getElementById("movDestino").value.trim(),
+          situacao: document.getElementById("movSituacao").value,
+          responsavel: document.getElementById("movResponsavel").value.trim()
+        });
+        movEntrada.value = "0";
+        movSaida.value = "0";
+        document.getElementById("movDestino").value = "";
+        renderTudo();
+      });
+
+      document.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-del-mov]");
+        if (!btn) return;
+        movimentos = movimentos.filter((m) => m.id !== btn.dataset.delMov);
+        renderTudo();
+      });
+
+      btnRestaurarExemplos.addEventListener("click", () => {
+        movimentos = JSON.parse(JSON.stringify(dadosExemplo));
+        renderTudo();
+      });
+
+      document.getElementById("movData").value = new Date().toISOString().slice(0, 10);
+      renderTudo();
+    })();
+  </script>
+</body>
+</html>
+```[cite: 11]
+
+Manda a próxima!

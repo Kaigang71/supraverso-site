@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supraverso PCP — COM-001 Cenários Comerciais (V03)</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #283548;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --auto-bg: rgba(2, 132, 199, 0.16);
+      --auto-border: #0284c7;
+      --manual-bg: rgba(217, 119, 6, 0.14);
+      --manual-border: #d97706;
+      --radius: 12px;
+    }
+
+    body.light-theme {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --auto-bg: #dbeafe;
+      --auto-border: #2563eb;
+      --manual-bg: #fef3c7;
+      --manual-border: #d97706;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.4;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      background: #14532d;
+      color: #dcfce7;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid #22c55e;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-link, .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .nav-link:hover, .btn:hover {
+      border-color: var(--primary);
+    }
+
+    .nav-link.active, .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: transparent;
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+
+    body.light-theme .btn-danger {
+      color: var(--danger);
+    }
+
+    .container {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 18px 20px 36px;
+    }
+
+    .legenda-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 12px;
+    }
+
+    .leg-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .box-auto { width: 12px; height: 12px; border-radius: 3px; background: var(--auto-bg); border: 1px solid var(--auto-border); }
+    .box-manual { width: 12px; height: 12px; border-radius: 3px; background: var(--manual-bg); border: 1px solid var(--manual-border); }
+
+    .regra-banner {
+      background: rgba(22, 163, 74, 0.14);
+      border: 1px solid rgba(22, 163, 74, 0.35);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .sec-banner {
+      background: #14532d;
+      color: #f0fdf4;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .sec-banner-navy {
+      background: #1e3a5f;
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    body.light-theme .sec-banner-navy {
+      background: #1d4ed8;
+      color: #ffffff;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+
+    .card-body {
+      padding: 14px;
+    }
+
+    .cap-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+
+    .cap-bar label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .cap-bar input {
+      width: 110px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--manual-border);
+      background: var(--manual-bg);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    th, td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    td.num, th.num {
+      text-align: right;
+    }
+
+    td.auto-col {
+      background: var(--auto-bg);
+      font-weight: 600;
+    }
+
+    td.margem-pct {
+      background: rgba(22, 163, 74, 0.22);
+      font-weight: 700;
+    }
+
+    .alerta-ok {
+      color: #4ade80;
+      font-weight: 700;
+      font-style: italic;
+    }
+
+    body.light-theme .alerta-ok {
+      color: #15803d;
+    }
+
+    .alerta-bad {
+      background: rgba(220, 38, 38, 0.22);
+      color: #fca5a5;
+      font-weight: 800;
+    }
+
+    body.light-theme .alerta-bad {
+      background: rgba(220, 38, 38, 0.14);
+      color: #b91c1c;
+    }
+
+    tr.total-row td {
+      background: var(--surface-2);
+      font-weight: 800;
+      border-top: 2px solid var(--border);
+    }
+
+    .rateio-destaque {
+      background: #dc2626 !important;
+      color: #ffffff !important;
+      font-weight: 800;
+    }
+
+    .mini-input {
+      width: 72px;
+      padding: 4px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--manual-border);
+      background: var(--manual-bg);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <script src="config.js" onerror="void(0)"></script>
+  <script src="pcp-core.js" onerror="void(0)"></script>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">COM-001 • V03</span>
+      <div>
+        <div class="brand-title">SUPRAVERSO — ISOPRO SPRAY | CENÁRIOS COMERCIAIS, REGRA DE DISPLAY / PERSONALIZADO &amp; CONFERÊNCIA DE MARGENS</div>
+        <div class="brand-sub">15 Páginas • Cálculo dinâmico de conjuntos (Kits + Display), trava de lote mínimo (54 kits) e metas</div>
+      </div>
+    </div>
+
+    <nav class="nav-links" id="pcpNav">
+      <a href="index.html" class="nav-link">Painel</a>
+      <a href="produtos.html" class="nav-link">Produtos</a>
+      <a href="fichas-tecnicas.html" class="nav-link">Fichas Técnicas</a>
+      <a href="simulacoes.html" class="nav-link">Simulações 24m</a>
+      <a href="kits-5ml-vs-30ml.html" class="nav-link">Kits 5ml vs 30ml</a>
+      <a href="cenarios-comerciais.html" class="nav-link active">COM-001 Cenários</a>
+      <a href="operacao.html" class="nav-link">Operação</a>
+      <a href="reg-001-insumos.html" class="nav-link">REG-001 Insumos</a>
+      <a href="reg-002.html" class="nav-link">REG-002 Preparação</a>
+      <a href="reg-003.html" class="nav-link">REG-003 Fracionamento</a>
+      <a href="reg-004.html" class="nav-link">REG-004 Acabados</a>
+      <a href="qualidade-reg-005-006-008.html" class="nav-link">Qualidade (005/006/008)</a>
+      <a href="reg-007.html" class="nav-link">REG-007 RT</a>
+      <a href="custos-compras-fin-001.html" class="nav-link">FIN-001 Custos</a>
+      <a href="ambi-001.html" class="nav-link">AMBI-001 Reversa</a>
+      <button type="button" class="btn" id="btnTema">Tema: Escuro</button>
+      <button type="button" class="btn btn-danger" id="btnBloquear">Bloquear PCP</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="legenda-bar">
+      <span class="leg-pill"><span class="box-auto"></span> Automático (Fórmula)</span>
+      <span class="leg-pill"><span class="box-manual"></span> Parâmetro / Meta</span>
+      <button type="button" class="btn" id="btnRestaurarCom" style="margin-left:auto;">Restaurar valores da planilha</button>
+    </div>
+
+    <div class="regra-banner">
+      REGRAS COMERCIAIS: (1) Linhas Normais (5 mL e 30 mL) são vendidas em conjunto com 1 Display A4 (Custo Conjunto = Qtd Kits × Custo Unitário + 1 Display). (2) Linha Personalizada (Cortesia) NÃO leva display e exige pedido mínimo de 54 kits (alerta automático em vermelho se &lt; 54).
+    </div>
+
+    <section class="card">
+      <div class="sec-banner">
+        <span>1. LEVANTAMENTO GERAL</span>
+        <span style="font-weight:500;">Custo de conjunto, preços de atacado e varejo</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Linha Comercial</th>
+              <th>Modalidade</th>
+              <th class="num">Custo Prod. Unit. Kit (R$)</th>
+              <th class="num">Qtd. Kits / display</th>
+              <th>Alerta Pedido Mín.</th>
+              <th>Inclui Display?</th>
+              <th class="num">Custo Conjunto (R$)</th>
+              <th class="num">Preço Atacado KIT (R$)</th>
+              <th class="num">Preço Atacado Conj. (R$)</th>
+              <th class="num">Preço Varejo Conj. (R$)</th>
+              <th class="num">Varejo / Kit (R$)</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyLevantamento"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="sec-banner">
+        <span>2. CONFERÊNCIA DE MARGENS UNITÁRIAS POR CONJUNTO E POR KIT (AUDITORIA ARITMÉTICA)</span>
+        <span style="font-weight:500;">Margem bruta e % sobre atacado</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Linha Comercial</th>
+              <th class="num">Custo Conj. Calc. (R$)</th>
+              <th class="num">Atacado Conj. (R$)</th>
+              <th class="num">Margem Bruta Conj. (R$)</th>
+              <th class="num">Margem / Kit Atacado (R$)</th>
+              <th class="num">Margem / Kit Lucro* (%)</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyMargens"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="sec-banner-navy">
+        <span>3. ATIVOS IMOBILIZADOS / EQUIPAMENTOS PASSIVOS &amp; RATEIO DE DEPRECIAÇÃO NA PRODUÇÃO / RT / CONTADOR</span>
+        <span style="font-weight:500;">Depreciação mensal e rateio por kit</span>
+      </div>
+      <div class="card-body">
+        <div class="cap-bar">
+          <label for="capMensal5ml">Capacidade Mensal (Kits) 5ml:</label>
+          <input type="number" id="capMensal5ml" min="1" step="1" value="600" />
+          <span style="font-size:12px;color:var(--muted);">Rateio por kit = Depreciação Mensal ÷ Capacidade Mensal</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Equipamento / Ativo Passivo</th>
+                <th>Data Aquisição</th>
+                <th>NF / Doc.</th>
+                <th>Fornecedor</th>
+                <th class="num">Valor Aquisição (R$)</th>
+                <th class="num">Vida Útil (Meses)</th>
+                <th class="num">Depreciação Mensal (R$)</th>
+                <th class="num">Capacidade Mensal (Kits) 5ml</th>
+                <th>Uso / Processo Produtivo</th>
+                <th class="num">Rateio Deprec. / Kit (R$)</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyAtivosCom"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="sec-banner-navy">
+        <span>4. METAS — MÊS 1</span>
+        <span style="font-weight:500;">Simulação de captação, dias e volume mensal de displays e kits</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Linha Comercial</th>
+              <th class="num">captação p/dia</th>
+              <th class="num">QT DIAS</th>
+              <th class="num">Custo Conj. Calc. (R$)</th>
+              <th class="num">Atacado Conj. (R$)</th>
+              <th class="num">Margem Bruta Conj. (R$)</th>
+              <th class="num">Margem / Kit Atacado (R$)</th>
+              <th class="num">Margem / Kit Lucro* (%)</th>
+              <th class="num">QUANTIDADE DISPLAYS/MÊS</th>
+              <th class="num">QUANTIDADE KITS/MÊS</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyMetas"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const TEMA_KEY = "supraverso_pcp_tema";
+      const STORAGE_KEY = "supraverso_pcp_com001_v3";
+      const core = window.SupraversoPCP || {};
+
+      const btnTema = document.getElementById("btnTema");
+      const btnBloquear = document.getElementById("btnBloquear");
+      const btnRestaurarCom = document.getElementById("btnRestaurarCom");
+      const capMensal5ml = document.getElementById("capMensal5ml");
+
+      function lerTema() {
+        try {
+          const val = localStorage.getItem(TEMA_KEY);
+          if (val === "light" || val === "dark") return val;
+        } catch (_) {}
+        return "dark";
+      }
+
+      function aplicarTema(tema) {
+        const claro = tema === "light";
+        document.body.classList.toggle("light-theme", claro);
+        document.documentElement.dataset.theme = claro ? "light" : "dark";
+        if (btnTema) btnTema.textContent = claro ? "Tema: Claro" : "Tema: Escuro";
+        try { localStorage.setItem(TEMA_KEY, claro ? "light" : "dark"); } catch (_) {}
+      }
+
+      aplicarTema(lerTema());
+      document.addEventListener("DOMContentLoaded", () => aplicarTema(lerTema()));
+      window.addEventListener("load", () => aplicarTema(lerTema()));
+
+      if (btnTema) {
+        btnTema.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          const proximo = document.body.classList.contains("light-theme") ? "dark" : "light";
+          aplicarTema(proximo);
+        });
+      }
+
+      if (btnBloquear) {
+        btnBloquear.addEventListener("click", () => {
+          if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
+          window.location.replace("index.html");
+        });
+      }
+
+      const custoDisplayA4 = 1.71;
+
+      const dadosPadrao = {
+        cap5ml: 600,
+        linhas: [
+          {
+            id: "l1",
+            nome: "Kit Isopro Eletrônico 5 ml",
+            modalidade: "Display Padrão",
+            custoKit: 1.34,
+            qtdPorConjunto: 10,
+            minimo: 0,
+            incluiDisplay: "Sim",
+            custoConjBase: 15.13,
+            precoAtacadoKit: 5.81,
+            precoAtacadoConj: 58.10,
+            precoVarejoConj: 116.19,
+            varejoKit: 11.62,
+            isVinculo: false,
+            captacaoDia: 3,
+            qtDias: 10,
+            displaysMes: 30,
+            kitsMes: 300
+          },
+          {
+            id: "l2",
+            nome: "Kit Isopro Óptico 5 ml",
+            modalidade: "Display Padrão",
+            custoKit: 1.23,
+            qtdPorConjunto: 10,
+            minimo: 0,
+            incluiDisplay: "Sim",
+            custoConjBase: 14.06,
+            precoAtacadoKit: 5.35,
+            precoAtacadoConj: 53.45,
+            precoVarejoConj: 106.91,
+            varejoKit: 10.69,
+            isVinculo: false,
+            captacaoDia: 3,
+            qtDias: 10,
+            displaysMes: 30,
+            kitsMes: 300
+          },
+          {
+            id: "l3",
+            nome: "Kit ECO Extreme 3 em 1 – 30 ml",
+            modalidade: "Display Padrão",
+            custoKit: 2.47,
+            qtdPorConjunto: 6,
+            minimo: 0,
+            incluiDisplay: "Sim",
+            custoConjBase: 16.50,
+            precoAtacadoKit: 8.50,
+            precoAtacadoConj: 51.01,
+            precoVarejoConj: 102.02,
+            varejoKit: 17.00,
+            isVinculo: false,
+            captacaoDia: 1,
+            qtDias: 10,
+            displaysMes: 10,
+            kitsMes: 60
+          },
+          {
+            id: "l4",
+            nome: "Kit ECO Materiais & Displays – 30 ml",
+            modalidade: "Display Padrão",
+            custoKit: 2.39,
+            qtdPorConjunto: 6,
+            minimo: 0,
+            incluiDisplay: "Sim",
+            custoConjBase: 16.06,
+            precoAtacadoKit: 8.25,
+            precoAtacadoConj: 49.47,
+            precoVarejoConj: 98.95,
+            varejoKit: 16.49,
+            isVinculo: false,
+            captacaoDia: 1,
+            qtDias: 10,
+            displaysMes: 10,
+            kitsMes: 60
+          },
+          {
+            id: "l5",
+            nome: "Kit vínculo Eletrônico 5 ml",
+            modalidade: "Personalizado (Cortesia)",
+            custoKit: 4.12,
+            qtdPorConjunto: 54,
+            minimo: 54,
+            incluiDisplay: "Não",
+            custoConjBase: 222.47,
+            precoAtacadoKit: 7.41,
+            precoAtacadoConj: 400.12,
+            precoVarejoConj: null,
+            varejoKit: null,
+            isVinculo: true,
+            captacaoDia: null,
+            qtDias: null,
+            displaysMes: 0,
+            kitsMes: 0
+          },
+          {
+            id: "l6",
+            nome: "Kit vínculo Óptico 5 ml",
+            modalidade: "Personalizado (Cortesia)",
+            custoKit: 4.01,
+            qtdPorConjunto: 54,
+            minimo: 54,
+            incluiDisplay: "Não",
+            custoConjBase: 216.68,
+            precoAtacadoKit: 7.22,
+            precoAtacadoConj: 389.71,
+            precoVarejoConj: null,
+            varejoKit: null,
+            isVinculo: true,
+            captacaoDia: null,
+            qtDias: null,
+            displaysMes: 0,
+            kitsMes: 0
+          },
+          {
+            id: "l7",
+            nome: "Kit vínculo ECO Extreme 3 em 1 – 30 ml",
+            modalidade: "Personalizado (Cortesia)",
+            custoKit: 5.24,
+            qtdPorConjunto: 54,
+            minimo: 54,
+            incluiDisplay: "Não",
+            custoConjBase: 283.13,
+            precoAtacadoKit: 9.52,
+            precoAtacadoConj: 513.85,
+            precoVarejoConj: null,
+            varejoKit: null,
+            isVinculo: true,
+            captacaoDia: null,
+            qtDias: null,
+            displaysMes: 0,
+            kitsMes: 0
+          },
+          {
+            id: "l8",
+            nome: "Kit vínculo ECO Materiais & Displays – 30 ml",
+            modalidade: "Personalizado (Cortesia)",
+            custoKit: 5.17,
+            qtdPorConjunto: 54,
+            minimo: 54,
+            incluiDisplay: "Não",
+            custoConjBase: 279.13,
+            precoAtacadoKit: 9.38,
+            precoAtacadoConj: 506.59,
+            precoVarejoConj: null,
+            varejoKit: null,
+            isVinculo: true,
+            captacaoDia: null,
+            qtDias: null,
+            displaysMes: 0,
+            kitsMes: 0
+          }
+        ],
+        ativos: [
+          { nome: "Impressora Epson L3250 (Ativo)", data: "05/11/2026", nf: "NF-9001", fornecedor: "Loja Informática", valor: 1116.00, vida: 60, uso: "Impressão de rótulos BOPP, etiquetas e displays" },
+          { nome: "CONTADOR", data: "01/12/2026", nf: "", fornecedor: "GUSTAVO", valor: 810.50, vida: 1, uso: "CONTABILIDADE" },
+          { nome: "RT", data: "01/12/2026", nf: "", fornecedor: "VANDIR", valor: 810.50, vida: 1, uso: "RT" },
+          { nome: "clio", data: "01/12/2026", nf: "", fornecedor: "fipe", valor: 22007.00, vida: 60, uso: "transporte" },
+          { nome: "seguro", data: "01/12/2026", nf: "", fornecedor: "seguradores", valor: 1400.00, vida: 12, uso: "seguro" }
+        ]
+      };
+
+      let estado = JSON.parse(JSON.stringify(dadosPadrao));
+      try {
+        const salvo = localStorage.getItem(STORAGE_KEY);
+        if (salvo) {
+          const parsed = JSON.parse(salvo);
+          if (parsed && Array.isArray(parsed.linhas) && parsed.linhas.length > 0) {
+            estado = parsed;
+          }
+        }
+      } catch (_) {}
+
+      function salvar() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(estado)); } catch (_) {}
+      }
+
+      function fmtBrl(v, dec = 2) {
+        return Number(v || 0).toLocaleString("pt-BR", {
+          style: "currency",
+          currency: "BRL",
+          minimumFractionDigits: dec,
+          maximumFractionDigits: dec
+        });
+      }
+
+      function fmtNum(v, dec = 0) {
+        if (v === null || v === undefined || v === "") return "";
+        return Number(v).toLocaleString("pt-BR", {
+          minimumFractionDigits: dec,
+          maximumFractionDigits: dec
+        });
+      }
+
+      function calcularConjunto(l) {
+        const usaPadraoSemEdicao = !l.isVinculo && Number(l.qtdPorConjunto) === (l.id === "l1" || l.id === "l2" ? 10 : 6);
+        const custoConj = usaPadraoSemEdicao && typeof l.custoConjBase === "number"
+          ? l.custoConjBase
+          : (l.isVinculo
+              ? l.qtdPorConjunto * l.custoKit
+              : (l.qtdPorConjunto * l.custoKit) + custoDisplayA4);
+
+        const margemBrutaConj = l.precoAtacadoConj - custoConj;
+        const margemKitAtacado = l.qtdPorConjunto > 0 ? margemBrutaConj / l.qtdPorConjunto : 0;
+        const margemPct = l.precoAtacadoConj > 0 ? Math.round((margemBrutaConj / l.precoAtacadoConj) * 100) : 0;
+        const abaixoMinimo = l.isVinculo && Number(l.qtdPorConjunto || 0) < l.minimo;
+
+        return { custoConj, margemBrutaConj, margemKitAtacado, margemPct, abaixoMinimo };
+      }
+
+      function render() {
+        const cap = Math.max(1, Number(capMensal5ml.value || 600));
+        estado.cap5ml = cap;
+
+        document.getElementById("tbodyLevantamento").innerHTML = estado.linhas.map((l) => {
+          const calc = calcularConjunto(l);
+          let alertaHtml = `<span class="alerta-ok">Padrão Display</span>`;
+          if (l.isVinculo) {
+            alertaHtml = calc.abaixoMinimo
+              ? `<span class="alerta-bad">ALERTA (&lt; ${l.minimo} kits)</span>`
+              : `<span class="alerta-ok">OK (≥ ${l.minimo} kits)</span>`;
+          }
+
+          return `
+            <tr>
+              <td><strong>${l.nome}</strong></td>
+              <td>${l.modalidade}</td>
+              <td class="num auto-col">${fmtBrl(l.custoKit, 2)}</td>
+              <td class="num">
+                ${l.isVinculo
+                  ? `<input type="number" class="mini-input" data-qtd-linha="${l.id}" min="1" step="1" value="${l.qtdPorConjunto}" />`
+                  : fmtNum(l.qtdPorConjunto, 0)}
+              </td>
+              <td>${alertaHtml}</td>
+              <td>${l.incluiDisplay}</td>
+              <td class="num auto-col">${fmtBrl(calc.custoConj, 2)}</td>
+              <td class="num">${fmtBrl(l.precoAtacadoKit, 2)}</td>
+              <td class="num">${fmtBrl(l.precoAtacadoConj, 2)}</td>
+              <td class="num">${l.precoVarejoConj === null ? "<em>CORTESIA</em>" : fmtBrl(l.precoVarejoConj, 2)}</td>
+              <td class="num">${l.varejoKit === null ? "<em>CORTESIA</em>" : fmtBrl(l.varejoKit, 2)}</td>
+            </tr>
+          `;
+        }).join("");
+
+        document.getElementById("tbodyMargens").innerHTML = estado.linhas.map((l) => {
+          const calc = calcularConjunto(l);
+          return `
+            <tr>
+              <td><strong>${l.nome}</strong></td>
+              <td class="num auto-col">${fmtBrl(calc.custoConj, 2)}</td>
+              <td class="num auto-col">${fmtBrl(l.precoAtacadoConj, 2)}</td>
+              <td class="num auto-col">${fmtBrl(calc.margemBrutaConj, 2)}</td>
+              <td class="num auto-col">${fmtBrl(calc.margemKitAtacado, 2)}</td>
+              <td class="num margem-pct">${calc.margemPct}%</td>
+            </tr>
+          `;
+        }).join("");
+
+        let totAquisicao = 0;
+        let totDepMensal = 0;
+        let totRateio = 0;
+
+        const linhasAtv = estado.ativos.map((a) => {
+          const depMensal = a.valor / Math.max(1, a.vida);
+          const rateio = depMensal / cap;
+          totAquisicao += a.valor;
+          totDepMensal += depMensal;
+          totRateio += rateio;
+          return `
+            <tr>
+              <td><strong>${a.nome}</strong></td>
+              <td>${a.data}</td>
+              <td>${a.nf}</td>
+              <td>${a.fornecedor}</td>
+              <td class="num">${fmtBrl(a.valor, 2)}</td>
+              <td class="num">${a.vida}</td>
+              <td class="num auto-col">${fmtBrl(depMensal, 2)}</td>
+              <td class="num">${a.nome.includes("Epson") ? fmtNum(cap, 0) : ""}</td>
+              <td>${a.uso}</td>
+              <td class="num auto-col">${fmtBrl(rateio, 4)}</td>
+            </tr>
+          `;
+        }).join("");
+
+        document.getElementById("tbodyAtivosCom").innerHTML = linhasAtv + `
+          <tr class="total-row">
+            <td colspan="4">TOTAL ATIVOS IMOBILIZADOS &amp; DEPRECIAÇÃO UNITÁRIA POR KIT</td>
+            <td class="num">${fmtBrl(totAquisicao, 2)}</td>
+            <td></td>
+            <td class="num">${fmtBrl(totDepMensal, 2)}</td>
+            <td colspan="2"></td>
+            <td class="num rateio-destaque">${fmtBrl(totRateio, 4)}</td>
+          </tr>
+        `;
+
+        let totCapt = 0, totCustoM1 = 0, totAtacM1 = 0, totMargemM1 = 0, totDispM1 = 0, totKitsM1 = 0;
+        const linhasMetas = estado.linhas.map((l) => {
+          const calc = calcularConjunto(l);
+          const dispMes = Number(l.displaysMes || 0);
+          const kitsMes = Number(l.kitsMes || 0);
+          const custoM1 = dispMes * calc.custoConj;
+          const atacM1 = dispMes * l.precoAtacadoConj;
+          const margemM1 = atacM1 - custoM1;
+
+          totCapt += Number(l.captacaoDia || 0);
+          totCustoM1 += custoM1;
+          totAtacM1 += atacM1;
+          totMargemM1 += margemM1;
+          totDispM1 += dispMes;
+          totKitsM1 += kitsMes;
+
+          const semAtividade = dispMes === 0;
+          return `
+            <tr>
+              <td><strong>${l.nome}</strong></td>
+              <td class="num">${l.captacaoDia === null ? "" : fmtNum(l.captacaoDia, 0)}</td>
+              <td class="num auto-col">${l.qtDias === null ? "" : fmtNum(l.qtDias, 0)}</td>
+              <td class="num auto-col">${fmtBrl(custoM1, 2)}</td>
+              <td class="num auto-col">${fmtBrl(atacM1, 2)}</td>
+              <td class="num auto-col">${fmtBrl(margemM1, 2)}</td>
+              <td class="num auto-col">${semAtividade ? "#DIV/0!" : fmtBrl(calc.margemKitAtacado, 2)}</td>
+              <td class="num margem-pct">${semAtividade ? "#DIV/0!" : `${calc.margemPct}%`}</td>
+              <td class="num">${fmtNum(dispMes, 0)}</td>
+              <td class="num">${fmtNum(kitsMes, 0)}</td>
+            </tr>
+          `;
+        }).join("");
+
+        document.getElementById("tbodyMetas").innerHTML = linhasMetas + `
+          <tr class="total-row">
+            <td>TOTAIS</td>
+            <td class="num">${fmtNum(totCapt, 0)}</td>
+            <td></td>
+            <td class="num">${fmtBrl(totCustoM1, 2)}</td>
+            <td class="num">${fmtBrl(totAtacM1, 2)}</td>
+            <td class="num">${fmtBrl(totMargemM1, 2)}</td>
+            <td colspan="2"></td>
+            <td class="num">${fmtNum(totDispM1, 0)}</td>
+            <td class="num">${fmtNum(totKitsM1, 0)}</td>
+          </tr>
+        `;
+
+        salvar();
+      }
+
+      document.addEventListener("input", (e) => {
+        const inp = e.target.closest("[data-qtd-linha]");
+        if (inp) {
+          const linha = estado.linhas.find((x) => x.id === inp.dataset.qtdLinha);
+          if (linha) {
+            linha.qtdPorConjunto = Math.max(1, Number(inp.value || 1));
+            render();
+          }
+          return;
+        }
+        if (e.target.id === "capMensal5ml") {
+          render();
+        }
+      });
+
+      btnRestaurarCom.addEventListener("click", () => {
+        estado = JSON.parse(JSON.stringify(dadosPadrao));
+        capMensal5ml.value = String(estado.cap5ml);
+        render();
+      });
+
+      capMensal5ml.value = String(estado.cap5ml);
+      render();
+    })();
+  </script>
+</body>
+</html>

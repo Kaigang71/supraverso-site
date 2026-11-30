@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supraverso PCP — Kits 5 ml vs. Kits 30 ml (24 Meses)</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #283548;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --auto-bg: rgba(2, 132, 199, 0.14);
+      --auto-border: #0284c7;
+      --manual-bg: rgba(217, 119, 6, 0.12);
+      --manual-border: #d97706;
+      --radius: 12px;
+    }
+
+    body.light-theme {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --auto-bg: #e0f2fe;
+      --auto-border: #0284c7;
+      --manual-bg: #fef3c7;
+      --manual-border: #d97706;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.4;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      background: #1e3a5f;
+      color: #e0f2fe;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid #38bdf8;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-link, .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .nav-link:hover, .btn:hover {
+      border-color: var(--primary);
+    }
+
+    .nav-link.active, .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: transparent;
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+
+    body.light-theme .btn-danger {
+      color: var(--danger);
+    }
+
+    .container {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 18px 20px 36px;
+    }
+
+    .legenda-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      font-size: 12px;
+    }
+
+    .leg-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .box-auto { width: 12px; height: 12px; border-radius: 3px; background: var(--auto-bg); border: 1px solid var(--auto-border); }
+    .box-manual { width: 12px; height: 12px; border-radius: 3px; background: var(--manual-bg); border: 1px solid var(--manual-border); }
+
+    .sec-banner-navy {
+      background: #1e3a5f;
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    body.light-theme .sec-banner-navy {
+      background: #1d4ed8;
+      color: #ffffff;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+
+    .card-body {
+      padding: 14px;
+    }
+
+    .premissas-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+    }
+
+    .prem-box {
+      border: 1px solid var(--manual-border);
+      background: var(--manual-bg);
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+
+    .prem-box label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .prem-box input {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    th, td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      background: #1e3a5f;
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    body.light-theme th {
+      background: #1e40af;
+      color: #ffffff;
+    }
+
+    td.mes-col {
+      font-weight: 700;
+      text-align: left;
+    }
+
+    td.num {
+      text-align: right;
+    }
+
+    td.auto-col {
+      background: var(--auto-bg);
+      font-weight: 600;
+    }
+
+    td.kits30-col {
+      background: rgba(22, 163, 74, 0.10);
+    }
+
+    tr.total-row td {
+      background: var(--surface-2);
+      font-weight: 800;
+      border-top: 2px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <script src="config.js" onerror="void(0)"></script>
+  <script src="pcp-core.js"></script>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">KITS 5ml / 30ml</span>
+      <div>
+        <div class="brand-title">SUPRAVERSO — ISOPRO SPRAY | DETALHAMENTO MÊS A MÊS: KITS 5 ML VS. KITS 30 ML</div>
+        <div class="brand-sub">15 Páginas • Proporção do mix: 75,0% displays de 5 ml e 25,0% displays de 30 ml</div>
+      </div>
+    </div>
+
+    <nav class="nav-links" id="pcpNav">
+      <a href="index.html" class="nav-link">Painel</a>
+      <a href="produtos.html" class="nav-link">Produtos</a>
+      <a href="fichas-tecnicas.html" class="nav-link">Fichas Técnicas</a>
+      <a href="simulacoes.html" class="nav-link">Simulações 24m</a>
+      <a href="kits-5ml-vs-30ml.html" class="nav-link active">Kits 5ml vs 30ml</a>
+      <a href="cenarios-comerciais.html" class="nav-link">COM-001 Cenários</a>
+      <a href="operacao.html" class="nav-link">Operação</a>
+      <a href="reg-001-insumos.html" class="nav-link">REG-001 Insumos</a>
+      <a href="reg-002.html" class="nav-link">REG-002 Preparação</a>
+      <a href="reg-003.html" class="nav-link">REG-003 Fracionamento</a>
+      <a href="reg-004.html" class="nav-link">REG-004 Acabados</a>
+      <a href="qualidade-reg-005-006-008.html" class="nav-link">Qualidade (005/006/008)</a>
+      <a href="reg-007.html" class="nav-link">REG-007 RT</a>
+      <a href="custos-compras-fin-001.html" class="nav-link">FIN-001 Custos</a>
+      <a href="ambi-001.html" class="nav-link">AMBI-001 Reversa</a>
+      <button type="button" class="btn" id="btnTema">Tema: Escuro</button>
+      <button type="button" class="btn btn-danger" id="btnBloquear">Bloquear PCP</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="legenda-bar">
+      <span class="leg-pill"><span class="box-auto"></span> Automático (Fórmula)</span>
+      <span class="leg-pill"><span class="box-manual"></span> Premissa de Conversão</span>
+      <button type="button" class="btn" id="btnRestaurarPadrao" style="margin-left:auto;">Restaurar premissas da folha</button>
+    </div>
+
+    <section class="card">
+      <div class="sec-banner-navy">
+        <span>PREMISSAS DE CONVERSÃO DISPLAY &rarr; KITS (REFERENCIADAS NA SIMULAÇÃO V4)</span>
+        <span style="font-weight:500;">Recálculo automático dos 24 meses</span>
+      </div>
+      <div class="card-body">
+        <div class="premissas-grid">
+          <div class="prem-box">
+            <label for="part5ml">Participação Displays 5 ml (%)</label>
+            <input type="number" id="part5ml" min="0" max="100" step="0.1" value="75.0" />
+          </div>
+          <div class="prem-box">
+            <label for="kitsPorDisp5ml">Kits por Display (5 ml)</label>
+            <input type="number" id="kitsPorDisp5ml" min="0" step="1" value="10" />
+          </div>
+          <div class="prem-box">
+            <label for="part30ml">Participação Displays 30 ml (%)</label>
+            <input type="number" id="part30ml" min="0" max="100" step="0.1" value="25.0" />
+          </div>
+          <div class="prem-box">
+            <label for="kitsPorDisp30ml">Kits por Display (30 ml)</label>
+            <input type="number" id="kitsPorDisp30ml" min="0" step="1" value="6" />
+          </div>
+          <div class="prem-box">
+            <label for="entradaMensal">Displays Entrada / Mês</label>
+            <input type="number" id="entradaMensal" min="0" step="1" value="96" />
+          </div>
+          <div class="prem-box">
+            <label for="incrementoRecompra">Incremento Recompra / Mês</label>
+            <input type="number" id="incrementoRecompra" min="0" step="1" value="150" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mês</th>
+              <th>Displays Entrada</th>
+              <th>Displays Recompra</th>
+              <th>Total Displays</th>
+              <th>Displays 5 ml</th>
+              <th>Displays 30 ml</th>
+              <th>Kits 5 ml (Entrada)</th>
+              <th>Kits 5 ml (Recompra)</th>
+              <th>TOTAL KITS 5ml</th>
+              <th>Kits 30 ml (Entrada)</th>
+              <th>Kits 30 ml (Recompra)</th>
+              <th>TOTAL KITS 30 ml</th>
+              <th>TOTAL KITS (5 ML + 30 ML)</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyMeses"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const TEMA_KEY = "supraverso_pcp_tema";
+      const STORAGE_KEY = "supraverso_pcp_kits5_30_v1";
+      const core = window.SupraversoPCP || {};
+
+      const btnTema = document.getElementById("btnTema");
+      const btnBloquear = document.getElementById("btnBloquear");
+      const btnRestaurarPadrao = document.getElementById("btnRestaurarPadrao");
+
+      function lerTema() {
+        try {
+          const val = localStorage.getItem(TEMA_KEY);
+          if (val === "light" || val === "dark") return val;
+        } catch (_) {}
+        return "dark";
+      }
+
+      function aplicarTema(tema) {
+        const claro = tema === "light";
+        document.body.classList.toggle("light-theme", claro);
+        document.documentElement.dataset.theme = claro ? "light" : "dark";
+        if (btnTema) btnTema.textContent = claro ? "Tema: Claro" : "Tema: Escuro";
+        try { localStorage.setItem(TEMA_KEY, claro ? "light" : "dark"); } catch (_) {}
+      }
+
+      aplicarTema(lerTema());
+      window.addEventListener("load", () => aplicarTema(lerTema()));
+
+      if (btnTema) {
+        btnTema.onclick = function () {
+          aplicarTema(document.body.classList.contains("light-theme") ? "dark" : "light");
+        };
+      }
+
+      if (btnBloquear) {
+        btnBloquear.addEventListener("click", () => {
+          if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
+          window.location.replace("index.html");
+        });
+      }
+
+      const padrao = {
+        part5ml: 75.0,
+        kitsPorDisp5ml: 10,
+        part30ml: 25.0,
+        kitsPorDisp30ml: 6,
+        entradaMensal: 96,
+        incrementoRecompra: 150
+      };
+
+      let cfg = { ...padrao };
+      try {
+        const salvo = localStorage.getItem(STORAGE_KEY);
+        if (salvo) {
+          const parsed = JSON.parse(salvo);
+          if (parsed && typeof parsed === "object") cfg = { ...padrao, ...parsed };
+        }
+      } catch (_) {}
+
+      const camposIds = Object.keys(padrao);
+
+      function preencherInputs() {
+        camposIds.forEach((k) => {
+          const el = document.getElementById(k);
+          if (el) el.value = cfg[k];
+        });
+      }
+
+      function lerInputs() {
+        camposIds.forEach((k) => {
+          const el = document.getElementById(k);
+          if (el) cfg[k] = Number(el.value || 0);
+        });
+      }
+
+      function fmtInt(v) {
+        return Math.round(Number(v || 0)).toLocaleString("pt-BR");
+      }
+
+      function salvar() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch (_) {}
+      }
+
+      function render() {
+        lerInputs();
+        salvar();
+
+        const p5 = cfg.part5ml / 100;
+        const p30 = cfg.part30ml / 100;
+        const k5 = cfg.kitsPorDisp5ml;
+        const k30 = cfg.kitsPorDisp30ml;
+        const entBase = cfg.entradaMensal;
+        const incRec = cfg.incrementoRecompra;
+
+        let totEnt = 0, totRec = 0, totDisp = 0;
+        let totDisp5 = 0, totDisp30 = 0;
+        let totK5Ent = 0, totK5Rec = 0, totK5 = 0;
+        let totK30Ent = 0, totK30Rec = 0, totK30 = 0;
+        let totGeral = 0;
+
+        const linhas = [];
+        for (let m = 1; m <= 24; m++) {
+          const entrada = entBase;
+          const recompra = (m - 1) * incRec;
+          const totalDisplays = entrada + recompra;
+
+          const disp5 = Math.round(totalDisplays * p5);
+          const disp30 = totalDisplays - disp5;
+
+          const kits5Ent = Math.round(entrada * p5) * k5;
+          const kits5Rec = Math.round(recompra * p5) * k5;
+          const totalKits5 = kits5Ent + kits5Rec;
+
+          const kits30Ent = Math.round(entrada * p30) * k30;
+          const kits30Rec = Math.round(recompra * p30) * k30;
+          const totalKits30 = kits30Ent + kits30Rec;
+
+          const totalKitsMes = totalKits5 + totalKits30;
+
+          totEnt += entrada;
+          totRec += recompra;
+          totDisp += totalDisplays;
+          totDisp5 += disp5;
+          totDisp30 += disp30;
+          totK5Ent += kits5Ent;
+          totK5Rec += kits5Rec;
+          totK5 += totalKits5;
+          totK30Ent += kits30Ent;
+          totK30Rec += kits30Rec;
+          totK30 += totalKits30;
+          totGeral += totalKitsMes;
+
+          linhas.push(`
+            <tr>
+              <td class="mes-col">Mês ${m}</td>
+              <td class="num">${fmtInt(entrada)}</td>
+              <td class="num">${fmtInt(recompra)}</td>
+              <td class="num auto-col">${fmtInt(totalDisplays)}</td>
+              <td class="num">${fmtInt(disp5)}</td>
+              <td class="num kits30-col">${fmtInt(disp30)}</td>
+              <td class="num">${fmtInt(kits5Ent)}</td>
+              <td class="num">${fmtInt(kits5Rec)}</td>
+              <td class="num auto-col">${fmtInt(totalKits5)}</td>
+              <td class="num kits30-col">${fmtInt(kits30Ent)}</td>
+              <td class="num kits30-col">${fmtInt(kits30Rec)}</td>
+              <td class="num kits30-col" style="font-weight:700;">${fmtInt(totalKits30)}</td>
+              <td class="num auto-col" style="font-weight:800;">${fmtInt(totalKitsMes)}</td>
+            </tr>
+          `);
+        }
+
+        linhas.push(`
+          <tr class="total-row">
+            <td class="mes-col">TOTAL 24 MESES</td>
+            <td class="num">${fmtInt(totEnt)}</td>
+            <td class="num">${fmtInt(totRec)}</td>
+            <td class="num">${fmtInt(totDisp)}</td>
+            <td class="num">${fmtInt(totDisp5)}</td>
+            <td class="num">${fmtInt(totDisp30)}</td>
+            <td class="num">${fmtInt(totK5Ent)}</td>
+            <td class="num">${fmtInt(totK5Rec)}</td>
+            <td class="num">${fmtInt(totK5)}</td>
+            <td class="num">${fmtInt(totK30Ent)}</td>
+            <td class="num">${fmtInt(totK30Rec)}</td>
+            <td class="num">${fmtInt(totK30)}</td>
+            <td class="num">${fmtInt(totGeral)}</td>
+          </tr>
+        `);
+
+        document.getElementById("tbodyMeses").innerHTML = linhas.join("");
+      }
+
+      camposIds.forEach((k) => {
+        const el = document.getElementById(k);
+        if (el) el.addEventListener("input", render);
+      });
+
+      btnRestaurarPadrao.addEventListener("click", () => {
+        cfg = { ...padrao };
+        preencherInputs();
+        render();
+      });
+
+      preencherInputs();
+      render();
+    })();
+  </script>
+</body>
+</html>

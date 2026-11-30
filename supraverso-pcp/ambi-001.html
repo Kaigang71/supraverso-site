@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supraverso PCP — AMB-001 Logística Reversa</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #283548;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --auto-bg: rgba(2, 132, 199, 0.12);
+      --auto-border: #0284c7;
+      --manual-bg: rgba(217, 119, 6, 0.12);
+      --manual-border: #d97706;
+      --radius: 12px;
+    }
+
+    body.light-theme {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --auto-bg: #e0f2fe;
+      --auto-border: #0284c7;
+      --manual-bg: #fef3c7;
+      --manual-border: #d97706;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.4;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      background: #14532d;
+      color: #dcfce7;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid #22c55e;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-link, .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .nav-link:hover, .btn:hover {
+      border-color: var(--primary);
+    }
+
+    .nav-link.active, .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: transparent;
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+
+    body.light-theme .btn-danger {
+      color: var(--danger);
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 20px 32px;
+    }
+
+    .legenda-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      font-size: 12px;
+    }
+
+    .leg-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .box-auto { width: 12px; height: 12px; border-radius: 3px; background: var(--auto-bg); border: 1px solid var(--auto-border); }
+    .box-manual { width: 12px; height: 12px; border-radius: 3px; background: var(--manual-bg); border: 1px solid var(--manual-border); }
+
+    .sec-banner {
+      background: #14532d;
+      color: #f0fdf4;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 8px 8px 0 0;
+      letter-spacing: 0.3px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+
+    .card-body {
+      padding: 14px;
+    }
+
+    .premissas-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+    }
+
+    .prem-box {
+      border: 1px solid var(--manual-border);
+      background: var(--manual-bg);
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    .prem-box label {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+      line-height: 1.25;
+    }
+
+    .prem-box input {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .form-lote-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+    }
+
+    .campo-auto {
+      background: var(--auto-bg) !important;
+      border-color: var(--auto-border) !important;
+      font-weight: 700;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    th, td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    td.num, th.num {
+      text-align: right;
+    }
+
+    td.auto-col {
+      background: var(--auto-bg);
+      font-weight: 600;
+    }
+
+    tr.total-row td {
+      background: var(--surface-2);
+      font-weight: 800;
+      border-top: 2px solid var(--border);
+    }
+
+    .guia-lista {
+      display: grid;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .guia-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border-left: 3px solid #16a34a;
+    }
+  </style>
+</head>
+<body>
+  <script src="config.js" onerror="void(0)"></script>
+  <script src="pcp-core.js"></script>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">AMB-001</span>
+      <div>
+        <div class="brand-title">SUPRAVERSO — ISOPRO SPRAY | LOGÍSTICA REVERSA &amp; IMPACTO POR LOTE</div>
+        <div class="brand-sub">SISREV / IMA-SC • Cálculo automático de massa no mercado e compensação ambiental</div>
+      </div>
+    </div>
+
+    <nav class="nav-links" id="pcpNav">
+      <a href="index.html" class="nav-link">Painel</a>
+      <a href="produtos.html" class="nav-link">Produtos</a>
+      <a href="fichas-tecnicas.html" class="nav-link">Fichas Técnicas</a>
+      <a href="simulacoes.html" class="nav-link">Simulações 24m</a>
+      <a href="kits-5ml-vs-30ml.html" class="nav-link">Kits 5ml vs 30ml</a>
+      <a href="cenarios-comerciais.html" class="nav-link">COM-001 Cenários</a>
+      <a href="operacao.html" class="nav-link">Operação</a>
+      <a href="reg-001-insumos.html" class="nav-link">REG-001 Insumos</a>
+      <a href="reg-002.html" class="nav-link">REG-002 Preparação</a>
+      <a href="reg-003.html" class="nav-link">REG-003 Fracionamento</a>
+      <a href="reg-004.html" class="nav-link">REG-004 Acabados</a>
+      <a href="qualidade-reg-005-006-008.html" class="nav-link">Qualidade (005/006/008)</a>
+      <a href="reg-007.html" class="nav-link">REG-007 RT</a>
+      <a href="custos-compras-fin-001.html" class="nav-link">FIN-001 Custos</a>
+      <a href="ambi-001.html" class="nav-link active">AMBI-001 Reversa</a>
+      <button type="button" class="btn" id="btnTema">Tema: Escuro</button>
+      <button type="button" class="btn btn-danger" id="btnBloquear">Bloquear PCP</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="legenda-bar">
+      <span class="leg-pill"><span class="box-auto"></span> Automático (Fórmula / Banco)</span>
+      <span class="leg-pill"><span class="box-manual"></span> Premissa / Lançamento</span>
+      <button type="button" class="btn" id="btnRestaurarPadrao" style="margin-left:auto;">Restaurar premissas e lotes do print</button>
+    </div>
+
+    <!-- 1. PREMISSAS TÉCNICAS E METAS DE RECUPERAÇÃO -->
+    <section class="card">
+      <div class="sec-banner">
+        <span>1. PREMISSAS TÉCNICAS E METAS DE RECUPERAÇÃO (DECRETO SC 1.056/2025 | PORTARIA SEMAE/IMA 140/2026 | DECRETO FED. 12.688/2025)</span>
+        <span style="font-weight:500;">Prazo Cadastro SISREV: 30/11/2026</span>
+      </div>
+      <div class="card-body">
+        <div class="premissas-grid">
+          <div class="prem-box">
+            <label for="metaVidro">Meta Vidro (%)</label>
+            <input type="number" id="metaVidro" step="0.01" value="30.00" />
+          </div>
+          <div class="prem-box">
+            <label for="metaPlastico">Meta Plástico Sul (%)</label>
+            <input type="number" id="metaPlastico" step="0.01" value="5.62" />
+          </div>
+          <div class="prem-box">
+            <label for="metaMetal">Meta Metal (%)</label>
+            <input type="number" id="metaMetal" step="0.01" value="30.00" />
+          </div>
+          <div class="prem-box">
+            <label for="metaPapel">Meta Papel (%)</label>
+            <input type="number" id="metaPapel" step="0.01" value="30.00" />
+          </div>
+          <div class="prem-box">
+            <label for="tarifaTon">Tarifa Simulada (R$/t)</label>
+            <input type="number" id="tarifaTon" step="0.01" value="1000.00" />
+          </div>
+          <div class="prem-box">
+            <label for="pesoVidro5">Peso Vidro 5mL (g)</label>
+            <input type="number" id="pesoVidro5" step="0.001" value="16.500" />
+          </div>
+          <div class="prem-box">
+            <label for="pesoPlastico5">Peso Plástico 5mL (g)</label>
+            <input type="number" id="pesoPlastico5" step="0.001" value="5.723" />
+          </div>
+          <div class="prem-box">
+            <label for="pesoMetal5">Peso Metal 5mL (g)</label>
+            <input type="number" id="pesoMetal5" step="0.001" value="0.300" />
+          </div>
+          <div class="prem-box">
+            <label for="pesoPapel5">Peso Papel 5mL (g)</label>
+            <input type="number" id="pesoPapel5" step="0.001" value="0.195" />
+          </div>
+          <div class="prem-box">
+            <label for="pesoPlastico30">Peso Plástico 30mL (g)</label>
+            <input type="number" id="pesoPlastico30" step="0.001" value="12.723" />
+          </div>
+          <div class="prem-box">
+            <label for="pesoPapel30">Peso Papel 30mL (g)</label>
+            <input type="number" id="pesoPapel30" step="0.001" value="0.520" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. RELATÓRIO AUTOMÁTICO POR LOTE -->
+    <section class="card">
+      <div class="sec-banner">
+        <span>2. RELATÓRIO AUTOMÁTICO DE IMPACTO DE EMBALAGENS POR LOTE PRODUZIDO (VINCULADO A REG-003_FRACIONAMENTO)</span>
+        <span style="font-weight:500;">Cálculo dinâmico a partir das unidades envasadas</span>
+      </div>
+      <div class="card-body">
+        <form id="formLoteAmb" class="form-lote-grid">
+          <div class="form-group">
+            <label for="loteFab">Lote Fabricação</label>
+            <input type="text" id="loteFab" placeholder="Ex.: LOTE-ISO05-261114" required />
+          </div>
+          <div class="form-group">
+            <label for="codProd">Produto</label>
+            <select id="codProd">
+              <option value="ISOPRO-001" data-frasco="5 mL (Vidro)" data-tipo="5ml" data-nota="Avaliar Art. 1º §1º Port. 140/2026 (Inflamável)">ISOPRO-001</option>
+              <option value="ISOPRO-002" data-frasco="5 mL (Vidro)" data-tipo="5ml" data-nota="Sujeito SISREV / Entidade Gestora">ISOPRO-002</option>
+              <option value="ISOPRO-003" data-frasco="30 mL (PET)" data-tipo="30ml" data-nota="Sujeito SISREV / Entidade Gestora">ISOPRO-003</option>
+              <option value="ISOPRO-004" data-frasco="30 mL (PET)" data-tipo="30ml" data-nota="Sujeito SISREV / Entidade Gestora">ISOPRO-004</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="frascoDesc">Frasco (Automático)</label>
+            <input type="text" id="frascoDesc" class="campo-auto" readonly />
+          </div>
+          <div class="form-group">
+            <label for="unidEnvasadas">Unid. Envasadas</label>
+            <input type="number" id="unidEnvasadas" min="1" step="1" value="100" required />
+          </div>
+          <div class="form-group">
+            <label for="notaTecnica">Enquadramento / Nota Técnica</label>
+            <input type="text" id="notaTecnica" placeholder="Nota técnica do lote" />
+          </div>
+          <div class="form-group" style="display:flex;align-items:flex-end;">
+            <button type="submit" class="btn btn-primary" style="width:100%;">Adicionar Lote ao Cálculo</button>
+          </div>
+        </form>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Lote Fabricação</th>
+                <th>Produto</th>
+                <th>Frasco</th>
+                <th class="num">Unid. Envasadas</th>
+                <th class="num">Vidro Mercado (kg)</th>
+                <th class="num">Plástico Mercado (kg)</th>
+                <th class="num">Metal Mercado (kg)</th>
+                <th class="num">Papel Mercado (kg)</th>
+                <th class="num">Massa Total Lote (kg)</th>
+                <th class="num">Massa a Compensar (kg)</th>
+                <th class="num">Custo Compensação (R$)</th>
+                <th>Enquadramento / Nota Técnica</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyLotesAmb"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. GUIA EXPLICATIVO -->
+    <section class="card">
+      <div class="sec-banner">
+        <span>3. GUIA EXPLICATIVO DOS CAMPOS, COMPOSIÇÃO DE PESOS E ENQUADRAMENTO LEGAL (BASE: LEVANTAMENTO RECICLAGEM.DOCX)</span>
+      </div>
+      <div class="card-body guia-lista">
+        <div class="guia-item"><strong>Pesos Unitários Adotados:</strong> Isopro 5 mL = 22,718 g/un (16,500 g vidro + 5,723 g plásticos válvula/etiqueta + 0,300 g mola metal + 0,195 g papel A4). Isopro ECO 30 mL = 13,543 g/un (12,723 g plásticos PET/válvula/etiqueta + 0,300 g metal + 0,520 g papel A4).</div>
+        <div class="guia-item"><strong>Exclusão do Display PDV:</strong> O Display A4 expositor não entra no cálculo de massa pós-consumo individual porque permanece no ponto de venda para exposição e reposição, não sendo descartado pelo consumidor final a cada frasco.</div>
+        <div class="guia-item"><strong>Metas e Custo Variável:</strong> A compensação ambiental ocorre por grupo de material via Entidade Gestora habilitada no SINIR/SISREV (ex.: Polen, Rever, Giro, Recicleiros). Usou-se 5,62% para plásticos (Decreto Fed. 12.688/2025 - Região Sul) e 30% ilustrativo para vidro, metal e papel.</div>
+        <div class="guia-item"><strong>Atenção ISOPRO-001:</strong> Por conter 70% de álcool isopropílico (inflamável), o Responsável Técnico deve confirmar se a embalagem pós-consumo se enquadra na exceção do Art. 1º, § 1º da Portaria Conjunta SEMAE/IMA nº 140/2026 ou se permanece na fração seca.</div>
+        <div class="guia-item"><strong>Prazos Legais SC:</strong> Decreto SC 1.589/2026 fixou até 30/11/2026 para cadastro inicial no SISREV/IMA e 1º Relatório Anual de Desempenho; ciclos seguintes vencem em 31 de julho de cada ano.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const TEMA_KEY = "supraverso_pcp_tema";
+      const STORAGE_KEY = "supraverso_pcp_amb001_v2";
+      const core = window.SupraversoPCP || {};
+
+      const btnTema = document.getElementById("btnTema");
+      const btnBloquear = document.getElementById("btnBloquear");
+      const btnRestaurarPadrao = document.getElementById("btnRestaurarPadrao");
+
+      function lerTema() {
+        try {
+          const val = localStorage.getItem(TEMA_KEY);
+          if (val === "light" || val === "dark") return val;
+        } catch (_) {}
+        return "dark";
+      }
+
+      function aplicarTema(tema) {
+        const claro = tema === "light";
+        document.body.classList.toggle("light-theme", claro);
+        document.documentElement.dataset.theme = claro ? "light" : "dark";
+        if (btnTema) btnTema.textContent = claro ? "Tema: Claro" : "Tema: Escuro";
+        try { localStorage.setItem(TEMA_KEY, claro ? "light" : "dark"); } catch (_) {}
+      }
+
+      aplicarTema(lerTema());
+      window.addEventListener("load", () => aplicarTema(lerTema()));
+
+      if (btnTema) {
+        btnTema.onclick = function () {
+          aplicarTema(document.body.classList.contains("light-theme") ? "dark" : "light");
+        };
+      }
+
+      if (btnBloquear) {
+        btnBloquear.addEventListener("click", () => {
+          if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
+          window.location.replace("index.html");
+        });
+      }
+
+      const premissasPadrao = {
+        metaVidro: 30.00,
+        metaPlastico: 5.62,
+        metaMetal: 30.00,
+        metaPapel: 30.00,
+        tarifaTon: 1000.00,
+        pesoVidro5: 16.500,
+        pesoPlastico5: 5.723,
+        pesoMetal5: 0.300,
+        pesoPapel5: 0.195,
+        pesoPlastico30: 12.723,
+        pesoPapel30: 0.520
+      };
+
+      const lotesPadrao = [
+        { id: "l1", lote: "LOTE-ISO01-261110", cod: "ISOPRO-001", frasco: "5 mL (Vidro)", tipo: "5ml", unid: 300, nota: "Avaliar Art. 1º §1º Port. 140/2026 (Inflamável)" },
+        { id: "l2", lote: "LOTE-ISO02-261111", cod: "ISOPRO-002", frasco: "5 mL (Vidro)", tipo: "5ml", unid: 300, nota: "Sujeito SISREV / Entidade Gestora" },
+        { id: "l3", lote: "LOTE-ISO03-261112", cod: "ISOPRO-003", frasco: "30 mL (PET)", tipo: "30ml", unid: 48, nota: "Sujeito SISREV / Entidade Gestora" },
+        { id: "l4", lote: "LOTE-ISO04-261113", cod: "ISOPRO-004", frasco: "30 mL (PET)", tipo: "30ml", unid: 48, nota: "Sujeito SISREV / Entidade Gestora" }
+      ];
+
+      let estado = {
+        premissas: { ...premissasPadrao },
+        lotes: JSON.parse(JSON.stringify(lotesPadrao))
+      };
+
+      try {
+        const salvo = localStorage.getItem(STORAGE_KEY);
+        if (salvo) {
+          const parsed = JSON.parse(salvo);
+          if (parsed && parsed.premissas && Array.isArray(parsed.lotes)) {
+            estado = parsed;
+          }
+        }
+      } catch (_) {}
+
+      const idsPrem = Object.keys(premissasPadrao);
+      function lerPremissasDosInputs() {
+        idsPrem.forEach((k) => {
+          const el = document.getElementById(k);
+          if (el) estado.premissas[k] = Number(el.value || 0);
+        });
+      }
+
+      function preencherInputsDasPremissas() {
+        idsPrem.forEach((k) => {
+          const el = document.getElementById(k);
+          if (el) el.value = estado.premissas[k];
+        });
+      }
+
+      function calcularLote(item, p) {
+        const u = Number(item.unid || 0);
+        const is5ml = item.tipo === "5ml";
+        const vidroKg = is5ml ? (u * p.pesoVidro5) / 1000 : 0;
+        const plasticoKg = is5ml ? (u * p.pesoPlastico5) / 1000 : (u * p.pesoPlastico30) / 1000;
+        const metalKg = (u * p.pesoMetal5) / 1000;
+        const papelKg = is5ml ? (u * p.pesoPapel5) / 1000 : (u * p.pesoPapel30) / 1000;
+
+        const massaTotal = vidroKg + plasticoKg + metalKg + papelKg;
+        const massaComp =
+          vidroKg * (p.metaVidro / 100) +
+          plasticoKg * (p.metaPlastico / 100) +
+          metalKg * (p.metaMetal / 100) +
+          papelKg * (p.metaPapel / 100);
+        const custoComp = (massaComp / 1000) * p.tarifaTon;
+
+        return { vidroKg, plasticoKg, metalKg, papelKg, massaTotal, massaComp, custoComp };
+      }
+
+      function fmtKg(v) {
+        return Number(v || 0).toFixed(3).replace(".", ",");
+      }
+
+      function fmtBrl(v) {
+        return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      }
+
+      function salvar() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(estado)); } catch (_) {}
+      }
+
+      function render() {
+        lerPremissasDosInputs();
+        const p = estado.premissas;
+
+        let totUnid = 0, totVidro = 0, totPlastico = 0, totMetal = 0, totPapel = 0, totMassa = 0, totComp = 0, totCusto = 0;
+
+        const linhasHtml = estado.lotes.map((item) => {
+          const c = calcularLote(item, p);
+          totUnid += Number(item.unid || 0);
+          totVidro += c.vidroKg;
+          totPlastico += c.plasticoKg;
+          totMetal += c.metalKg;
+          totPapel += c.papelKg;
+          totMassa += c.massaTotal;
+          totComp += c.massaComp;
+          totCusto += c.custoComp;
+
+          return `
+            <tr>
+              <td><strong>${item.lote}</strong></td>
+              <td>${item.cod}</td>
+              <td>${item.frasco}</td>
+              <td class="num">${Number(item.unid).toLocaleString("pt-BR")}</td>
+              <td class="num auto-col">${fmtKg(c.vidroKg)}</td>
+              <td class="num auto-col">${fmtKg(c.plasticoKg)}</td>
+              <td class="num auto-col">${fmtKg(c.metalKg)}</td>
+              <td class="num auto-col">${fmtKg(c.papelKg)}</td>
+              <td class="num auto-col">${fmtKg(c.massaTotal)}</td>
+              <td class="num auto-col">${fmtKg(c.massaComp)}</td>
+              <td class="num auto-col">${fmtBrl(c.custoComp)}</td>
+              <td>${item.nota || ""}</td>
+              <td><button type="button" class="btn btn-danger" data-del="${item.id}">Excluir</button></td>
+            </tr>
+          `;
+        }).join("");
+
+        const totalHtml = `
+          <tr class="total-row">
+            <td>TOTAL ACUMULADO</td>
+            <td>Todos os Lotes</td>
+            <td>-</td>
+            <td class="num">${totUnid.toLocaleString("pt-BR")}</td>
+            <td class="num">${fmtKg(totVidro)}</td>
+            <td class="num">${fmtKg(totPlastico)}</td>
+            <td class="num">${fmtKg(totMetal)}</td>
+            <td class="num">${fmtKg(totPapel)}</td>
+            <td class="num">${fmtKg(totMassa)}</td>
+            <td class="num">${fmtKg(totComp)}</td>
+            <td class="num">${fmtBrl(totCusto)}</td>
+            <td colspan="2">Exclui Display A4 (permanece no PDV)</td>
+          </tr>
+        `;
+
+        document.getElementById("tbodyLotesAmb").innerHTML = linhasHtml + totalHtml;
+        salvar();
+      }
+
+      const codProdSelect = document.getElementById("codProd");
+      const frascoDescInput = document.getElementById("frascoDesc");
+      const notaTecnicaInput = document.getElementById("notaTecnica");
+
+      function syncProdutoForm() {
+        const opt = codProdSelect.options[codProdSelect.selectedIndex];
+        if (!opt) return;
+        frascoDescInput.value = opt.dataset.frasco || "";
+        notaTecnicaInput.value = opt.dataset.nota || "";
+      }
+
+      codProdSelect.addEventListener("change", syncProdutoForm);
+
+      idsPrem.forEach((k) => {
+        const el = document.getElementById(k);
+        if (el) el.addEventListener("input", render);
+      });
+
+      document.getElementById("formLoteAmb").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const opt = codProdSelect.options[codProdSelect.selectedIndex];
+        estado.lotes.push({
+          id: "l-" + Date.now(),
+          lote: document.getElementById("loteFab").value.trim(),
+          cod: codProdSelect.value,
+          frasco: opt.dataset.frasco,
+          tipo: opt.dataset.tipo,
+          unid: Number(document.getElementById("unidEnvasadas").value || 0),
+          nota: notaTecnicaInput.value.trim()
+        });
+        document.getElementById("loteFab").value = "";
+        render();
+      });
+
+      document.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-del]");
+        if (!btn) return;
+        estado.lotes = estado.lotes.filter((x) => x.id !== btn.dataset.del);
+        render();
+      });
+
+      btnRestaurarPadrao.addEventListener("click", () => {
+        estado = {
+          premissas: { ...premissasPadrao },
+          lotes: JSON.parse(JSON.stringify(lotesPadrao))
+        };
+        preencherInputsDasPremissas();
+        render();
+      });
+
+      preencherInputsDasPremissas();
+      syncProdutoForm();
+      render();
+    })();
+  </script>
+</body>
+</html>
+```[cite: 12]
+
+Manda a próxima!

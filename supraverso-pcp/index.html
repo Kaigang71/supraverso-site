@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supraverso PCP — Painel Inicial (DASH-001)</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #283548;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --radius: 12px;
+    }
+
+    body.light-theme {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      letter-spacing: 0.4px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-link, .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-link:hover, .btn:hover {
+      border-color: var(--primary);
+    }
+
+    .nav-link.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-danger {
+      background: transparent;
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+
+    body.light-theme .btn-danger {
+      color: var(--danger);
+    }
+
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 22px 20px 44px;
+    }
+
+    .lock-wrapper {
+      max-width: 520px;
+      margin: 34px auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    body.light-theme .lock-wrapper {
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    .lock-wrapper h2 {
+      font-size: 20px;
+      margin-bottom: 6px;
+    }
+
+    .lock-wrapper p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .panel-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .module-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+
+    .module-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .module-item h3 {
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .module-item p {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .status-alerta {
+      background: rgba(220, 38, 38, 0.18);
+      color: #fca5a5;
+    }
+
+    body.light-theme .status-alerta {
+      background: rgba(220, 38, 38, 0.12);
+      color: #b91c1c;
+    }
+
+    .msg {
+      margin-top: 10px;
+      font-size: 13px;
+      min-height: 18px;
+    }
+
+    .msg-err {
+      color: #f87171;
+    }
+
+    body.light-theme .msg-err {
+      color: #dc2626;
+    }
+
+    .msg-ok {
+      color: #4ade80;
+    }
+
+    body.light-theme .msg-ok {
+      color: #16a34a;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 640px) {
+      .topbar {
+        padding: 12px 14px;
+      }
+      .container {
+        padding: 16px 14px 36px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <script src="config.js" onerror="void(0)"></script>
+  <script src="pcp-core.js"></script>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">PCP</span>
+      <div>
+        <div class="brand-title">Supraverso PCP</div>
+        <div class="brand-sub">15 Páginas • Planejamento e Controle da Produção</div>
+      </div>
+    </div>
+
+    <nav class="nav-links" id="pcpNav">
+      <a href="index.html" class="nav-link active">Painel</a>
+      <a href="produtos.html" class="nav-link">Produtos</a>
+      <a href="fichas-tecnicas.html" class="nav-link">Fichas Técnicas</a>
+      <a href="simulacoes.html" class="nav-link">Simulações 24m</a>
+      <a href="kits-5ml-vs-30ml.html" class="nav-link">Kits 5ml vs 30ml</a>
+      <a href="cenarios-comerciais.html" class="nav-link">COM-001 Cenários</a>
+      <a href="operacao.html" class="nav-link">Operação</a>
+      <a href="reg-001-insumos.html" class="nav-link">REG-001 Insumos</a>
+      <a href="reg-002.html" class="nav-link">REG-002 Preparação</a>
+      <a href="reg-003.html" class="nav-link">REG-003 Fracionamento</a>
+      <a href="reg-004.html" class="nav-link">REG-004 Acabados</a>
+      <a href="qualidade-reg-005-006-008.html" class="nav-link">Qualidade (005/006/008)</a>
+      <a href="reg-007.html" class="nav-link">REG-007 RT</a>
+      <a href="custos-compras-fin-001.html" class="nav-link">FIN-001 Custos</a>
+      <a href="ambi-001.html" class="nav-link">AMBI-001 Reversa</a>
+      <button type="button" class="btn" id="btnTema" aria-label="Alternar tema claro e escuro">Tema: Escuro</button>
+      <button type="button" class="btn btn-danger hidden" id="btnBloquear">Bloquear PCP</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="lock-wrapper" id="pcpLockScreen">
+      <h2>Acesso Restrito — Supraverso PCP</h2>
+      <p>
+        Conexão autenticada ao banco de dados com <strong>senha exclusiva do PCP</strong>.
+        Os dados de conexão ficam salvos para evitar redigitação.
+      </p>
+
+      <form id="pcpUnlockForm">
+        <div class="form-group">
+          <label for="sbUrl">URL do Projeto Supabase</label>
+          <input type="text" id="sbUrl" placeholder="https://xxxx.supabase.co" required />
+        </div>
+
+        <div class="form-group">
+          <label for="sbAnonKey">Anon / Publishable Key do Supabase</label>
+          <input type="text" id="sbAnonKey" placeholder="eyJ..." required />
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="sbEmail">E-mail de Usuário Autenticado</label>
+            <input type="email" id="sbEmail" placeholder="usuario@dominio.com" required />
+          </div>
+
+          <div class="form-group">
+            <label for="sbPassword">Senha da Conta Supabase</label>
+            <input type="password" id="sbPassword" placeholder="••••••••" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="pcpAccessPassword">Senha Própria do PCP</label>
+          <input type="password" id="pcpAccessPassword" placeholder="Digite a senha exclusiva do PCP" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 11px;">
+          Entrar no Supraverso PCP
+        </button>
+
+        <div id="lockMsg" class="msg"></div>
+      </form>
+    </section>
+
+    <section id="pcpDashboard" class="hidden">
+      <div class="card-header" style="margin-bottom: 18px;">
+        <div>
+          <h1 style="font-size: 22px;">Visão Geral da Produção</h1>
+          <p style="font-size: 13px; color: var(--muted);" id="pcpSessaoInfo">
+            Carregando dados do banco...
+          </p>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="btn" id="btnAtualizarPainel">Atualizar dados</button>
+          <button type="button" class="btn" id="btnAlternarTrocaSenha">Alterar senha do PCP</button>
+        </div>
+      </div>
+
+      <div class="card hidden" id="cardTrocarSenha" style="margin-bottom: 20px; max-width: 560px;">
+        <div class="card-header">
+          <div class="card-title">Alterar Senha Exclusiva do PCP</div>
+          <button type="button" class="btn" id="btnFecharTrocaSenha">Fechar</button>
+        </div>
+        <form id="formTrocarSenha">
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="senhaAtualPcp">Senha Atual do PCP</label>
+              <input type="password" id="senhaAtualPcp" required />
+            </div>
+            <div class="form-group">
+              <label for="novaSenhaPcp">Nova Senha do PCP (mín. 6 caracteres)</label>
+              <input type="password" id="novaSenhaPcp" minlength="6" required />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Salvar Nova Senha do PCP</button>
+          <div id="msgTrocaSenha" class="msg"></div>
+        </form>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Produtos / Kits Ativos</div>
+          <div class="kpi-value" id="kpiProdutos">0</div>
+          <div class="kpi-sub" id="kpiProdutosSub">Aguardando dados do banco...</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Itens em Ponto de Reposição</div>
+          <div class="kpi-value" id="kpiEstoqueAlerta">0</div>
+          <div class="kpi-sub" id="kpiEstoqueSub">Aguardando dados do banco...</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Pedidos Registrados</div>
+          <div class="kpi-value" id="kpiPedidos">0</div>
+          <div class="kpi-sub" id="kpiPedidosValor">Aguardando dados do banco...</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Ordens de Produção Abertas</div>
+          <div class="kpi-value" id="kpiOpsAbertas">0</div>
+          <div class="kpi-sub" id="kpiOpsSub">Aguardando dados do banco...</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Cenários Simulados (24m)</div>
+          <div class="kpi-value" id="kpiSimulacoes">0</div>
+          <div class="kpi-sub" id="kpiSimulacoesReceita">Aguardando dados do banco...</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 20px;">
+        <div class="card-header">
+          <div class="card-title">Etapas do Módulo PCP</div>
+        </div>
+        <div class="module-list">
+          <div class="module-item">
+            <div>
+              <h3>1. Produtos, Fichas Técnicas &amp; Custos</h3>
+              <p>Gerencia kits (5 ml / 30 ml), composição de insumos, perdas e custos de compra.</p>
+            </div>
+            <a href="produtos.html" class="btn">Abrir Produtos &amp; Fichas</a>
+          </div>
+
+          <div class="module-item">
+            <div>
+              <h3>2. Simulações de 24 Meses</h3>
+              <p>Compara proporções 5 ml vs. 30 ml, volumes mensais, receita, custos e margem.</p>
+            </div>
+            <a href="simulacoes.html" class="btn">Abrir Simulações 24m</a>
+          </div>
+
+          <div class="module-item">
+            <div>
+              <h3>3. Estoque, Pedidos &amp; Ordens de Produção</h3>
+              <p>Acompanha saldos, pontos de reposição, pedidos vinculados ao CRM e execução das OPs.</p>
+            </div>
+            <a href="operacao.html" class="btn">Abrir Operação PCP</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-grid">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Ordens de Produção Recentes</div>
+          </div>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>OP / Item</th>
+                  <th>Qtd.</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyOpsResumo">
+                <tr><td colspan="3" style="color: var(--muted);">Carregando dados do banco...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Alertas de Estoque</div>
+          </div>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Saldo / Mínimo</th>
+                  <th>Situação</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyEstoqueResumo">
+                <tr><td colspan="3" style="color: var(--muted);">Carregando dados do banco...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const TEMA_KEY = "supraverso_pcp_tema";
+      const FORM_CACHE_KEY = "supraverso_pcp_form_cache_v1";
+      const pcp = window.SupraversoPCP || {};
+
+      const els = {
+        btnTema: document.getElementById("btnTema"),
+        btnBloquear: document.getElementById("btnBloquear"),
+        lockScreen: document.getElementById("pcpLockScreen"),
+        dashboard: document.getElementById("pcpDashboard"),
+        unlockForm: document.getElementById("pcpUnlockForm"),
+        sbUrl: document.getElementById("sbUrl"),
+        sbAnonKey: document.getElementById("sbAnonKey"),
+        sbEmail: document.getElementById("sbEmail"),
+        sbPassword: document.getElementById("sbPassword"),
+        pcpAccessPassword: document.getElementById("pcpAccessPassword"),
+        lockMsg: document.getElementById("lockMsg"),
+        pcpSessaoInfo: document.getElementById("pcpSessaoInfo"),
+        btnAtualizarPainel: document.getElementById("btnAtualizarPainel"),
+        btnAlternarTrocaSenha: document.getElementById("btnAlternarTrocaSenha"),
+        btnFecharTrocaSenha: document.getElementById("btnFecharTrocaSenha"),
+        cardTrocarSenha: document.getElementById("cardTrocarSenha"),
+        formTrocarSenha: document.getElementById("formTrocarSenha"),
+        senhaAtualPcp: document.getElementById("senhaAtualPcp"),
+        novaSenhaPcp: document.getElementById("novaSenhaPcp"),
+        msgTrocaSenha: document.getElementById("msgTrocaSenha"),
+        kpiProdutos: document.getElementById("kpiProdutos"),
+        kpiProdutosSub: document.getElementById("kpiProdutosSub"),
+        kpiEstoqueAlerta: document.getElementById("kpiEstoqueAlerta"),
+        kpiEstoqueSub: document.getElementById("kpiEstoqueSub"),
+        kpiPedidos: document.getElementById("kpiPedidos"),
+        kpiPedidosValor: document.getElementById("kpiPedidosValor"),
+        kpiOpsAbertas: document.getElementById("kpiOpsAbertas"),
+        kpiOpsSub: document.getElementById("kpiOpsSub"),
+        kpiSimulacoes: document.getElementById("kpiSimulacoes"),
+        kpiSimulacoesReceita: document.getElementById("kpiSimulacoesReceita"),
+        tbodyOpsResumo: document.getElementById("tbodyOpsResumo"),
+        tbodyEstoqueResumo: document.getElementById("tbodyEstoqueResumo")
+      };
+
+      let sessaoAtiva = null;
+
+      function lerTema() {
+        try {
+          const val = localStorage.getItem(TEMA_KEY);
+          if (val === "light" || val === "dark") return val;
+        } catch (_) {}
+        return "dark";
+      }
+
+      function aplicarTema(tema) {
+        const claro = tema === "light";
+        document.body.classList.toggle("light-theme", claro);
+        document.documentElement.dataset.theme = claro ? "light" : "dark";
+        if (els.btnTema) els.btnTema.textContent = claro ? "Tema: Claro" : "Tema: Escuro";
+        try { localStorage.setItem(TEMA_KEY, claro ? "light" : "dark"); } catch (_) {}
+      }
+
+      function salvarCacheCampos(url, anonKey, email) {
+        try {
+          localStorage.setItem(FORM_CACHE_KEY, JSON.stringify({ url, anonKey, email }));
+        } catch (_) {}
+      }
+
+      function lerCacheCampos() {
+        const globalCfg = window.SUPRAVERSO_PCP_CONFIG || {};
+        const salvoCore = typeof pcp.lerConfigSalva === "function" ? pcp.lerConfigSalva() : {};
+        let salvoLocal = {};
+        try {
+          salvoLocal = JSON.parse(localStorage.getItem(FORM_CACHE_KEY) || "{}") || {};
+        } catch (_) {}
+
+        return {
+          url: salvoLocal.url || salvoCore.url || globalCfg.url || globalCfg.supabaseUrl || "",
+          anonKey: salvoLocal.anonKey || salvoCore.anonKey || globalCfg.anonKey || globalCfg.supabaseAnonKey || "",
+          email: salvoLocal.email || salvoCore.email || globalCfg.email || ""
+        };
+      }
+
+      function definirEstadoCarregando(textoStatus) {
+        els.pcpSessaoInfo.textContent = textoStatus || "Carregando dados do banco...";
+        els.kpiProdutosSub.textContent = "Carregando dados do banco...";
+        els.kpiEstoqueSub.textContent = "Carregando dados do banco...";
+        els.kpiPedidosValor.textContent = "Carregando dados do banco...";
+        els.kpiOpsSub.textContent = "Carregando dados do banco...";
+        els.kpiSimulacoesReceita.textContent = "Carregando dados do banco...";
+        els.tbodyOpsResumo.innerHTML = `<tr><td colspan="3" style="color: var(--muted);">Carregando dados do banco...</td></tr>`;
+        els.tbodyEstoqueResumo.innerHTML = `<tr><td colspan="3" style="color: var(--muted);">Carregando dados do banco...</td></tr>`;
+      }
+
+      function mostrarDashboard(cfg) {
+        sessaoAtiva = cfg;
+        if (typeof pcp.marcarDesbloqueado === "function") pcp.marcarDesbloqueado(true);
+        els.lockScreen.classList.add("hidden");
+        els.dashboard.classList.remove("hidden");
+        els.btnBloquear.classList.remove("hidden");
+        carregarResumoPainel();
+      }
+
+      function bloquearPcp() {
+        sessaoAtiva = null;
+        if (typeof pcp.marcarDesbloqueado === "function") pcp.marcarDesbloqueado(false);
+        els.pcpAccessPassword.value = "";
+        els.sbPassword.value = "";
+        els.cardTrocarSenha.classList.add("hidden");
+        els.dashboard.classList.add("hidden");
+        els.btnBloquear.classList.add("hidden");
+        els.lockScreen.classList.remove("hidden");
+        els.lockMsg.textContent = "Sessão do PCP bloqueada.";
+        els.lockMsg.className = "msg";
+      }
+
+      async function carregarResumoPainel() {
+        if (!sessaoAtiva || typeof pcp.buscarTabelaPcp !== "function") {
+          definirEstadoCarregando("Aguardando conexão com o banco de dados.");
+          return;
+        }
+
+        definirEstadoCarregando(`Usuário: ${sessaoAtiva.email} • Carregando dados do banco...`);
+
+        try {
+          const [produtos, estoque, pedidos, ops, simulacoes] = await Promise.all([
+            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_produtos", "select=id,ativo"),
+            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_estoque", "select=id,nome_item,saldo_atual,saldo_reservado,ponto_reposicao,unidade"),
+            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_pedidos", "select=id,valor_total,status"),
+            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_ordens_producao", "select=id,codigo_op,descricao_item,quantidade_planejada,etapa_status,criado_em&order=criado_em.desc&limit=15"),
+            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_simulacoes", "select=id,receita_projetada_24m")
+          ]);
+
+          const listaProdutos = Array.isArray(produtos) ? produtos : [];
+          const listaEstoque = Array.isArray(estoque) ? estoque : [];
+          const listaPedidos = Array.isArray(pedidos) ? pedidos : [];
+          const listaOps = Array.isArray(ops) ? ops : [];
+          const listaSim = Array.isArray(simulacoes) ? simulacoes : [];
+
+          els.pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email} • Dados sincronizados com o banco`;
+
+          const totalProdutos = listaProdutos.length;
+          const ativosProdutos = listaProdutos.filter((p) => p.ativo !== false).length;
+          els.kpiProdutos.textContent = String(ativosProdutos);
+          els.kpiProdutosSub.textContent = `${totalProdutos} cadastrados no total`;
+
+          const itensCriticos = listaEstoque.filter((item) => {
+            const disponivel = Number(item.saldo_atual || 0) - Number(item.saldo_reservado || 0);
+            const minimo = Number(item.ponto_reposicao || 0);
+            return disponivel <= minimo;
+          });
+          els.kpiEstoqueAlerta.textContent = String(itensCriticos.length);
+          els.kpiEstoqueSub.textContent = `${listaEstoque.length} itens monitorados no estoque`;
+
+          const somaPedidos = listaPedidos.reduce((acc, item) => acc + Number(item.valor_total || 0), 0);
+          els.kpiPedidos.textContent = String(listaPedidos.length);
+          els.kpiPedidosValor.textContent = `${pcp.formatarMoeda(somaPedidos)} em pedidos`;
+
+          const opsConcluidas = listaOps.filter((o) => {
+            const st = String(o.etapa_status || "").toLowerCase();
+            return st === "concluida" || st === "concluída";
+          }).length;
+          const opsAbertas = listaOps.length - opsConcluidas;
+          els.kpiOpsAbertas.textContent = String(opsAbertas);
+          els.kpiOpsSub.textContent = `${opsConcluidas} concluídas`;
+
+          const maiorReceita = listaSim.reduce((max, s) => Math.max(max, Number(s.receita_projetada_24m || 0)), 0);
+          els.kpiSimulacoes.textContent = String(listaSim.length);
+          els.kpiSimulacoesReceita.textContent = `Maior receita: ${pcp.formatarMoeda(maiorReceita)}`;
+
+          if (!listaOps.length) {
+            els.tbodyOpsResumo.innerHTML = `<tr><td colspan="3" style="color: var(--muted);">Nenhuma ordem de produção no banco.</td></tr>`;
+          } else {
+            els.tbodyOpsResumo.innerHTML = listaOps.slice(0, 6).map((op) => `
+              <tr>
+                <td><strong>${pcp.escaparHtml(op.codigo_op || "OP")}</strong> — ${pcp.escaparHtml(op.descricao_item)}</td>
+                <td>${Number(op.quantidade_planejada || 0)}</td>
+                <td><span class="status-pill">${pcp.escaparHtml(op.etapa_status || "Planejada")}</span></td>
+              </tr>
+            `).join("");
+          }
+
+          if (!itensCriticos.length) {
+            els.tbodyEstoqueResumo.innerHTML = `<tr><td colspan="3" style="color: var(--muted);">Nenhum item em ponto de reposição.</td></tr>`;
+          } else {
+            els.tbodyEstoqueResumo.innerHTML = itensCriticos.slice(0, 6).map((item) => {
+              const disponivel = Number(item.saldo_atual || 0) - Number(item.saldo_reservado || 0);
+              const minimo = Number(item.ponto_reposicao || 0);
+              return `
+                <tr>
+                  <td>${pcp.escaparHtml(item.nome_item)}</td>
+                  <td>${disponivel} / ${minimo} ${pcp.escaparHtml(item.unidade || "")}</td>
+                  <td><span class="status-pill status-alerta">Repor</span></td>
+                </tr>
+              `;
+            }).join("");
+          }
+        } catch (err) {
+          els.pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email} • Aguardando resposta do banco (${err.message})`;
+          els.tbodyOpsResumo.innerHTML = `<tr><td colspan="3" style="color: var(--muted);">Sem retorno do banco no momento.</td></tr>`;
+          els.tbodyEstoqueResumo.innerHTML = `<tr><td colspan="3" style="color: var(--muted);">Sem retorno do banco no momento.</td></tr>`;
+        }
+      }
+
+      els.unlockForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        els.lockMsg.textContent = "Validando acesso ao banco e senha do PCP...";
+        els.lockMsg.className = "msg";
+
+        const url = els.sbUrl.value.trim();
+        const anonKey = els.sbAnonKey.value.trim();
+        const email = els.sbEmail.value.trim();
+        const password = els.sbPassword.value;
+        const senhaPcp = els.pcpAccessPassword.value;
+
+        salvarCacheCampos(url, anonKey, email);
+        if (typeof pcp.salvarConfig === "function") {
+          pcp.salvarConfig(url, anonKey, email);
+        }
+
+        try {
+          const authCfg = await pcp.autenticarSupabase(url, anonKey, email, password);
+          const senhaValida = await pcp.chamarRpcPcp(authCfg, "pcp_validar_senha", { p_senha: senhaPcp });
+
+          if (!senhaValida) {
+            throw new Error("Senha exclusiva do PCP inválida.");
+          }
+
+          els.lockMsg.textContent = "";
+          mostrarDashboard(authCfg);
+        } catch (err) {
+          els.lockMsg.textContent = err.message || "Não foi possível liberar o PCP.";
+          els.lockMsg.className = "msg msg-err";
+        }
+      });
+
+      els.formTrocarSenha.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!sessaoAtiva) return;
+        els.msgTrocaSenha.textContent = "Atualizando senha do PCP...";
+        els.msgTrocaSenha.className = "msg";
+
+        try {
+          const alterada = await pcp.chamarRpcPcp(sessaoAtiva, "pcp_alterar_senha", {
+            p_senha_atual: els.senhaAtualPcp.value,
+            p_nova_senha: els.novaSenhaPcp.value
+          });
+
+          if (!alterada) {
+            throw new Error("Senha atual do PCP incorreta.");
+          }
+
+          els.senhaAtualPcp.value = "";
+          els.novaSenhaPcp.value = "";
+          els.msgTrocaSenha.textContent = "Senha do PCP alterada com sucesso!";
+          els.msgTrocaSenha.className = "msg msg-ok";
+        } catch (err) {
+          els.msgTrocaSenha.textContent = err.message || "Erro ao alterar senha.";
+          els.msgTrocaSenha.className = "msg msg-err";
+        }
+      });
+
+      aplicarTema(lerTema());
+      window.addEventListener("load", () => aplicarTema(lerTema()));
+
+      if (els.btnTema) {
+        els.btnTema.onclick = function () {
+          const novoTema = document.body.classList.contains("light-theme") ? "dark" : "light";
+          aplicarTema(novoTema);
+          if (typeof pcp.aplicarTemaSalvo === "function") {
+            pcp.aplicarTemaSalvo(els.btnTema);
+          }
+        };
+      }
+
+      els.btnBloquear.addEventListener("click", bloquearPcp);
+      els.btnAtualizarPainel.addEventListener("click", carregarResumoPainel);
+      els.btnAlternarTrocaSenha.addEventListener("click", () => {
+        els.cardTrocarSenha.classList.toggle("hidden");
+        els.msgTrocaSenha.textContent = "";
+      });
+      els.btnFecharTrocaSenha.addEventListener("click", () => {
+        els.cardTrocarSenha.classList.add("hidden");
+      });
+
+      const inicial = lerCacheCampos();
+      if (inicial.url) els.sbUrl.value = inicial.url;
+      if (inicial.anonKey) els.sbAnonKey.value = inicial.anonKey;
+      if (inicial.email) els.sbEmail.value = inicial.email;
+
+      const sessaoExistente = typeof pcp.lerSessaoSupabaseSalva === "function" ? pcp.lerSessaoSupabaseSalva() : null;
+      const desbloqueado = typeof pcp.estaDesbloqueado === "function" ? pcp.estaDesbloqueado() : false;
+      if (desbloqueado && sessaoExistente) {
+        mostrarDashboard(sessaoExistente);
+      }
+    })();
+  </script>
+</body>
+</html>

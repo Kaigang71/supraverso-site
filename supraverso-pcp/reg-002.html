@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supraverso PCP — REG-002 Preparação de Lotes</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #283548;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --radius: 12px;
+    }
+
+    body.light-theme {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 13px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 5px 9px;
+      border-radius: 8px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-link, .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .nav-link:hover, .btn:hover {
+      border-color: var(--primary);
+    }
+
+    .nav-link.active, .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: transparent;
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+
+    body.light-theme .btn-danger {
+      color: var(--danger);
+    }
+
+    .container {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .legenda {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      font-size: 12px;
+    }
+
+    .leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .dot-auto { width: 9px; height: 9px; border-radius: 50%; background: #38bdf8; }
+    .dot-manual { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; }
+    .dot-select { width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 11px;
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12.5px;
+      font-family: inherit;
+    }
+
+    .campo-dinamico {
+      border-color: #0284c7 !important;
+      background: rgba(2, 132, 199, 0.10) !important;
+      font-weight: 700;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th, td {
+      padding: 8px 9px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--surface-2);
+    }
+
+    .badge-ok {
+      background: rgba(22, 163, 74, 0.18);
+      color: #86efac;
+    }
+
+    body.light-theme .badge-ok {
+      background: rgba(22, 163, 74, 0.12);
+      color: #15803d;
+    }
+
+    .badge-warn {
+      background: rgba(217, 119, 6, 0.20);
+      color: #fcd34d;
+    }
+
+    body.light-theme .badge-warn {
+      background: rgba(217, 119, 6, 0.14);
+      color: #b45309;
+    }
+  </style>
+</head>
+<body>
+  <script src="config.js" onerror="void(0)"></script>
+  <script src="pcp-core.js"></script>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">REG-002</span>
+      <div>
+        <div class="brand-title">Supraverso PCP — Preparação de Lotes (OPs)</div>
+        <div class="brand-sub">Formulação, rendimento, rastreabilidade de MPs &amp; validação RT (POP-002)</div>
+      </div>
+    </div>
+
+    <nav class="nav-links" id="pcpNav">
+      <a href="index.html" class="nav-link">Painel</a>
+      <a href="produtos.html" class="nav-link">Produtos</a>
+      <a href="fichas-tecnicas.html" class="nav-link">Fichas Técnicas</a>
+      <a href="simulacoes.html" class="nav-link">Simulações 24m</a>
+      <a href="kits-5ml-vs-30ml.html" class="nav-link">Kits 5ml vs 30ml</a>
+      <a href="cenarios-comerciais.html" class="nav-link">COM-001 Cenários</a>
+      <a href="operacao.html" class="nav-link">Operação</a>
+      <a href="reg-001-insumos.html" class="nav-link">REG-001 Insumos</a>
+      <a href="reg-002.html" class="nav-link active">REG-002 Preparação</a>
+      <a href="reg-003.html" class="nav-link">REG-003 Fracionamento</a>
+      <a href="reg-004.html" class="nav-link">REG-004 Acabados</a>
+      <a href="qualidade-reg-005-006-008.html" class="nav-link">Qualidade (005/006/008)</a>
+      <a href="reg-007.html" class="nav-link">REG-007 RT</a>
+      <a href="custos-compras-fin-001.html" class="nav-link">FIN-001 Custos</a>
+      <a href="ambi-001.html" class="nav-link">AMBI-001 Reversa</a>
+      <button type="button" class="btn" id="btnTema">Tema: Escuro</button>
+      <button type="button" class="btn btn-danger" id="btnBloquear">Bloquear PCP</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="legenda">
+      <span class="leg-item"><span class="dot-auto"></span> Dinâmico / Automático</span>
+      <span class="leg-item"><span class="dot-select"></span> Seleção / Lista</span>
+      <span class="leg-item"><span class="dot-manual"></span> Preenchimento Manual</span>
+      <button type="button" class="btn" id="btnRestaurarExemplos" style="margin-left:auto;">Restaurar dados de exemplo</button>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Lotes / OPs Preparados</div>
+        <div class="kpi-value" id="kpiTotalOps">0</div>
+        <div class="kpi-sub">Ordens de produção registradas</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Volume Total Obtido</div>
+        <div class="kpi-value" id="kpiVolObtido">0 mL</div>
+        <div class="kpi-sub" id="kpiVolPlanejadoSub">Planejado: 0 mL</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Rendimento Médio</div>
+        <div class="kpi-value" id="kpiRendMedio">0,0%</div>
+        <div class="kpi-sub" id="kpiPerdaProcSub">Perda total processo: 0 mL</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Validação Químico / RT</div>
+        <div class="kpi-value" id="kpiValidados">0 / 0</div>
+        <div class="kpi-sub" id="kpiPendentesRtSub">0 pendentes de validação</div>
+      </div>
+    </div>
+
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">Lançamento de Preparação de Lote / OP (REG-002)</div>
+        <span class="badge">POP-002</span>
+      </div>
+
+      <form id="formPrep">
+        <div class="grid-form">
+          <div class="form-group">
+            <label for="prepOp">Nº OP (Dinâmico)</label>
+            <input type="text" id="prepOp" class="campo-dinamico" readonly />
+          </div>
+          <div class="form-group">
+            <label for="prepData">Data (Manual)</label>
+            <input type="date" id="prepData" required />
+          </div>
+          <div class="form-group">
+            <label for="prepCodProd">Cód. Produto (Seleção)</label>
+            <select id="prepCodProd" required>
+              <option value="ISOPRO-001">ISOPRO-001</option>
+              <option value="ISOPRO-002">ISOPRO-002</option>
+              <option value="ISOPRO-003">ISOPRO-003</option>
+              <option value="ISOPRO-004">ISOPRO-004</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="prepVersao">Versão Fórmula (Manual)</label>
+            <input type="text" id="prepVersao" value="v01" required />
+          </div>
+          <div class="form-group">
+            <label for="prepLote">Lote Fabricação (Manual)</label>
+            <input type="text" id="prepLote" placeholder="Ex.: LOTE-ISO01-261110" required />
+          </div>
+          <div class="form-group">
+            <label for="prepVolPlan">Vol. Planejado (mL) (Manual)</label>
+            <input type="number" id="prepVolPlan" min="1" step="1" value="1000" required />
+          </div>
+          <div class="form-group">
+            <label for="prepVolObt">Vol. Obtido (mL) (Manual)</label>
+            <input type="number" id="prepVolObt" min="0" step="1" value="990" required />
+          </div>
+          <div class="form-group">
+            <label for="prepRend">Rendimento Real (%) (Dinâmico)</label>
+            <input type="text" id="prepRend" class="campo-dinamico" readonly />
+          </div>
+          <div class="form-group">
+            <label for="prepPerdaProc">Perda Processo (mL) (Dinâmico)</label>
+            <input type="text" id="prepPerdaProc" class="campo-dinamico" readonly />
+          </div>
+          <div class="form-group">
+            <label for="prepLotesMp">Lotes Matérias-Primas (Manual)</label>
+            <input type="text" id="prepLotesMp" placeholder="Ex.: Água L-901 | Álcool L-884" required />
+          </div>
+          <div class="form-group">
+            <label for="prepEquip">Equipamentos (Manual)</label>
+            <input type="text" id="prepEquip" placeholder="Ex.: Becker Inox 2L + Misturador" required />
+          </div>
+          <div class="form-group">
+            <label for="prepLimpeza">Limpeza Conforme (REG-005)? (Seleção)</label>
+            <select id="prepLimpeza">
+              <option value="Sim" selected>Sim</option>
+              <option value="Não">Não</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="prepAspecto">Aspecto / Cor / Odor (Manual)</label>
+            <input type="text" id="prepAspecto" value="Límpido / Conforme" required />
+          </div>
+          <div class="form-group">
+            <label for="prepPh">pH Medido (Manual)</label>
+            <input type="text" id="prepPh" placeholder="Opcional" />
+          </div>
+          <div class="form-group">
+            <label for="prepStatusRt">Status Validação Químico / RT (Seleção)</label>
+            <select id="prepStatusRt">
+              <option value="Validado pelo Químico">Validado pelo Químico</option>
+              <option value="Aguardando Químico" selected>Aguardando Químico</option>
+              <option value="Não Exigido / Rotina">Não Exigido / Rotina</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="prepOperador">Operador (Manual)</label>
+            <input type="text" id="prepOperador" value="Operador" required />
+          </div>
+          <div class="form-group">
+            <label for="prepObs">Observações (Manual)</label>
+            <input type="text" id="prepObs" placeholder="Observações do lote" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Registrar Preparação / OP (REG-002)</button>
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>OP</th>
+              <th>Data</th>
+              <th>Produto</th>
+              <th>Versão</th>
+              <th>Lote</th>
+              <th>Vol. Plan (mL)</th>
+              <th>Vol. Obt (mL)</th>
+              <th>Rend. (%)</th>
+              <th>Perda Proc.</th>
+              <th>Lotes MPs</th>
+              <th>Equipamentos</th>
+              <th>Limpeza</th>
+              <th>Aspecto / pH</th>
+              <th>Status RT</th>
+              <th>Operador</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyPrep"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const TEMA_KEY = "supraverso_pcp_tema";
+      const STORAGE_KEY = "supraverso_pcp_preparacao_v1";
+      const core = window.SupraversoPCP || {};
+
+      const btnTema = document.getElementById("btnTema");
+      const btnBloquear = document.getElementById("btnBloquear");
+      const btnRestaurarExemplos = document.getElementById("btnRestaurarExemplos");
+
+      function lerTema() {
+        try {
+          const val = localStorage.getItem(TEMA_KEY);
+          if (val === "light" || val === "dark") return val;
+        } catch (_) {}
+        return "dark";
+      }
+
+      function aplicarTema(tema) {
+        const claro = tema === "light";
+        document.body.classList.toggle("light-theme", claro);
+        document.documentElement.dataset.theme = claro ? "light" : "dark";
+        if (btnTema) {
+          btnTema.textContent = claro ? "Tema: Claro" : "Tema: Escuro";
+        }
+        try {
+          localStorage.setItem(TEMA_KEY, claro ? "light" : "dark");
+        } catch (_) {}
+      }
+
+      aplicarTema(lerTema());
+      window.addEventListener("load", () => aplicarTema(lerTema()));
+
+      if (btnTema) {
+        btnTema.onclick = function () {
+          const proximo = document.body.classList.contains("light-theme") ? "dark" : "light";
+          aplicarTema(proximo);
+        };
+      }
+
+      if (btnBloquear) {
+        btnBloquear.addEventListener("click", () => {
+          if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
+          window.location.replace("index.html");
+        });
+      }
+
+      const dadosExemplo = [
+        { id: "p1", op: "OP-001", data: "2026-11-10", cod: "ISOPRO-001", versao: "v01", lote: "LOTE-ISO01-261110", volPlan: 1000, volObt: 990, lotesMp: "Água L-901 (300mL) | Álcool L-884 (700mL)", equip: "Becker Inox 2L + Misturador", limpeza: "Sim", aspecto: "Límpido / Conforme", ph: "—", statusRt: "Validado pelo Químico", operador: "Operador", obs: "Mistura homogênea" },
+        { id: "p2", op: "OP-002", data: "2026-11-11", cod: "ISOPRO-002", versao: "v01", lote: "LOTE-ISO02-261111", volPlan: 1000, volObt: 985, lotesMp: "Água L-901 (949mL) | Álcool L-884 (50mL) | Lauril L-44 (1mL)", equip: "Becker Inox 2L + Bastão Vidro", limpeza: "Sim", aspecto: "Límpido / Sem espuma excessiva", ph: "—", statusRt: "Validado pelo Químico", operador: "Operador", obs: "Compatível antirreflexo" },
+        { id: "p3", op: "OP-003", data: "2026-11-12", cod: "ISOPRO-003", versao: "v01", lote: "LOTE-ISO03-261112", volPlan: 2000, volObt: 1980, lotesMp: "Água L-901 | Lauril L-44 | Polissorbato L-19 | Dimeticone L-77 | MIT L-302", equip: "Tanque Inox 5L + Agitador", limpeza: "Sim", aspecto: "Translúcido / Homogeneizado", ph: "—", statusRt: "Aguardando Químico", operador: "Operador", obs: "Aguardando boletim técnico MIT" },
+        { id: "p4", op: "OP-004", data: "2026-11-13", cod: "ISOPRO-004", versao: "v01", lote: "LOTE-ISO04-261113", volPlan: 1500, volObt: 1485, lotesMp: "Água L-901 | Lauril L-44 | Glicerina L-510 | MIT L-302", equip: "Tanque Inox 5L + Agitador", limpeza: "Sim", aspecto: "Límpido / Conforme", ph: "—", statusRt: "Não Exigido / Rotina", operador: "Operador", obs: "Lote piloto displays" }
+      ];
+
+      let ordens = JSON.parse(JSON.stringify(dadosExemplo));
+      try {
+        const salvo = localStorage.getItem(STORAGE_KEY);
+        if (salvo) {
+          const parsed = JSON.parse(salvo);
+          if (Array.isArray(parsed)) ordens = parsed;
+        }
+      } catch (_) {}
+
+      function salvarOrdens() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(ordens)); } catch (_) {}
+      }
+
+      const prepOp = document.getElementById("prepOp");
+      const prepVolPlan = document.getElementById("prepVolPlan");
+      const prepVolObt = document.getElementById("prepVolObt");
+      const prepRend = document.getElementById("prepRend");
+      const prepPerdaProc = document.getElementById("prepPerdaProc");
+
+      function calcularOp(item) {
+        const plan = Number(item.volPlan || 0);
+        const obt = Number(item.volObt || 0);
+        const rendPct = plan > 0 ? (obt / plan) * 100 : 0;
+        const perdaMl = plan - obt;
+        return { rendPct, perdaMl };
+      }
+
+      function sincronizarFormulario() {
+        prepOp.value = `OP-${String(ordens.length + 1).padStart(3, "0")}`;
+        const calc = calcularOp({ volPlan: prepVolPlan.value, volObt: prepVolObt.value });
+        prepRend.value = `${calc.rendPct.toFixed(1).replace(".", ",")}%`;
+        prepPerdaProc.value = `${calc.perdaMl} mL`;
+      }
+
+      [prepVolPlan, prepVolObt].forEach((el) => el.addEventListener("input", sincronizarFormulario));
+
+      function renderTudo() {
+        sincronizarFormulario();
+
+        const totOps = ordens.length;
+        const totPlan = ordens.reduce((acc, o) => acc + Number(o.volPlan || 0), 0);
+        const totObt = ordens.reduce((acc, o) => acc + Number(o.volObt || 0), 0);
+        const totPerda = ordens.reduce((acc, o) => acc + calcularOp(o).perdaMl, 0);
+        const somaRend = ordens.reduce((acc, o) => acc + calcularOp(o).rendPct, 0);
+        const rendMedio = totOps > 0 ? somaRend / totOps : 0;
+
+        const validados = ordens.filter((o) => o.statusRt === "Validado pelo Químico").length;
+        const pendentesRt = ordens.filter((o) => o.statusRt === "Aguardando Químico").length;
+
+        document.getElementById("kpiTotalOps").textContent = String(totOps);
+        document.getElementById("kpiVolObtido").textContent = `${totObt.toLocaleString("pt-BR")} mL`;
+        document.getElementById("kpiVolPlanejadoSub").textContent = `Planejado: ${totPlan.toLocaleString("pt-BR")} mL`;
+        document.getElementById("kpiRendMedio").textContent = `${rendMedio.toFixed(1).replace(".", ",")}%`;
+        document.getElementById("kpiPerdaProcSub").textContent = `Perda total processo: ${totPerda} mL`;
+        document.getElementById("kpiValidados").textContent = `${validados} / ${totOps}`;
+        document.getElementById("kpiPendentesRtSub").textContent = `${pendentesRt} pendentes de validação`;
+
+        document.getElementById("tbodyPrep").innerHTML = ordens.map((o) => {
+          const calc = calcularOp(o);
+          const isValidado = o.statusRt === "Validado pelo Químico";
+          const isPendente = o.statusRt === "Aguardando Químico";
+          const badgeClass = isValidado ? "badge-ok" : (isPendente ? "badge-warn" : "");
+          return `
+            <tr>
+              <td><strong>${o.op}</strong></td>
+              <td>${o.data}</td>
+              <td><strong>${o.cod}</strong></td>
+              <td>${o.versao}</td>
+              <td>${o.lote}</td>
+              <td>${Number(o.volPlan).toLocaleString("pt-BR")}</td>
+              <td>${Number(o.volObt).toLocaleString("pt-BR")}</td>
+              <td><strong>${calc.rendPct.toFixed(1).replace(".", ",")}%</strong></td>
+              <td>${calc.perdaMl} mL</td>
+              <td>${o.lotesMp}</td>
+              <td>${o.equip}</td>
+              <td><span class="badge ${o.limpeza === "Sim" ? "badge-ok" : "badge-warn"}">${o.limpeza}</span></td>
+              <td>${o.aspecto}${o.ph && o.ph !== "—" ? ` | pH ${o.ph}` : ""}</td>
+              <td><span class="badge ${badgeClass}">${o.statusRt}</span></td>
+              <td>${o.operador}</td>
+              <td><button type="button" class="btn btn-danger" data-del-op="${o.id}">Excluir</button></td>
+            </tr>
+          `;
+        }).join("") || `<tr><td colspan="16" style="color:var(--muted);">Nenhuma OP registrada.</td></tr>`;
+
+        salvarOrdens();
+      }
+
+      document.getElementById("formPrep").addEventListener("submit", (e) => {
+        e.preventDefault();
+        ordens.push({
+          id: "p-" + Date.now(),
+          op: prepOp.value,
+          data: document.getElementById("prepData").value,
+          cod: document.getElementById("prepCodProd").value,
+          versao: document.getElementById("prepVersao").value.trim(),
+          lote: document.getElementById("prepLote").value.trim(),
+          volPlan: Number(prepVolPlan.value || 0),
+          volObt: Number(prepVolObt.value || 0),
+          lotesMp: document.getElementById("prepLotesMp").value.trim(),
+          equip: document.getElementById("prepEquip").value.trim(),
+          limpeza: document.getElementById("prepLimpeza").value,
+          aspecto: document.getElementById("prepAspecto").value.trim(),
+          ph: document.getElementById("prepPh").value.trim() || "—",
+          statusRt: document.getElementById("prepStatusRt").value,
+          operador: document.getElementById("prepOperador").value.trim(),
+          obs: document.getElementById("prepObs").value.trim()
+        });
+        document.getElementById("prepLote").value = "";
+        document.getElementById("prepLotesMp").value = "";
+        document.getElementById("prepObs").value = "";
+        renderTudo();
+      });
+
+      document.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-del-op]");
+        if (!btn) return;
+        ordens = ordens.filter((o) => o.id !== btn.dataset.delOp);
+        renderTudo();
+      });
+
+      btnRestaurarExemplos.addEventListener("click", () => {
+        ordens = JSON.parse(JSON.stringify(dadosExemplo));
+        renderTudo();
+      });
+
+      document.getElementById("prepData").value = new Date().toISOString().slice(0, 10);
+      renderTudo();
+    })();
+  </script>
+</body>
+</html>[cite: 11]

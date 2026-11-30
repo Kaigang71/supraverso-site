@@ -1,0 +1,409 @@
+(function (window) {
+  "use strict";
+
+  const STORAGE_CFG = "supraverso_pcp_cfg_v1";
+  const STORAGE_PCP_UNLOCK = "supraverso_pcp_unlocked_v1";
+  const STORAGE_TEMA = "supraverso_pcp_tema";
+  const LEGACY_TEMA = "supraverso_crm_tema";
+
+  // Chaves compatíveis com a sessão autenticada do CRM
+  const CRM_URL_KEY = "supraverso_sb_url";
+  const CRM_ANON_KEY = "supraverso_sb_key";
+  const CRM_TOKEN_KEY = "supraverso_access_token";
+  const CRM_SESSION_KEY = "supraverso_auth_session";
+  const CRM_EMAIL_KEY = "supraverso_auth_email";
+
+  let sessaoMemoria = null;
+
+  function setCookie(name, value, days = 30) {
+    try {
+      const exp = new Date(Date.now() + days * 86400000).UTCString();
+      document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; expires=${exp}; path=/; SameSite=Lax`;
+    } catch (_) {}
+  }
+
+  function getCookie(name) {
+    try {
+      const prefix = encodeURIComponent(name) + "=";
+      const found = (document.cookie || "")
+        .split(";")
+        .map((s) => s.trim())
+        .find((s) => s.startsWith(prefix));
+      return found ? decodeURIComponent(found.slice(prefix.length)) : "";
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function deleteCookie(name) {
+    try {
+      document.cookie = `${encodeURIComponent(name)}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax`;
+    } catch (_) {}
+  }
+
+  function aplicarTema(tema, botaoEl) {
+    const isLight = tema === "light";
+    document.body.classList.toggle("light-theme", isLight);
+    if (botaoEl) {
+      botaoEl.textContent = isLight ? "Tema: Claro" : "Tema: Escuro";
+      botaoEl.setAttribute("aria-pressed", String(isLight));
+    }
+  }
+
+  function aplicarTemaSalvo(botaoEl) {
+    const temaSalvo =
+      localStorage.getItem(STORAGE_TEMA) ||
+      getCookie(STORAGE_TEMA) ||
+      localStorage.getItem(LEGACY_TEMA) ||
+      getCookie(LEGACY_TEMA) ||
+      "dark";
+    const normalizado = temaSalvo === "light" ? "light" : "dark";
+    localStorage.setItem(STORAGE_TEMA, normalizado);
+    setCookie(STORAGE_TEMA, normalizado, 90);
+    aplicarTema(normalizado, botaoEl);
+    return normalizado;
+  }
+
+  function alternarTema(botaoEl) {
+    const nextIsLight = !document.body.classList.contains("light-theme");
+    const novoTema = nextIsLight ? "light" : "dark";
+    localStorage.setItem(STORAGE_TEMA, novoTema);
+    setCookie(STORAGE_TEMA, novoTema, 90);
+    aplicarTema(novoTema, botaoEl);
+    return novoTema;
+  }
+
+  function lerConfigSalva() {
+    let salva = {};
+    try {
+      salva = JSON.parse(localStorage.getItem(STORAGE_CFG) || "{}");
+    } catch (_) {
+      salva = {};
+    }
+    const globalCfg = window.SUPRAVERSO_CONFIG || {};
+    const url = (
+      salva.url ||
+      localStorage.getItem(CRM_URL_KEY) ||
+      getCookie(CRM_URL_KEY) ||
+      globalCfg.SUPABASE_URL ||
+      globalCfg.supabaseUrl ||
+      globalCfg.url ||
+      ""
+    ).trim().replace(/\/+$/, "");
+
+    const anonKey = (
+      salva.anonKey ||
+      localStorage.getItem(CRM_ANON_KEY) ||
+      getCookie(CRM_ANON_KEY) ||
+      globalCfg.SUPABASE_ANON_KEY ||
+      globalCfg.supabaseAnonKey ||
+      globalCfg.anonKey ||
+      ""
+    ).trim();
+
+    const email = (
+      salva.email ||
+      localStorage.getItem(CRM_EMAIL_KEY) ||
+      getCookie(CRM_EMAIL_KEY) ||
+      ""
+    ).trim();
+
+    return { url, anonKey, email };
+  }
+
+  function salvarConfig(url, anonKey, email) {
+    const limpaUrl = String(url || "").trim().replace(/\/+$/, "");
+    const limpaKey = String(anonKey || "").trim();
+    const limpaEmail = String(email || "").trim();
+
+    localStorage.setItem(
+      STORAGE_CFG,
+      JSON.stringify({ url: limpaUrl, anonKey: limpaKey, email: limpaEmail })
+    );
+    if (limpaUrl) {
+      localStorage.setItem(CRM_URL_KEY, limpaUrl);
+      setCookie(CRM_URL_KEY, limpaUrl, 90);
+    }
+    if (limpaKey) {
+      localStorage.setItem(CRM_ANON_KEY, limpaKey);
+      setCookie(CRM_ANON_KEY, limpaKey, 90);
+    }
+    if (limpaEmail) {
+      localStorage.setItem(CRM_EMAIL_KEY, limpaEmail);
+      setCookie(CRM_EMAIL_KEY, limpaEmail, 90);
+    }
+  }
+
+  function lerSessaoSupabaseSalva() {
+    if (sessaoMemoria && sessaoMemoria.accessToken) {
+      return sessaoMemoria;
+    }
+
+    const cfg = lerConfigSalva();
+    let token = "";
+    let email = cfg.email;
+    let expiresAt = 0;
+
+    if (window.SupraversoAuth && typeof window.SupraversoAuth.getAccessToken === "function") {
+      token = window.SupraversoAuth.getAccessToken() || "";
+    }
+
+    const sessaoRaw =
+      localStorage.getItem(CRM_SESSION_KEY) ||
+      getCookie(CRM_SESSION_KEY) ||
+      "";
+    if (sessaoRaw) {
+      try {
+        const parsed = JSON.parse(sessaoRaw);
+        if (parsed) {
+          token = token || parsed.access_token || "";
+          email = parsed.email || email;
+          expiresAt = Number(parsed.expires_at || 0);
+        }
+      } catch (_) {}
+    }
+
+    token =
+      token ||
+      localStorage.getItem(CRM_TOKEN_KEY) ||
+      getCookie(CRM_TOKEN_KEY) ||
+      sessionStorage.getItem(CRM_TOKEN_KEY) ||
+      "";
+
+    const agoraSeg = Math.floor(Date.now() / 1000);
+    if (expiresAt && agoraSeg >= expiresAt - 30) {
+      return null;
+    }
+
+    if (!cfg.url || !cfg.anonKey || !token) {
+      return null;
+    }
+
+    sessaoMemoria = {
+      baseUrl: cfg.url,
+      anonKey: cfg.anonKey,
+      accessToken: token,
+      email
+    };
+    return sessaoMemoria;
+  }
+
+  function salvarSessaoSupabase(sessao) {
+    sessaoMemoria = sessao;
+    if (!sessao) return;
+    if (sessao.accessToken) {
+      localStorage.setItem(CRM_TOKEN_KEY, sessao.accessToken);
+      setCookie(CRM_TOKEN_KEY, sessao.accessToken, 7);
+    }
+    localStorage.setItem(
+      CRM_SESSION_KEY,
+      JSON.stringify({
+        access_token: sessao.accessToken || "",
+        email: sessao.email || ""
+      })
+    );
+    setCookie(
+      CRM_SESSION_KEY,
+      JSON.stringify({
+        access_token: sessao.accessToken || "",
+        email: sessao.email || ""
+      }),
+      7
+    );
+  }
+
+  function estaDesbloqueado() {
+    return (
+      localStorage.getItem(STORAGE_PCP_UNLOCK) === "1" ||
+      getCookie(STORAGE_PCP_UNLOCK) === "1" ||
+      sessionStorage.getItem(STORAGE_PCP_UNLOCK) === "1"
+    );
+  }
+
+  function marcarDesbloqueado(ativo) {
+    if (ativo) {
+      localStorage.setItem(STORAGE_PCP_UNLOCK, "1");
+      setCookie(STORAGE_PCP_UNLOCK, "1", 7);
+      sessionStorage.setItem(STORAGE_PCP_UNLOCK, "1");
+    } else {
+      sessaoMemoria = null;
+      localStorage.removeItem(STORAGE_PCP_UNLOCK);
+      sessionStorage.removeItem(STORAGE_PCP_UNLOCK);
+      deleteCookie(STORAGE_PCP_UNLOCK);
+      localStorage.removeItem(CRM_TOKEN_KEY);
+      localStorage.removeItem(CRM_SESSION_KEY);
+      deleteCookie(CRM_TOKEN_KEY);
+      deleteCookie(CRM_SESSION_KEY);
+    }
+  }
+
+  /**
+   * Para páginas internas do PCP (produtos, simulacoes, operacao):
+   * Se já há sessão autenticada + liberação do PCP ativa, retorna a sessão sem pedir senha de novo.
+   * Se não houver acesso válido, redireciona para index.html (onde fica a entrada/senha).
+   */
+  function exigirAcessoPcp(redirectUrl = "index.html") {
+    const sessao = lerSessaoSupabaseSalva();
+    if (!estaDesbloqueado() || !sessao) {
+      marcarDesbloqueado(false);
+      window.location.replace(redirectUrl);
+      return null;
+    }
+    return sessao;
+  }
+
+  function formatarMoeda(valor) {
+    const num = Number(valor || 0);
+    return num.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  }
+
+  function formatarNumero(valor, decimais = 2) {
+    const num = Number(valor || 0);
+    return num.toLocaleString("pt-BR", {
+      minimumFractionDigits: decimais,
+      maximumFractionDigits: decimais
+    });
+  }
+
+  function escaparHtml(texto) {
+    return String(texto ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  async function autenticarSupabase(url, anonKey, email, password) {
+    const baseUrl = String(url || "").trim().replace(/\/+$/, "");
+    const resp = await fetch(`${baseUrl}/auth/v1/token?grant_type=password`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": anonKey,
+        "Authorization": `Bearer ${anonKey}`
+      },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data.access_token) {
+      throw new Error(data.error_description || data.msg || "Falha no login do Supabase.");
+    }
+    const sessao = {
+      baseUrl,
+      anonKey,
+      accessToken: data.access_token,
+      email: data.user?.email || email
+    };
+    salvarSessaoSupabase(sessao);
+    return sessao;
+  }
+
+  async function chamarRpcPcp(cfg, fnName, params) {
+    const resp = await fetch(`${cfg.baseUrl}/rest/v1/rpc/${fnName}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": cfg.anonKey,
+        "Authorization": `Bearer ${cfg.accessToken}`
+      },
+      body: JSON.stringify(params || {})
+    });
+    if (!resp.ok) {
+      const errText = await resp.text().catch(() => "");
+      throw new Error(errText || `Erro ao executar ${fnName}`);
+    }
+    return resp.json();
+  }
+
+  async function buscarTabelaPcp(cfg, tabela, queryParams = "") {
+    const sufixo = queryParams ? `?${queryParams}` : "";
+    const resp = await fetch(`${cfg.baseUrl}/rest/v1/${tabela}${sufixo}`, {
+      method: "GET",
+      headers: {
+        "apikey": cfg.anonKey,
+        "Authorization": `Bearer ${cfg.accessToken}`
+      }
+    });
+    if (!resp.ok) {
+      const errText = await resp.text().catch(() => "");
+      throw new Error(`Falha ao ler ${tabela}: ${errText || resp.status}`);
+    }
+    return resp.json();
+  }
+
+  async function inserirRegistroPcp(cfg, tabela, payload) {
+    const resp = await fetch(`${cfg.baseUrl}/rest/v1/${tabela}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": cfg.anonKey,
+        "Authorization": `Bearer ${cfg.accessToken}`,
+        "Prefer": "return=representation"
+      },
+      body: JSON.stringify(payload)
+    });
+    if (!resp.ok) {
+      const errText = await resp.text().catch(() => "");
+      throw new Error(`Falha ao inserir em ${tabela}: ${errText || resp.status}`);
+    }
+    return resp.json();
+  }
+
+  async function atualizarRegistroPcp(cfg, tabela, id, payload) {
+    const resp = await fetch(`${cfg.baseUrl}/rest/v1/${tabela}?id=eq.${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": cfg.anonKey,
+        "Authorization": `Bearer ${cfg.accessToken}`,
+        "Prefer": "return=representation"
+      },
+      body: JSON.stringify(payload)
+    });
+    if (!resp.ok) {
+      const errText = await resp.text().catch(() => "");
+      throw new Error(`Falha ao atualizar ${tabela}: ${errText || resp.status}`);
+    }
+    return resp.json();
+  }
+
+  async function excluirRegistroPcp(cfg, tabela, id) {
+    const resp = await fetch(`${cfg.baseUrl}/rest/v1/${tabela}?id=eq.${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: {
+        "apikey": cfg.anonKey,
+        "Authorization": `Bearer ${cfg.accessToken}`
+      }
+    });
+    if (!resp.ok) {
+      const errText = await resp.text().catch(() => "");
+      throw new Error(`Falha ao excluir de ${tabela}: ${errText || resp.status}`);
+    }
+    return true;
+  }
+
+  window.SupraversoPCP = {
+    STORAGE_CFG,
+    STORAGE_PCP_UNLOCK,
+    STORAGE_TEMA,
+    aplicarTema,
+    aplicarTemaSalvo,
+    alternarTema,
+    lerConfigSalva,
+    salvarConfig,
+    lerSessaoSupabaseSalva,
+    salvarSessaoSupabase,
+    estaDesbloqueado,
+    marcarDesbloqueado,
+    exigirAcessoPcp,
+    formatarMoeda,
+    formatarNumero,
+    escaparHtml,
+    autenticarSupabase,
+    chamarRpcPcp,
+    buscarTabelaPcp,
+    inserirRegistroPcp,
+    atualizarRegistroPcp,
+    excluirRegistroPcp
+  };
+})(window);

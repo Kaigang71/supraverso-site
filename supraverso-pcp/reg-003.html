@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supraverso PCP — REG-003 Fracionamento</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #283548;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --radius: 12px;
+    }
+
+    body.light-theme {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 13px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 5px 9px;
+      border-radius: 8px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-link, .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .nav-link:hover, .btn:hover {
+      border-color: var(--primary);
+    }
+
+    .nav-link.active, .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: transparent;
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+
+    body.light-theme .btn-danger {
+      color: var(--danger);
+    }
+
+    .container {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .legenda {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      font-size: 12px;
+    }
+
+    .leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .dot-auto { width: 9px; height: 9px; border-radius: 50%; background: #38bdf8; }
+    .dot-manual { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; }
+    .dot-select { width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 11px;
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12.5px;
+      font-family: inherit;
+    }
+
+    .campo-dinamico {
+      border-color: #0284c7 !important;
+      background: rgba(2, 132, 199, 0.10) !important;
+      font-weight: 700;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th, td {
+      padding: 8px 9px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--surface-2);
+    }
+
+    .badge-ok {
+      background: rgba(22, 163, 74, 0.18);
+      color: #86efac;
+    }
+
+    body.light-theme .badge-ok {
+      background: rgba(22, 163, 74, 0.12);
+      color: #15803d;
+    }
+
+    .badge-warn {
+      background: rgba(217, 119, 6, 0.20);
+      color: #fcd34d;
+    }
+
+    body.light-theme .badge-warn {
+      background: rgba(217, 119, 6, 0.14);
+      color: #b45309;
+    }
+  </style>
+</head>
+<body>
+  <script src="config.js" onerror="void(0)"></script>
+  <script src="pcp-core.js"></script>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">REG-003</span>
+      <div>
+        <div class="brand-title">Supraverso PCP — Fracionamento &amp; Envase</div>
+        <div class="brand-sub">Controle de envase, perdas, rendimento &amp; custo real por kit (POP-003)</div>
+      </div>
+    </div>
+
+    <nav class="nav-links" id="pcpNav">
+      <a href="index.html" class="nav-link">Painel</a>
+      <a href="produtos.html" class="nav-link">Produtos</a>
+      <a href="fichas-tecnicas.html" class="nav-link">Fichas Técnicas</a>
+      <a href="simulacoes.html" class="nav-link">Simulações 24m</a>
+      <a href="kits-5ml-vs-30ml.html" class="nav-link">Kits 5ml vs 30ml</a>
+      <a href="cenarios-comerciais.html" class="nav-link">COM-001 Cenários</a>
+      <a href="operacao.html" class="nav-link">Operação</a>
+      <a href="reg-001-insumos.html" class="nav-link">REG-001 Insumos</a>
+      <a href="reg-002.html" class="nav-link">REG-002 Preparação</a>
+      <a href="reg-003.html" class="nav-link active">REG-003 Fracionamento</a>
+      <a href="reg-004.html" class="nav-link">REG-004 Acabados</a>
+      <a href="qualidade-reg-005-006-008.html" class="nav-link">Qualidade (005/006/008)</a>
+      <a href="reg-007.html" class="nav-link">REG-007 RT</a>
+      <a href="custos-compras-fin-001.html" class="nav-link">FIN-001 Custos</a>
+      <a href="ambi-001.html" class="nav-link">AMBI-001 Reversa</a>
+      <button type="button" class="btn" id="btnTema">Tema: Escuro</button>
+      <button type="button" class="btn btn-danger" id="btnBloquear">Bloquear PCP</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="legenda">
+      <span class="leg-item"><span class="dot-auto"></span> Dinâmico / Automático</span>
+      <span class="leg-item"><span class="dot-select"></span> Seleção / Lista</span>
+      <span class="leg-item"><span class="dot-manual"></span> Preenchimento Manual</span>
+      <button type="button" class="btn" id="btnRestaurarExemplos" style="margin-left:auto;">Restaurar dados de exemplo</button>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Kits Aprovados no Envase</div>
+        <div class="kpi-value" id="kpiAprovados">0 un</div>
+        <div class="kpi-sub">Prontos para entrada no REG-004</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Unidades Envasadas</div>
+        <div class="kpi-value" id="kpiEnvasadas">0 un</div>
+        <div class="kpi-sub">Total envasado nos lotes</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Rejeitado (Vaz + Emb)</div>
+        <div class="kpi-value" id="kpiRejeitadas">0 un</div>
+        <div class="kpi-sub">Perda por vazamento e embalagem</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Custo Base Lote / Kit Médio</div>
+        <div class="kpi-value" id="kpiCustoMedio">R$ 0,00</div>
+        <div class="kpi-sub">Rateio sobre kits aprovados</div>
+      </div>
+    </div>
+
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">Lançamento de Fracionamento e Envase (REG-003)</div>
+        <span class="badge">POP-003</span>
+      </div>
+
+      <form id="formFrac">
+        <div class="grid-form">
+          <div class="form-group">
+            <label for="fracEnvase">Nº Envase (Dinâmico)</label>
+            <input type="text" id="fracEnvase" class="campo-dinamico" readonly />
+          </div>
+          <div class="form-group">
+            <label for="fracData">Data (Manual)</label>
+            <input type="date" id="fracData" required />
+          </div>
+          <div class="form-group">
+            <label for="fracLote">Lote Fabricação (Seleção)</label>
+            <select id="fracLote" required>
+              <option value="LOTE-ISO01-261110" data-cod="ISOPRO-001" data-vol="5" data-disp="990" data-custo-lote="21.44">LOTE-ISO01-261110</option>
+              <option value="LOTE-ISO02-261111" data-cod="ISOPRO-002" data-vol="5" data-disp="985" data-custo-lote="11.74">LOTE-ISO02-261111</option>
+              <option value="LOTE-ISO03-261112" data-cod="ISOPRO-003" data-vol="30" data-disp="1980" data-custo-lote="30.31">LOTE-ISO03-261112</option>
+              <option value="LOTE-ISO04-261113" data-cod="ISOPRO-004" data-vol="30" data-disp="1485" data-custo-lote="19.02">LOTE-ISO04-261113</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="fracCodProd">Cód. Produto (Dinâmico)</label>
+            <input type="text" id="fracCodProd" class="campo-dinamico" readonly />
+          </div>
+          <div class="form-group">
+            <label for="fracVolUnit">Vol. Unit. Frasco (mL) (Dinâmico)</label>
+            <input type="number" id="fracVolUnit" class="campo-dinamico" readonly />
+          </div>
+          <div class="form-group">
+            <label for="fracVolDisp">Vol. Disp. Obtido (mL) (Dinâmico)</label>
+            <input type="number" id="fracVolDisp" class="campo-dinamico" readonly />
+          </div>
+          <div class="form-group">
+            <label for="fracEnvasadas">Unid. Envasadas (Un) (Manual)</label>
+            <input type="number" id="fracEnvasadas" min="0" step="1" value="0" required />
+          </div>
+          <div class="form-group">
+            <label for="fracAprovados">Kits Aprovados (Un) (Manual)</label>
+            <input type="number" id="fracAprovados" min="0" step="1" value="0" required />
+          </div>
+          <div class="form-group">
+            <label for="fracPerdaVaz">Perda Vazamento (Un) (Manual)</label>
+            <input type="number" id="fracPerdaVaz" min="0" step="1" value="0" required />
+          </div>
+          <div class="form-group">
+            <label for="fracPerdaEmb">Perda Embalagem/Rótulo (Un) (Manual)</label>
+            <input type="number" id="fracPerdaEmb" min="0" step="1" value="0" required />
+          </div>
+          <div class="form-group">
+            <label for="fracTotalRej">Total Rejeitado (Un) (Dinâmico)</label>
+            <input type="number" id="fracTotalRej" class="campo-dinamico" readonly />
+          </div>
+          <div class="form-group">
+            <label for="fracVolRes">Vol. Residual (mL) (Dinâmico)</label>
+            <input type="number" id="fracVolRes" class="campo-dinamico" readonly />
+          </div>
+          <div class="form-group">
+            <label for="fracCustoUnitKit">Custo Unit. Componentes Kit (R$) (Manual)</label>
+            <input type="number" id="fracCustoUnitKit" min="0" step="0.01" value="1.15" required />
+          </div>
+          <div class="form-group">
+            <label for="fracCustoReal">Custo Real / Kit (R$) (Dinâmico)</label>
+            <input type="text" id="fracCustoReal" class="campo-dinamico" readonly />
+          </div>
+          <div class="form-group">
+            <label for="fracChecklist">Checklist Kit &amp; Rótulo (Seleção)</label>
+            <select id="fracChecklist">
+              <option value="OK" selected>OK</option>
+              <option value="Pendente">Pendente</option>
+              <option value="Não Conforme">Não Conforme</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="fracOperador">Operador (Manual)</label>
+            <input type="text" id="fracOperador" value="Operador" required />
+          </div>
+          <div class="form-group">
+            <label for="fracObs">Observações (Manual)</label>
+            <input type="text" id="fracObs" placeholder="Ex.: 1 unidade rejeitada por vazamento" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Registrar Envase (REG-003)</button>
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Envase</th>
+              <th>Data</th>
+              <th>Lote</th>
+              <th>Produto</th>
+              <th>Vol. Unit</th>
+              <th>Vol. Disp</th>
+              <th>Envasadas</th>
+              <th>Aprovados</th>
+              <th>Perda Vaz.</th>
+              <th>Perda Emb.</th>
+              <th>Total Rej.</th>
+              <th>Vol. Residual</th>
+              <th>Custo Real / Kit</th>
+              <th>Checklist</th>
+              <th>Operador</th>
+              <th>Observações</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyFrac"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const TEMA_KEY = "supraverso_pcp_tema";
+      const STORAGE_KEY = "supraverso_pcp_fracionamento_v1";
+      const core = window.SupraversoPCP || {};
+
+      const btnTema = document.getElementById("btnTema");
+      const btnBloquear = document.getElementById("btnBloquear");
+      const btnRestaurarExemplos = document.getElementById("btnRestaurarExemplos");
+
+      function lerTema() {
+        try {
+          const val = localStorage.getItem(TEMA_KEY);
+          if (val === "light" || val === "dark") return val;
+        } catch (_) {}
+        return "dark";
+      }
+
+      function aplicarTema(tema) {
+        const claro = tema === "light";
+        document.body.classList.toggle("light-theme", claro);
+        document.documentElement.dataset.theme = claro ? "light" : "dark";
+        if (btnTema) {
+          btnTema.textContent = claro ? "Tema: Claro" : "Tema: Escuro";
+        }
+        try {
+          localStorage.setItem(TEMA_KEY, claro ? "light" : "dark");
+        } catch (_) {}
+      }
+
+      aplicarTema(lerTema());
+      window.addEventListener("load", () => aplicarTema(lerTema()));
+
+      if (btnTema) {
+        btnTema.onclick = function () {
+          const proximo = document.body.classList.contains("light-theme") ? "dark" : "light";
+          aplicarTema(proximo);
+        };
+      }
+
+      if (btnBloquear) {
+        btnBloquear.addEventListener("click", () => {
+          if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
+          window.location.replace("index.html");
+        });
+      }
+
+      const dadosExemplo = [
+        { id: "f1", envase: "FRAC-001", data: "2026-11-10", lote: "LOTE-ISO01-261110", cod: "ISOPRO-001", volUnit: 5, volDisp: 990, custoLoteMp: 21.44, envasadas: 300, aprovados: 195, perdaVaz: 2, perdaEmb: 1, custoUnitKit: 1.15, checklist: "OK", operador: "Operador", obs: "2 atomizadores falhos e 1 frasco com risco." },
+        { id: "f2", envase: "FRAC-002", data: "2026-11-11", lote: "LOTE-ISO02-261111", cod: "ISOPRO-002", volUnit: 5, volDisp: 985, custoLoteMp: 11.74, envasadas: 300, aprovados: 194, perdaVaz: 1, perdaEmb: 1, custoUnitKit: 1.15, checklist: "OK", operador: "Operador", obs: "1 vazamento na rosca e 1 rótulo desalinhado." },
+        { id: "f3", envase: "FRAC-003", data: "2026-11-12", lote: "LOTE-ISO03-261112", cod: "ISOPRO-003", volUnit: 30, volDisp: 1980, custoLoteMp: 30.31, envasadas: 48, aprovados: 65, perdaVaz: 1, perdaEmb: 0, custoUnitKit: 1.15, checklist: "OK", operador: "Operador", obs: "1 unidade rejeitada por vazamento." },
+        { id: "f4", envase: "FRAC-004", data: "2026-11-13", lote: "LOTE-ISO04-261113", cod: "ISOPRO-004", volUnit: 30, volDisp: 1485, custoLoteMp: 19.02, envasadas: 48, aprovados: 49, perdaVaz: 0, perdaEmb: 1, custoUnitKit: 1.10, checklist: "OK", operador: "Operador", obs: "1 frasco PET amassado descartado." }
+      ];
+
+      let registros = JSON.parse(JSON.stringify(dadosExemplo));
+      try {
+        const salvo = localStorage.getItem(STORAGE_KEY);
+        if (salvo) {
+          const parsed = JSON.parse(salvo);
+          if (Array.isArray(parsed)) registros = parsed;
+        }
+      } catch (_) {}
+
+      function salvarRegistros() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(registros)); } catch (_) {}
+      }
+
+      const fracEnvase = document.getElementById("fracEnvase");
+      const fracLote = document.getElementById("fracLote");
+      const fracCodProd = document.getElementById("fracCodProd");
+      const fracVolUnit = document.getElementById("fracVolUnit");
+      const fracVolDisp = document.getElementById("fracVolDisp");
+      const fracEnvasadas = document.getElementById("fracEnvasadas");
+      const fracAprovados = document.getElementById("fracAprovados");
+      const fracPerdaVaz = document.getElementById("fracPerdaVaz");
+      const fracPerdaEmb = document.getElementById("fracPerdaEmb");
+      const fracTotalRej = document.getElementById("fracTotalRej");
+      const fracVolRes = document.getElementById("fracVolRes");
+      const fracCustoUnitKit = document.getElementById("fracCustoUnitKit");
+      const fracCustoReal = document.getElementById("fracCustoReal");
+
+      function calcularLinha(item) {
+        const volUnit = Number(item.volUnit || 0);
+        const volDisp = Number(item.volDisp || 0);
+        const envasadas = Number(item.envasadas || 0);
+        const aprovados = Number(item.aprovados || 0);
+        const perdaVaz = Number(item.perdaVaz || 0);
+        const perdaEmb = Number(item.perdaEmb || 0);
+        const custoLoteMp = Number(item.custoLoteMp || 0);
+        const custoUnitKit = Number(item.custoUnitKit || 0);
+
+        const totalRejeitado = perdaVaz + perdaEmb;
+        const volResidual = volDisp - envasadas * volUnit;
+        const custoTotalEnvase = custoLoteMp + envasadas * custoUnitKit;
+        const custoRealKit = aprovados > 0 ? custoTotalEnvase / aprovados : 0;
+
+        return { totalRejeitado, volResidual, custoRealKit };
+      }
+
+      function sincronizarFormulario() {
+        fracEnvase.value = `FRAC-${String(registros.length + 1).padStart(3, "0")}`;
+        const opt = fracLote.options[fracLote.selectedIndex];
+        const volUnit = opt ? Number(opt.dataset.vol || 0) : 0;
+        const volDisp = opt ? Number(opt.dataset.disp || 0) : 0;
+        const custoLoteMp = opt ? Number(opt.dataset.custoLote || 0) : 0;
+
+        fracCodProd.value = opt ? (opt.dataset.cod || "") : "";
+        fracVolUnit.value = String(volUnit);
+        fracVolDisp.value = String(volDisp);
+
+        const calc = calcularLinha({
+          volUnit,
+          volDisp,
+          custoLoteMp,
+          envasadas: fracEnvasadas.value,
+          aprovados: fracAprovados.value,
+          perdaVaz: fracPerdaVaz.value,
+          perdaEmb: fracPerdaEmb.value,
+          custoUnitKit: fracCustoUnitKit.value
+        });
+
+        fracTotalRej.value = String(calc.totalRejeitado);
+        fracVolRes.value = String(calc.volResidual);
+        fracCustoReal.value = calc.custoRealKit.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      }
+
+      [fracLote, fracEnvasadas, fracAprovados, fracPerdaVaz, fracPerdaEmb, fracCustoUnitKit].forEach((el) => {
+        el.addEventListener("input", sincronizarFormulario);
+        el.addEventListener("change", sincronizarFormulario);
+      });
+
+      function renderTudo() {
+        sincronizarFormulario();
+
+        const totAprovados = registros.reduce((acc, r) => acc + Number(r.aprovados || 0), 0);
+        const totEnvasadas = registros.reduce((acc, r) => acc + Number(r.envasadas || 0), 0);
+        const totRejeitadas = registros.reduce((acc, r) => acc + calcularLinha(r).totalRejeitado, 0);
+        const somaCustosKit = registros.reduce((acc, r) => acc + calcularLinha(r).custoRealKit, 0);
+        const custoMedio = registros.length ? somaCustosKit / registros.length : 0;
+
+        document.getElementById("kpiAprovados").textContent = `${totAprovados} un`;
+        document.getElementById("kpiEnvasadas").textContent = `${totEnvasadas} un`;
+        document.getElementById("kpiRejeitadas").textContent = `${totRejeitadas} un`;
+        document.getElementById("kpiCustoMedio").textContent = custoMedio.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+        document.getElementById("tbodyFrac").innerHTML = registros.map((r) => {
+          const calc = calcularLinha(r);
+          return `
+            <tr>
+              <td><strong>${r.envase}</strong></td>
+              <td>${r.data}</td>
+              <td>${r.lote}</td>
+              <td><strong>${r.cod}</strong></td>
+              <td>${r.volUnit} mL</td>
+              <td>${r.volDisp} mL</td>
+              <td>${r.envasadas}</td>
+              <td><span class="badge badge-ok">${r.aprovados}</span></td>
+              <td>${r.perdaVaz}</td>
+              <td>${r.perdaEmb}</td>
+              <td><span class="badge ${calc.totalRejeitado > 0 ? "badge-warn" : ""}">${calc.totalRejeitado}</span></td>
+              <td>${calc.volResidual} mL</td>
+              <td><strong>${calc.custoRealKit.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</strong></td>
+              <td><span class="badge badge-ok">${r.checklist}</span></td>
+              <td>${r.operador}</td>
+              <td>${r.obs || "—"}</td>
+              <td><button type="button" class="btn btn-danger" data-del-frac="${r.id}">Excluir</button></td>
+            </tr>
+          `;
+        }).join("") || `<tr><td colspan="17" style="color:var(--muted);">Nenhum envase registrado.</td></tr>`;
+
+        salvarRegistros();
+      }
+
+      document.getElementById("formFrac").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const opt = fracLote.options[fracLote.selectedIndex];
+        registros.push({
+          id: "f-" + Date.now(),
+          envase: fracEnvase.value,
+          data: document.getElementById("fracData").value,
+          lote: fracLote.value,
+          cod: fracCodProd.value,
+          volUnit: Number(fracVolUnit.value || 0),
+          volDisp: Number(fracVolDisp.value || 0),
+          custoLoteMp: opt ? Number(opt.dataset.custoLote || 0) : 0,
+          envasadas: Number(fracEnvasadas.value || 0),
+          aprovados: Number(fracAprovados.value || 0),
+          perdaVaz: Number(fracPerdaVaz.value || 0),
+          perdaEmb: Number(fracPerdaEmb.value || 0),
+          custoUnitKit: Number(fracCustoUnitKit.value || 0),
+          checklist: document.getElementById("fracChecklist").value,
+          operador: document.getElementById("fracOperador").value.trim(),
+          obs: document.getElementById("fracObs").value.trim()
+        });
+        fracEnvasadas.value = "0";
+        fracAprovados.value = "0";
+        fracPerdaVaz.value = "0";
+        fracPerdaEmb.value = "0";
+        document.getElementById("fracObs").value = "";
+        renderTudo();
+      });
+
+      document.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-del-frac]");
+        if (!btn) return;
+        registros = registros.filter((r) => r.id !== btn.dataset.delFrac);
+        renderTudo();
+      });
+
+      btnRestaurarExemplos.addEventListener("click", () => {
+        registros = JSON.parse(JSON.stringify(dadosExemplo));
+        renderTudo();
+      });
+
+      document.getElementById("fracData").value = new Date().toISOString().slice(0, 10);
+      renderTudo();
+    })();
+  </script>
+</body>
+</html>
+```[cite: 12]
+
+Manda a próxima!
