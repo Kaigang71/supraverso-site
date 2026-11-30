@@ -1,0 +1,19 @@
+{
+  "redirects": [
+    {
+      "source": "/supraverso-crm",
+      "destination": "/supraverso-crm/",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/supraverso-crm/",
+      "destination": "https://supraverso-crm.vercel.app/"
+    },
+    {
+      "source": "/supraverso-crm/:path*",
+      "destination": "https://supraverso-crm.vercel.app/:path*"
+    }
+  ]
+}
