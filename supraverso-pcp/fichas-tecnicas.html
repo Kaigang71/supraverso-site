@@ -510,8 +510,8 @@
   </style>
 </head>
 <body>
-  <script src="config.js" onerror="void(0)"></script>
-  <script src="pcp-core.js" onerror="void(0)"></script>
+  <script src="config.js"></script>
+  <script src="pcp-core.js"></script>
 
   <header class="topbar">
     <div class="brand">
@@ -698,66 +698,29 @@
 
   <script>
     (function () {
-      const TEMA_KEY = "supraverso_pcp_tema";
+      const pcp = window.SupraversoPCP || {};
       const btnTema = document.getElementById("btnTema");
       const btnBloquear = document.getElementById("btnBloquear");
       const btnResetVol = document.getElementById("btnResetVol");
       const simVolumeMl = document.getElementById("simVolumeMl");
 
-      function lerTemaLocal() {
-        try {
-          const val = localStorage.getItem(TEMA_KEY);
-          if (val === "light" || val === "dark") return val;
-        } catch (_) {}
-        return "dark";
-      }
-
-      function aplicarTemaLocal(tema) {
-        const claro = tema === "light";
-        try {
-          document.body.classList.toggle("light-theme", claro);
-          document.documentElement.dataset.theme = claro ? "light" : "dark";
-          if (btnTema) {
-            btnTema.textContent = claro ? "Tema: Claro" : "Tema: Escuro";
-            btnTema.setAttribute("aria-pressed", String(claro));
-          }
-        } catch (_) {}
-        try {
-          localStorage.setItem(TEMA_KEY, claro ? "light" : "dark");
-        } catch (_) {}
-      }
-
-      function sincronizarTemaComCore() {
-        try {
-          if (window.SupraversoPCP && typeof window.SupraversoPCP.aplicarTemaSalvo === "function") {
-            const ativo = window.SupraversoPCP.aplicarTemaSalvo(btnTema);
-            aplicarTemaLocal(ativo);
-            return;
-          }
-        } catch (_) {}
-        aplicarTemaLocal(lerTemaLocal());
+      if (typeof pcp.aplicarTemaSalvo === "function") {
+        pcp.aplicarTemaSalvo(btnTema);
       }
 
       if (btnTema) {
-        btnTema.onclick = function () {
-          try {
-            if (window.SupraversoPCP && typeof window.SupraversoPCP.alternarTema === "function") {
-              const novo = window.SupraversoPCP.alternarTema(btnTema);
-              aplicarTemaLocal(novo);
-              return;
-            }
-          } catch (_) {}
-          aplicarTemaLocal(document.body.classList.contains("light-theme") ? "dark" : "light");
-        };
+        btnTema.addEventListener("click", () => {
+          if (typeof pcp.alternarTema === "function") {
+            pcp.alternarTema(btnTema);
+          }
+        });
       }
 
       if (btnBloquear) {
         btnBloquear.addEventListener("click", () => {
-          try {
-            if (window.SupraversoPCP && typeof window.SupraversoPCP.marcarDesbloqueado === "function") {
-              window.SupraversoPCP.marcarDesbloqueado(false);
-            }
-          } catch (_) {}
+          if (typeof pcp.marcarDesbloqueado === "function") {
+            pcp.marcarDesbloqueado(false);
+          }
           window.location.replace("index.html");
         });
       }
@@ -877,17 +840,340 @@
       }
 
       function renderFichas() {
-        try {
-          const elLista = document.getElementById("listaFichas");
-          if (!elLista) return;
-          const volDesejado = Math.max(1, Number((simVolumeMl && simVolumeMl.value) || 1000));
-          const fatorVol = volDesejado / 1000;
+        const volDesejado = Math.max(1, Number(simVolumeMl.value || 1000));
+        const fatorVol = volDesejado / 1000;
 
-          elLista.innerHTML = fichasData.map((f) => {
-            const totalBase = f.formula.reduce((s, x) => s + x.base1000, 0);
-            const custoLitro = f.formula.reduce((s, x) => s + x.base1000 * x.custoUnit, 0);
-            const custoLiquidoLote = custoLitro * fatorVol;
-            const liqPorUn = custoLitro * (f.frascoMl / 1000);
-            const totalComponentes = f.componentes.reduce((s, c) => s + c.custoUnit, 0);
-            const totalGeral = liqPorUn + totalComponentes;
-            const kitsTeoricos = Math.round(f.kitsTeoricosBase * fator
+        document.getElementById("listaFichas").innerHTML = fichasData.map((f) => {
+          const totalBase = f.formula.reduce((s, x) => s + x.base1000, 0);
+          const custoLitro = f.formula.reduce((s, x) => s + x.base1000 * x.custoUnit, 0);
+          const custoLiquidoLote = custoLitro * fatorVol;
+          const liqPorUn = custoLitro * (f.frascoMl / 1000);
+          const totalComponentes = f.componentes.reduce((s, c) => s + c.custoUnit, 0);
+          const totalGeral = liqPorUn + totalComponentes;
+          const kitsTeoricos = Math.round(f.kitsTeoricosBase * fatorVol);
+
+          const linhasFormula = f.formula.map((item) => {
+            const prop = totalBase > 0 ? (item.base1000 / totalBase) * 100 : 0;
+            const qtdSim = item.base1000 * fatorVol;
+            const custoItemSim = qtdSim * item.custoUnit;
+            return `
+              <tr>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td>Formulação e custo do líquido</td>
+                <td><strong>${item.mp}</strong></td>
+                <td class="num">${fmtNum(item.base1000, 1)}</td>
+                <td class="num auto-col">${fmtNum(prop, 1)}%</td>
+                <td class="num">${fmtBrl(item.custoUnit, 4)}</td>
+                <td class="num auto-col">${fmtBrl(custoItemSim, 2)}</td>
+                <td class="num auto-col">${fmtNum(qtdSim, 1)} mL</td>
+              </tr>
+            `;
+          }).join("");
+
+          const linhasComp = f.componentes.map((c) => {
+            const qtdTotalSim = c.qtd * kitsTeoricos;
+            return `
+              <tr>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td>Componentes do kit</td>
+                <td>${c.mp}</td>
+                <td class="num">${fmtNum(c.qtd, c.qtd < 1 ? 2 : 0)}</td>
+                <td class="num auto-col">—</td>
+                <td class="num">${fmtBrl(c.custoUnit, 4)}</td>
+                <td class="num auto-col">${fmtBrl(c.custoUnit, 2)}</td>
+                <td class="num auto-col">${fmtNum(qtdTotalSim, 0)} un</td>
+              </tr>
+            `;
+          }).join("");
+
+          return `
+            <div class="ficha-card">
+              <div class="ficha-top">
+                <div>Ficha / Cód.</div>
+                <div>Produto</div>
+                <div>Frasco (mL)</div>
+                <div>Composição Kit</div>
+                <div>Matéria-Prima / Insumo</div>
+                <div class="num">Base 1.000 mL</div>
+                <div class="num">Proporção (%)</div>
+                <div class="num">Custo Unit. (R$)</div>
+                <div class="num">Custo Lote / Kit</div>
+                <div class="num">Qtd. p/ ${fmtNum(volDesejado, 0)} mL</div>
+              </div>
+
+              <div class="ficha-resumo-row">
+                <div><strong>${f.ft}</strong></div>
+                <div><strong>TOTAL — ${f.produto}</strong></div>
+                <div><strong>${f.frascoMl}</strong></div>
+                <div><em>${kitsTeoricos} kits teóricos no lote</em></div>
+                <div class="auto-col">Custo Líquido / L e Custo Kit:</div>
+                <td class="num auto-col">${fmtNum(totalBase, 1)}</td>
+                <td class="num auto-col">100,0%</td>
+                <td class="num auto-col">—</td>
+                <td class="num auto-col">${fmtBrl(custoLiquidoLote, 2)} (L: ${fmtBrl(custoLitro, 2)})</td>
+                <td class="num auto-col">Liq/un: ${fmtBrl(liqPorUn, 6)}</td>
+              </div>
+
+              <div class="ficha-corpo">
+                <div class="label-box">
+                  <div class="label-mock" style="background:${f.corLabel};">
+                    <div class="lm-brand">ISOPRO SPRAY</div>
+                    <div class="lm-line">${f.subLabel}</div>
+                    <div class="lm-vol">${f.frascoMl} mL</div>
+                  </div>
+                  <span style="font-size:10.5px;color:var(--muted);text-align:center;">Identificação visual ${f.ft}</span>
+                </div>
+
+                <div class="table-wrap">
+                  <table>
+                    <tbody>
+                      ${linhasFormula}
+                      ${linhasComp}
+                      <tr class="total-comp">
+                        <td colspan="8" style="text-align:right;">TOTAL COMPONENTES (POR KIT):</td>
+                        <td class="num">${fmtBrl(totalComponentes, 4)}</td>
+                        <td class="num">Líquido/un: ${fmtBrl(liqPorUn, 4)}</td>
+                      </tr>
+                      <tr class="total-geral">
+                        <td colspan="8" style="text-align:right;">TOTAL UNITÁRIO (LÍQUIDO + COMPONENTES):</td>
+                        <td class="num">${fmtBrl(totalGeral, 4)}</td>
+                        <td class="num">Lote Liq.: ${fmtBrl(custoLiquidoLote, 2)}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderRt() {
+        document.getElementById("tbodyRt").innerHTML = validacaoRtData.map((r) => `
+          <tr>
+            <td><strong>${r.codigo}</strong></td>
+            <td><strong>${r.produto}</strong></td>
+            <td>${r.enq}</td>
+            <td>${r.ph}</td>
+            <td>${r.dens}</td>
+            <td>${r.fds}</td>
+            <td>${r.val}</td>
+            <td><span class="badge ${r.ok ? "badge-ok" : "badge-warn"}">${r.status}</span></td>
+            <td>${r.crq}</td>
+            <td>${r.data || "—"}</td>
+            <td>${r.obs}</td>
+          </tr>
+        `).join("");
+      }
+
+      simVolumeMl.addEventListener("input", renderFichas);
+      btnResetVol.addEventListener("click", () => {
+        simVolumeMl.value = "1000";
+        renderFichas();
+      });
+
+      const nfListaFormula = document.getElementById("nfListaFormula");
+      const nfListaComp = document.getElementById("nfListaComp");
+      const btnAddLinhaFormula = document.getElementById("btnAddLinhaFormula");
+      const btnAddLinhaComp = document.getElementById("btnAddLinhaComp");
+      const btnLimparNovoProduto = document.getElementById("btnLimparNovoProduto");
+      const formNovoProduto = document.getElementById("formNovoProduto");
+      const nfResumoTotais = document.getElementById("nfResumoTotais");
+      const nfStatusMsg = document.getElementById("nfStatusMsg");
+
+      let custosComprasCache = [];
+
+      async function carregarCustosCache() {
+        try {
+          if (typeof pcp.buscarTabelaPcp !== "function" || typeof pcp.lerSessaoSupabaseSalva !== "function") return;
+          const sess = pcp.lerSessaoSupabaseSalva();
+          if (!sess) return;
+          const rows = await pcp.buscarTabelaPcp(sess, "pcp_custos_compras", "order=data_referencia.desc,criado_em.desc&limit=500");
+          if (Array.isArray(rows)) custosComprasCache = rows;
+        } catch (_) {}
+      }
+
+      function buscarCustoCompra(nomeItem, fallback) {
+        const chave = String(nomeItem || "").trim().toLowerCase();
+        if (!chave) return Number(fallback || 0);
+        const matches = custosComprasCache.filter((r) => String(r.item_nome || "").trim().toLowerCase() === chave);
+        if (!matches.length) return Number(fallback || 0);
+        const vigentes = matches.filter((r) => r.vigente !== false);
+        const lista = vigentes.length ? vigentes : matches;
+        const maior = Math.max(...lista.map((r) => Number(r.custo_unitario || 0)));
+        return maior > 0 ? maior : Number(fallback || 0);
+      }
+
+      function lerNovaFichaForm() {
+        const frascoMl = Math.max(0.1, Number(document.getElementById("nfFrascoMl").value || 30));
+        const formula = Array.from(nfListaFormula.querySelectorAll(".nf-item-f"))
+          .map((row) => ({
+            mp: row.querySelector(".nf-f-mp").value.trim(),
+            unidade: "mL",
+            base1000: Number(row.querySelector(".nf-f-base").value || 0),
+            custoUnit: Number(row.querySelector(".nf-f-custo").value || 0)
+          }))
+          .filter((x) => x.mp.length > 0);
+
+        const componentes = Array.from(nfListaComp.querySelectorAll(".nf-item-c"))
+          .map((row) => ({
+            mp: row.querySelector(".nf-c-mp").value.trim(),
+            unidade: row.querySelector(".nf-c-unid").value || "un",
+            qtd: Number(row.querySelector(".nf-c-qtd").value || 0),
+            custoUnit: Number(row.querySelector(".nf-c-custo").value || 0)
+          }))
+          .filter((x) => x.mp.length > 0);
+
+        const custoLitro = formula.reduce((s, x) => s + x.base1000 * x.custoUnit, 0);
+        const liqPorUn = custoLitro * (frascoMl / 1000);
+        const totalComponentes = componentes.reduce((s, c) => s + c.custoUnit * c.qtd, 0);
+        const totalUnitario = Number((liqPorUn + totalComponentes).toFixed(4));
+
+        return {
+          sku: document.getElementById("nfSku").value.trim().toUpperCase(),
+          ft: document.getElementById("nfCodigoFt").value.trim(),
+          produto: document.getElementById("nfProduto").value.trim(),
+          categoria: document.getElementById("nfCategoria").value.trim() || "Personalizado",
+          frascoMl,
+          kitsTeoricosBase: Math.max(1, Math.floor(1000 / frascoMl)),
+          corLabel: document.getElementById("nfCorLabel").value,
+          subLabel: document.getElementById("nfSubLabel").value.trim() || document.getElementById("nfProduto").value.trim(),
+          formula,
+          componentes,
+          custoLitro,
+          liqPorUn,
+          totalComponentes,
+          totalUnitario
+        };
+      }
+
+      function atualizarTotaisNovaFicha() {
+        const d = lerNovaFichaForm();
+        nfListaFormula.querySelectorAll(".nf-item-f").forEach((row) => {
+          const base = Number(row.querySelector(".nf-f-base").value || 0);
+          const custo = Number(row.querySelector(".nf-f-custo").value || 0);
+          row.querySelector(".nf-f-subtotal").value = fmtBrl(base * custo, 2);
+        });
+        nfListaComp.querySelectorAll(".nf-item-c").forEach((row) => {
+          const qtd = Number(row.querySelector(".nf-c-qtd").value || 0);
+          const custo = Number(row.querySelector(".nf-c-custo").value || 0);
+          row.querySelector(".nf-c-subtotal").value = fmtBrl(qtd * custo, 4);
+        });
+
+        nfResumoTotais.innerHTML = `
+          <span>Líquido / L: <strong>${fmtBrl(d.custoLitro, 2)}</strong></span>
+          <span>Líquido / un: <strong>${fmtBrl(d.liqPorUn, 4)}</strong></span>
+          <span>Componentes / kit: <strong>${fmtBrl(d.totalComponentes, 4)}</strong></span>
+          <span>Total Unitário: <strong>${fmtBrl(d.totalUnitario, 4)}</strong></span>
+        `;
+      }
+
+      function criarLinhaFormula(item = {}) {
+        const row = document.createElement("div");
+        row.className = "nf-row-f nf-item-f";
+        const mp = item.mp || "";
+        const base = item.base1000 ?? 0;
+        const custo = item.custoUnit ?? (mp ? buscarCustoCompra(mp, 0) : 0);
+
+        row.innerHTML = `
+          <input type="text" class="nf-f-mp" placeholder="Ex.: Álcool isopropílico 99,8%" value="${mp.replace(/"/g, "&quot;")}" />
+          <input type="number" class="nf-f-base" min="0" step="0.1" value="${base}" />
+          <input type="number" class="nf-f-custo" min="0" step="0.000001" value="${custo}" />
+          <input type="text" class="nf-f-subtotal" readonly style="background:var(--auto-bg);border-color:var(--auto-border);text-align:right;font-weight:700;" value="R$ 0,00" />
+          <button type="button" class="btn btn-danger nf-del-f">Remover</button>
+        `;
+
+        const inpMp = row.querySelector(".nf-f-mp");
+        const inpCusto = row.querySelector(".nf-f-custo");
+        inpMp.addEventListener("change", () => {
+          const encontrado = buscarCustoCompra(inpMp.value, Number(inpCusto.value || 0));
+          if (encontrado > 0) inpCusto.value = encontrado;
+          atualizarTotaisNovaFicha();
+        });
+        row.querySelector(".nf-f-base").addEventListener("input", atualizarTotaisNovaFicha);
+        inpCusto.addEventListener("input", atualizarTotaisNovaFicha);
+        row.querySelector(".nf-del-f").addEventListener("click", () => {
+          row.remove();
+          atualizarTotaisNovaFicha();
+        });
+
+        nfListaFormula.appendChild(row);
+        atualizarTotaisNovaFicha();
+      }
+
+      function criarLinhaComp(comp = {}) {
+        const row = document.createElement("div");
+        row.className = "nf-row-c nf-item-c";
+        const mp = comp.mp || "";
+        const unid = comp.unidade || "un";
+        const qtd = comp.qtd ?? 1;
+        const custo = comp.custoUnit ?? (mp ? buscarCustoCompra(mp, 0) : 0);
+
+        row.innerHTML = `
+          <input type="text" class="nf-c-mp" placeholder="Ex.: Frasco spray PET 30 mL + válvula" value="${mp.replace(/"/g, "&quot;")}" />
+          <select class="nf-c-unid">
+            <option value="un" ${unid === "un" ? "selected" : ""}>un</option>
+            <option value="mL" ${unid === "mL" ? "selected" : ""}>mL</option>
+            <option value="fl" ${unid === "fl" ? "selected" : ""}>fl</option>
+            <option value="g" ${unid === "g" ? "selected" : ""}>g</option>
+          </select>
+          <input type="number" class="nf-c-qtd" min="0" step="0.0001" value="${qtd}" />
+          <input type="number" class="nf-c-custo" min="0" step="0.000001" value="${custo}" />
+          <input type="text" class="nf-c-subtotal" readonly style="background:var(--auto-bg);border-color:var(--auto-border);text-align:right;font-weight:700;" value="R$ 0,0000" />
+          <button type="button" class="btn btn-danger nf-del-c">Remover</button>
+        `;
+
+        const inpMp = row.querySelector(".nf-c-mp");
+        const inpCusto = row.querySelector(".nf-c-custo");
+        inpMp.addEventListener("change", () => {
+          const encontrado = buscarCustoCompra(inpMp.value, Number(inpCusto.value || 0));
+          if (encontrado > 0) inpCusto.value = encontrado;
+          atualizarTotaisNovaFicha();
+        });
+        row.querySelector(".nf-c-qtd").addEventListener("input", atualizarTotaisNovaFicha);
+        inpCusto.addEventListener("input", atualizarTotaisNovaFicha);
+        row.querySelector(".nf-del-c").addEventListener("click", () => {
+          row.remove();
+          atualizarTotaisNovaFicha();
+        });
+
+        nfListaComp.appendChild(row);
+        atualizarTotaisNovaFicha();
+      }
+
+      function limparNovoProduto() {
+        formNovoProduto.reset();
+        document.getElementById("nfCategoria").value = "Eletrônico";
+        document.getElementById("nfFrascoMl").value = "30";
+        document.getElementById("nfSubLabel").value = "LIMPA • PROTEGE • SEM RESÍDUOS";
+        nfListaFormula.innerHTML = "";
+        nfListaComp.innerHTML = "";
+        criarLinhaFormula({ mp: "Água desmineralizada", base1000: 900 });
+        criarLinhaFormula({ mp: "Álcool isopropílico 99,8%", base1000: 100 });
+        criarLinhaComp({ mp: "Frasco spray PET 30 mL + válvula", unidade: "un", qtd: 1 });
+        criarLinhaComp({ mp: "Flanelas microfibra", unidade: "un", qtd: 1 });
+        atualizarTotaisNovaFicha();
+      }
+
+      formNovoProduto.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        nfStatusMsg.textContent = "Gravando produto e ficha técnica...";
+        nfStatusMsg.className = "";
+
+        const d = lerNovaFichaForm();
+        if (!d.sku || !d.produto) {
+          nfStatusMsg.textContent = "Preencha SKU e Nome do Produto.";
+          nfStatusMsg.className = "nf-msg-err";
+          return;
+        }
+        if (!d.formula.length && !d.componentes.length) {
+          nfStatusMsg.textContent = "Adicione pelo menos uma formulação ou componente.";
+          nfStatusMsg.className = "nf-msg-err";
+          return;
+        }
+
+        const sess = typeof p
