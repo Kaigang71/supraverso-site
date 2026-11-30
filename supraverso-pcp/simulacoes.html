@@ -276,6 +276,32 @@
         padding: 16px 14px 36px;
       }
     }
+
+    .obs-pendente {
+      background: rgba(250, 204, 21, 0.22);
+      border: 1px dashed #eab308;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #fde047;
+      display: inline-block;
+    }
+
+    body.light-theme .obs-pendente {
+      background: #fef9c3;
+      border-color: #ca8a04;
+      color: #854d0e;
+    }
+
+    tr.row-pendente td {
+      background: rgba(250, 204, 21, 0.08);
+    }
+
+    body.light-theme tr.row-pendente td {
+      background: rgba(254, 249, 195, 0.55);
+    }
+
   </style>
 </head>
 <body>
@@ -322,6 +348,18 @@
           </p>
         </div>
         <button type="button" class="btn" id="btnAtualizarSim">Atualizar cenários</button>
+      </div>
+
+            <div class="card" style="padding: 12px 16px; border-left: 4px solid #eab308;">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;">
+          <strong style="font-size: 13px;">Leitura das Fórmulas (Simulação 24 Meses)</strong>
+          <span class="obs-pendente">AMARELINHO = PONTO A CONFERIR / NÃO DISTINGUIDO NA BASE ATUAL</span>
+        </div>
+        <div style="font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px;">
+          <span class="obs-pendente">Fórmula atual: juros compostos mensais (1 + cresc%)^(m-1) — conferir se a aba 24m usa degrau/trimestre/meta fixa</span>
+          <span class="obs-pendente">Custos/preços unitários: valores padrão editáveis (R$ 3,50 / R$ 7,20 e R$ 12 / R$ 24) — conferir vínculo com FT-001..004 e FIN-001</span>
+          <span class="obs-pendente">Litros/mês: 0,005 L (5 mL) + 0,030 L (30 mL) sem perda de envase/lote — conferir critério na planilha</span>
+        </div>
       </div>
 
       <div class="kpi-grid">
@@ -557,8 +595,8 @@
         els.kpiMargemPct.textContent = `${core.formatarNumero(margemPct, 1)}% sobre receita`;
 
         els.tbodyCronograma.innerHTML = linhas.map((l) => `
-          <tr>
-            <td>Mês ${l.m}</td>
+          <tr class="${l.m > 1 ? "row-pendente" : ""}">
+            <td>Mês ${l.m} ${l.m > 1 ? '<span class="obs-pendente" title="Projeção composta por (1 + taxa)^(m-1); confirmar regra exata da aba 24m">obs. fórmula</span>' : ''}</td>
             <td>${core.formatarNumero(l.totalUn, 0)}</td>
             <td>${core.formatarNumero(l.un5, 0)}</td>
             <td>${core.formatarNumero(l.un30, 0)}</td>
