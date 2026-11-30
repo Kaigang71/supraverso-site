@@ -533,4 +533,433 @@
         kpiFatSplit: document.getElementById("kpiFatSplit"),
         kpiCusto24: document.getElementById("kpiCusto24"),
         kpiDisplaysTotal: document.getElementById("kpiDisplaysTotal"),
-        kpiMargem24: document.getElement
+        kpiMargem24: document.getElementById("kpiMargem24"),
+        kpiMargemPct: document.getElementById("kpiMargemPct"),
+        kpiNovosMes: document.getElementById("kpiNovosMes"),
+        kpiEntradaMes: document.getElementById("kpiEntradaMes"),
+        kpiQtdCenarios: document.getElementById("kpiQtdCenarios"),
+        formSimulacao: document.getElementById("formSimulacao"),
+        btnNovoCenario: document.getElementById("btnNovoCenario"),
+        btnCalcularSim: document.getElementById("btnCalcularSim"),
+        simId: document.getElementById("simId"),
+        simNome: document.getElementById("simNome"),
+        simHorizonte: document.getElementById("simHorizonte"),
+        simComboDia: document.getElementById("simComboDia"),
+        simTratDia: document.getElementById("simTratDia"),
+        simDiasUteis: document.getElementById("simDiasUteis"),
+        simTaxaRec: document.getElementById("simTaxaRec"),
+        simMinRecompra: document.getElementById("simMinRecompra"),
+        simKitsDisplay: document.getElementById("simKitsDisplay"),
+        simCustoDisplay: document.getElementById("simCustoDisplay"),
+        simFatDisplay: document.getElementById("simFatDisplay"),
+        simMargemDisplay: document.getElementById("simMargemDisplay"),
+        simObs: document.getElementById("simObs"),
+        msgSim: document.getElementById("msgSim"),
+        tbodySimulacoes: document.getElementById("tbodySimulacoes"),
+        tbodyCronograma: document.getElementById("tbodyCronograma"),
+        tfootCronograma: document.getElementById("tfootCronograma")
+      };
+
+      const fmtMoeda = (v) => typeof core.formatarMoeda === "function"
+        ? core.formatarMoeda(v)
+        : Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+      const fmtNum = (v, dec = 0) => typeof core.formatarNumero === "function"
+        ? core.formatarNumero(v, dec)
+        : Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+
+      const esc = (v) => typeof core.escaparHtml === "function"
+        ? core.escaparHtml(String(v ?? ""))
+        : String(v ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+
+      function bloquear() {
+        if (typeof core.marcarDesbloqueado === "function") {
+          core.marcarDesbloqueado(false);
+        }
+        window.location.replace("index.html");
+      }
+
+      function aplicarDadosExternosMix(payload) {
+        if (!payload || typeof payload !== "object") return false;
+        let alterou = false;
+
+        if (typeof payload.custoMedioDisplay === "number" && !Number.isNaN(payload.custoMedioDisplay)) {
+          els.simCustoDisplay.value = Number(payload.custoMedioDisplay).toFixed(4);
+          alterou = true;
+        }
+        if (typeof payload.faturamentoMedioDisplay === "number" && !Number.isNaN(payload.faturamentoMedioDisplay)) {
+          els.simFatDisplay.value = Number(payload.faturamentoMedioDisplay).toFixed(4);
+          alterou = true;
+        }
+        if (typeof payload.mediaKitsDisplay === "number" && !Number.isNaN(payload.mediaKitsDisplay)) {
+          els.simKitsDisplay.value = Number(payload.mediaKitsDisplay).toFixed(2);
+          alterou = true;
+        }
+        if (alterou) {
+          els.badgeFonteMix.textContent = `Origem unitária: ${payload.origem || "Visita_Entrada_e_Mix / COM-001"}`;
+          calcularProjecao();
+        }
+        return alterou;
+      }
+
+      function solicitarDadosExternos() {
+        const cached = bridge.get("mix_unitarios_display");
+        if (cached && aplicarDadosExternosMix(cached)) return;
+
+        window.dispatchEvent(new CustomEvent("pcp:solicitar-parametros-mix", {
+          detail: { origem: "simulacoes", diasUteis: Number(els.simDiasUteis.value || 12) }
+        }));
+      }
+
+      function calcularProjecao() {
+        const meses = Math.max(1, Math.min(60, Number(els.simHorizonte.value || 24)));
+        const comboDia = Math.max(0, Number(els.simComboDia.value || 0));
+        const tratDia = Math.max(0, Number(els.simTratDia.value || 0));
+        const diasUteis = Math.max(0, Number(els.simDiasUteis.value || 0));
+        const taxaRec = Math.max(0, Number(els.simTaxaRec.value || 0)) / 100;
+        const minRecompra = Math.max(0, Number(els.simMinRecompra.value || 0));
+        const kitsDisplay = Math.max(0, Number(els.simKitsDisplay.value || 0));
+        const custoDisplay = Math.max(0, Number(els.simCustoDisplay.value || 0));
+        const fatDisplay = Math.max(0, Number(els.simFatDisplay.value || 0));
+        const margemDisplay = fatDisplay - custoDisplay;
+
+        els.simMargemDisplay.value = fmtMoeda(margemDisplay);
+
+        const dispEntradaMes = ((comboDia * 2) + (tratDia * 1)) * diasUteis;
+        const novosMes = (comboDia + tratDia) * diasUteis;
+
+        els.resumoBaseMes.textContent = `Entrada/Mês: ${fmtNum(dispEntradaMes, 0)} disp. • Novos/Mês: ${fmtNum(novosMes, 0)} clientes`;
+        els.kpiNovosMes.textContent = fmtNum(novosMes, 0);
+        els.kpiEntradaMes.textContent = `${fmtNum(dispEntradaMes, 0)} displays de entrada/mês`;
+
+        let baseRecAcum = 0;
+        let totNovos = 0;
+        let totBaseRec = 0;
+        let totAtivos = 0;
+        let totEntrada = 0;
+        let totRecompra = 0;
+        let totDisplays = 0;
+        let totKits = 0;
+        let totCusto = 0;
+        let totFatEntrada = 0;
+        let totMgEntrada = 0;
+        let totFatRec = 0;
+        let totMgRec = 0;
+        let totFat = 0;
+        let totMargem = 0;
+
+        const linhas = [];
+
+        for (let m = 1; m <= meses; m++) {
+          const baseRecMes = m === 1 ? 0 : baseRecAcum + (taxaRec * novosMes);
+          const ativosMes = novosMes + baseRecMes;
+          const entradaMes = dispEntradaMes;
+          const recompraMes = baseRecMes * minRecompra;
+          const displaysMes = entradaMes + recompraMes;
+          const kitsMes = displaysMes * kitsDisplay;
+          const custoMes = displaysMes * custoDisplay;
+          const fatEntradaMes = entradaMes * fatDisplay;
+          const mgEntradaMes = entradaMes * margemDisplay;
+          const fatRecMes = recompraMes * fatDisplay;
+          const mgRecMes = recompraMes * margemDisplay;
+          const fatMes = fatEntradaMes + fatRecMes;
+          const margemMes = mgEntradaMes + mgRecMes;
+
+          totNovos += novosMes;
+          totBaseRec += baseRecMes;
+          totAtivos += ativosMes;
+          totEntrada += entradaMes;
+          totRecompra += recompraMes;
+          totDisplays += displaysMes;
+          totKits += kitsMes;
+          totCusto += custoMes;
+          totFatEntrada += fatEntradaMes;
+          totMgEntrada += mgEntradaMes;
+          totFatRec += fatRecMes;
+          totMgRec += mgRecMes;
+          totFat += fatMes;
+          totMargem += margemMes;
+
+          baseRecAcum = baseRecMes;
+
+          linhas.push({
+            m,
+            novosMes,
+            baseRecMes,
+            ativosMes,
+            entradaMes,
+            recompraMes,
+            displaysMes,
+            kitsMes,
+            custoMes,
+            fatEntradaMes,
+            mgEntradaMes,
+            fatRecMes,
+            mgRecMes,
+            fatMes,
+            margemMes
+          });
+        }
+
+        const margemPct = totFat > 0 ? (totMargem / totFat) * 100 : 0;
+
+        els.kpiReceita24.textContent = fmtMoeda(totFat);
+        els.kpiFatSplit.textContent = `Entrada: ${fmtMoeda(totFatEntrada)} • Recorrência: ${fmtMoeda(totFatRec)}`;
+        els.kpiCusto24.textContent = fmtMoeda(totCusto);
+        els.kpiDisplaysTotal.textContent = `${fmtNum(totDisplays, 0)} displays • ${fmtNum(totKits, 0)} kits`;
+        els.kpiMargem24.textContent = fmtMoeda(totMargem);
+        els.kpiMargemPct.textContent = `${fmtNum(margemPct, 1)}% sobre faturamento`;
+
+        els.tbodyCronograma.innerHTML = linhas.map((l) => `
+          <tr>
+            <td>Mês ${l.m}</td>
+            <td>${fmtNum(l.novosMes, 0)}</td>
+            <td>${fmtNum(l.baseRecMes, 1)}</td>
+            <td>${fmtNum(l.ativosMes, 1)}</td>
+            <td>${fmtNum(l.entradaMes, 0)}</td>
+            <td>${fmtNum(l.recompraMes, 1)}</td>
+            <td>${fmtNum(l.displaysMes, 1)}</td>
+            <td>${fmtNum(l.kitsMes, 1)}</td>
+            <td>${fmtMoeda(l.custoMes)}</td>
+            <td>${fmtMoeda(l.fatEntradaMes)}</td>
+            <td>${fmtMoeda(l.mgEntradaMes)}</td>
+            <td>${fmtMoeda(l.fatRecMes)}</td>
+            <td>${fmtMoeda(l.mgRecMes)}</td>
+            <td><strong>${fmtMoeda(l.fatMes)}</strong></td>
+            <td><strong>${fmtMoeda(l.margemMes)}</strong></td>
+          </tr>
+        `).join("");
+
+        els.tfootCronograma.innerHTML = `
+          <tr>
+            <td>TOTAL (${meses}m)</td>
+            <td>${fmtNum(totNovos, 0)}</td>
+            <td>${fmtNum(totBaseRec, 1)}</td>
+            <td>${fmtNum(totAtivos, 1)}</td>
+            <td>${fmtNum(totEntrada, 0)}</td>
+            <td>${fmtNum(totRecompra, 1)}</td>
+            <td>${fmtNum(totDisplays, 1)}</td>
+            <td>${fmtNum(totKits, 1)}</td>
+            <td>${fmtMoeda(totCusto)}</td>
+            <td>${fmtMoeda(totFatEntrada)}</td>
+            <td>${fmtMoeda(totMgEntrada)}</td>
+            <td>${fmtMoeda(totFatRec)}</td>
+            <td>${fmtMoeda(totMgRec)}</td>
+            <td>${fmtMoeda(totFat)}</td>
+            <td>${fmtMoeda(totMargem)}</td>
+          </tr>
+        `;
+
+        const payload = {
+          horizonte_meses: meses,
+          mix_5ml_pct: 75,
+          mix_30ml_pct: 25,
+          volume_mensal_base: Math.round(dispEntradaMes),
+          preco_medio_5ml: Number(fatDisplay.toFixed(4)),
+          preco_medio_30ml: Number(fatDisplay.toFixed(4)),
+          custo_medio_5ml: Number(custoDisplay.toFixed(4)),
+          custo_medio_30ml: Number(custoDisplay.toFixed(4)),
+          receita_projetada_24m: Number(totFat.toFixed(2)),
+          custo_projetado_24m: Number(totCusto.toFixed(2)),
+          margem_projetada_24m: Number(totMargem.toFixed(2)),
+          parametros_json: {
+            modelo: "visita_entrada_vs_recorrencia",
+            combo_optico_eletronico_dia: comboDia,
+            visitas_tratamento_30ml_dia: tratDia,
+            dias_uteis_mes: diasUteis,
+            taxa_conversao_recorrencia_pct: Number((taxaRec * 100).toFixed(2)),
+            min_displays_recompra: minRecompra,
+            media_kits_display: kitsDisplay,
+            custo_medio_display: custoDisplay,
+            faturamento_atacado_display: fatDisplay,
+            margem_bruta_display: margemDisplay,
+            totais: {
+              clientes_novos: totNovos,
+              base_recorrente_acumulada: totBaseRec,
+              clientes_ativos_acumulados: totAtivos,
+              displays_entrada: totEntrada,
+              displays_recompra: totRecompra,
+              total_displays: totDisplays,
+              total_kits: totKits,
+              faturamento_entrada: Number(totFatEntrada.toFixed(2)),
+              margem_entrada: Number(totMgEntrada.toFixed(2)),
+              faturamento_recorrencia: Number(totFatRec.toFixed(2)),
+              margem_recorrencia: Number(totMgRec.toFixed(2))
+            },
+            cronograma: linhas.map((l) => ({
+              mes: l.m,
+              displays_entrada: l.entradaMes,
+              displays_recompra: l.recompraMes,
+              total_displays: l.displaysMes,
+              total_kits: l.kitsMes,
+              faturamento_mes: Number(l.fatMes.toFixed(2)),
+              margem_mes: Number(l.margemMes.toFixed(2))
+            }))
+          }
+        };
+
+        bridge.set("simulacao_24m_ativa", payload);
+        window.dispatchEvent(new CustomEvent("pcp:simulacao-atualizada", {
+          detail: payload
+        }));
+
+        return payload;
+      }
+
+      function renderCenarios() {
+        els.kpiQtdCenarios.textContent = String(cenariosCache.length);
+        if (!cenariosCache.length) {
+          els.tbodySimulacoes.innerHTML = `<tr><td colspan="7" style="color: var(--muted);">Nenhum cenário salvo em pcp_simulacoes.</td></tr>`;
+          return;
+        }
+
+        els.tbodySimulacoes.innerHTML = cenariosCache.map((c) => {
+          const p = c.parametros_json || {};
+          const novosMes = p.combo_optico_eletronico_dia !== undefined && p.visitas_tratamento_30ml_dia !== undefined && p.dias_uteis_mes !== undefined
+            ? (Number(p.combo_optico_eletronico_dia) + Number(p.visitas_tratamento_30ml_dia)) * Number(p.dias_uteis_mes)
+            : "—";
+          return `
+            <tr>
+              <td><strong>${esc(c.nome_cenario)}</strong></td>
+              <td>${novosMes === "—" ? "—" : fmtNum(novosMes, 0)}</td>
+              <td>${fmtNum(c.volume_mensal_base, 0)}</td>
+              <td>${fmtMoeda(c.receita_projetada_24m)}</td>
+              <td>${fmtMoeda(c.custo_projetado_24m)}</td>
+              <td><strong>${fmtMoeda(c.margem_projetada_24m)}</strong></td>
+              <td style="white-space: nowrap;">
+                <button type="button" class="btn" data-acao="carregar-sim" data-id="${esc(c.id)}">Carregar</button>
+                <button type="button" class="btn btn-danger" data-acao="excluir-sim" data-id="${esc(c.id)}">Excluir</button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      async function carregarCenarios() {
+        if (typeof core.buscarTabelaPcp !== "function") return;
+        try {
+          const dados = await core.buscarTabelaPcp(sessaoAtiva, "pcp_simulacoes", "order=criado_em.desc");
+          cenariosCache = Array.isArray(dados) ? dados : [];
+          renderCenarios();
+        } catch (err) {
+          els.msgSim.textContent = `Erro ao buscar cenários: ${err.message}`;
+          els.msgSim.className = "msg msg-err";
+        }
+      }
+
+      function limparFormulario() {
+        els.simId.value = "";
+        els.simNome.value = "";
+        els.simHorizonte.value = "24";
+        els.simComboDia.value = "3";
+        els.simTratDia.value = "2";
+        els.simDiasUteis.value = "12";
+        els.simTaxaRec.value = "50";
+        els.simMinRecompra.value = "5";
+        els.simKitsDisplay.value = "9";
+        els.simCustoDisplay.value = "15.0158";
+        els.simFatDisplay.value = "54.3913";
+        els.simObs.value = "";
+        els.msgSim.textContent = "";
+        els.badgeFonteMix.textContent = "Origem unitária: padrão local (pronto p/ Mix/COM-001)";
+        calcularProjecao();
+      }
+
+      [
+        els.simHorizonte,
+        els.simComboDia,
+        els.simTratDia,
+        els.simDiasUteis,
+        els.simTaxaRec,
+        els.simMinRecompra,
+        els.simKitsDisplay,
+        els.simCustoDisplay,
+        els.simFatDisplay
+      ].forEach((input) => {
+        input.addEventListener("input", calcularProjecao);
+      });
+
+      els.btnSincronizarMix.addEventListener("click", () => {
+        solicitarDadosExternos();
+        els.msgSim.textContent = "Solicitação enviada aos módulos de Mix / Custos / Cenários.";
+        els.msgSim.className = "msg";
+      });
+
+      window.addEventListener("pcp:resposta-parametros-mix", (e) => {
+        if (aplicarDadosExternosMix(e.detail)) {
+          els.msgSim.textContent = "Parâmetros unitários sincronizados com sucesso.";
+          els.msgSim.className = "msg msg-ok";
+        }
+      });
+
+      els.btnCalcularSim.addEventListener("click", calcularProjecao);
+      els.btnNovoCenario.addEventListener("click", limparFormulario);
+
+      els.formSimulacao.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        els.msgSim.textContent = "Salvando cenário no Supabase...";
+        els.msgSim.className = "msg";
+
+        const calc = calcularProjecao();
+        const payload = {
+          nome_cenario: els.simNome.value.trim(),
+          ...calc,
+          observacoes: els.simObs.value.trim() || null
+        };
+
+        try {
+          if (els.simId.value) {
+            await core.atualizarRegistroPcp(sessaoAtiva, "pcp_simulacoes", els.simId.value, payload);
+            els.msgSim.textContent = "Cenário atualizado com sucesso.";
+          } else {
+            await core.inserirRegistroPcp(sessaoAtiva, "pcp_simulacoes", payload);
+            els.msgSim.textContent = "Cenário salvo com sucesso.";
+          }
+          els.msgSim.className = "msg msg-ok";
+          await carregarCenarios();
+        } catch (err) {
+          els.msgSim.textContent = err.message;
+          els.msgSim.className = "msg msg-err";
+        }
+      });
+
+      els.tbodySimulacoes.addEventListener("click", async (e) => {
+        const btn = e.target.closest("button[data-acao]");
+        if (!btn) return;
+        const acao = btn.getAttribute("data-acao");
+        const id = btn.getAttribute("data-id");
+        const item = cenariosCache.find((c) => c.id === id);
+
+        if (acao === "carregar-sim" && item) {
+          const p = item.parametros_json || {};
+          els.simId.value = item.id;
+          els.simNome.value = item.nome_cenario || "";
+          els.simHorizonte.value = item.horizonte_meses ?? 24;
+          els.simComboDia.value = p.combo_optico_eletronico_dia ?? 3;
+          els.simTratDia.value = p.visitas_tratamento_30ml_dia ?? 2;
+          els.simDiasUteis.value = p.dias_uteis_mes ?? 12;
+          els.simTaxaRec.value = p.taxa_conversao_recorrencia_pct ?? 50;
+          els.simMinRecompra.value = p.min_displays_recompra ?? 5;
+          els.simKitsDisplay.value = p.media_kits_display ?? 9;
+          els.simCustoDisplay.value = p.custo_medio_display ?? (item.custo_medio_5ml ?? 15.0158);
+          els.simFatDisplay.value = p.faturamento_atacado_display ?? (item.preco_medio_5ml ?? 54.3913);
+          els.simObs.value = item.observacoes || "";
+          calcularProjecao();
+          els.msgSim.textContent = `Cenário carregado: ${item.nome_cenario}`;
+          els.msgSim.className = "msg";
+        } else if (acao === "excluir-sim" && item) {
+          if (!confirm(`Excluir o cenário "${item.nome_cenario}"?`)) return;
+          try {
+            await core.excluirRegistroPcp(sessaoAtiva, "pcp_simulacoes", id);
+            await carregarCenarios();
+          } catch (err) {
+            els.msgSim.textContent = err.message;
+            els.msgSim.className = "msg msg-err";
+          }
+        }
+      });
+
+      if (els.btnTema && typeof core.alternarTema === "function") {
+        els.btnTema.addEventListener("click", () => core.alternarTema(els.btnTema));
+      }
+      if (els
