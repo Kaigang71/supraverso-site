@@ -17,6 +17,8 @@
       --success: #16a34a;
       --warning: #d97706;
       --danger: #dc2626;
+      --amarelo-bg: rgba(234, 179, 8, 0.16);
+      --amarelo-border: #eab308;
       --radius: 12px;
     }
 
@@ -27,6 +29,8 @@
       --border: #cbd5e1;
       --text: #0f172a;
       --muted: #475569;
+      --amarelo-bg: #fef9c3;
+      --amarelo-border: #ca8a04;
     }
 
     *,
@@ -141,7 +145,7 @@
     }
 
     .container {
-      max-width: 1280px;
+      max-width: 1360px;
       margin: 0 auto;
       padding: 22px 20px 44px;
     }
@@ -169,15 +173,21 @@
       font-family: inherit;
     }
 
+    .form-group input.campo-amarelo {
+      background: var(--amarelo-bg);
+      border-color: var(--amarelo-border);
+      font-weight: 700;
+    }
+
     .grid-4 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
       gap: 12px;
     }
 
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
       gap: 14px;
       margin-bottom: 22px;
     }
@@ -231,19 +241,25 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 13px;
+      font-size: 12.5px;
     }
 
     th, td {
-      padding: 9px 10px;
+      padding: 8px 9px;
       border-bottom: 1px solid var(--border);
       text-align: left;
+      white-space: nowrap;
     }
 
     th {
       color: var(--muted);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
+    }
+
+    tfoot td {
+      font-weight: 700;
+      background: var(--surface-2);
     }
 
     .msg {
@@ -316,7 +332,7 @@
     <section id="pcpSimApp">
       <div class="card-header" style="margin-bottom: 18px;">
         <div>
-          <h1 style="font-size: 22px;">Simulações e Cenários (24 Meses • 5 ml vs. 30 ml)</h1>
+          <h1 style="font-size: 22px;">Simulações e Cenários (24 Meses • Visita de Entrada vs. Recorrência)</h1>
           <p style="font-size: 13px; color: var(--muted);" id="pcpSessaoInfo">
             Tabela pcp_simulacoes conectada.
           </p>
@@ -326,19 +342,24 @@
 
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-label">Receita Projetada (24m)</div>
+          <div class="kpi-label">Faturamento Total (Horizonte)</div>
           <div class="kpi-value" id="kpiReceita24">R$ 0,00</div>
-          <div class="kpi-sub" id="kpiVolMensal">0 un/mês no mês 1</div>
+          <div class="kpi-sub" id="kpiFatSplit">Entrada: R$ 0,00 • Recorrência: R$ 0,00</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Custo Projetado (24m)</div>
+          <div class="kpi-label">Custo Produção Total</div>
           <div class="kpi-value" id="kpiCusto24">R$ 0,00</div>
-          <div class="kpi-sub" id="kpiLitros24">0,00 L de líquido em 24m</div>
+          <div class="kpi-sub" id="kpiDisplaysTotal">0 displays • 0 kits</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Margem Bruta Projetada (24m)</div>
+          <div class="kpi-label">Margem Bruta Total</div>
           <div class="kpi-value" id="kpiMargem24">R$ 0,00</div>
-          <div class="kpi-sub" id="kpiMargemPct">0,0% sobre receita</div>
+          <div class="kpi-sub" id="kpiMargemPct">0,0% sobre faturamento</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Clientes Novos / Mês</div>
+          <div class="kpi-value" id="kpiNovosMes">0</div>
+          <div class="kpi-sub" id="kpiEntradaMes">0 displays de entrada/mês</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Cenários Salvos no Banco</div>
@@ -358,45 +379,49 @@
           <div class="grid-4">
             <div class="form-group">
               <label for="simNome">Nome do Cenário</label>
-              <input type="text" id="simNome" placeholder="Ex.: Base Conservador 5ml/30ml" required />
+              <input type="text" id="simNome" placeholder="Ex.: Base 24m (3 Combo + 2 Tratamento)" required />
             </div>
             <div class="form-group">
               <label for="simHorizonte">Horizonte (meses)</label>
               <input type="number" id="simHorizonte" min="1" max="60" value="24" required />
             </div>
             <div class="form-group">
-              <label for="simVolumeBase">Volume Mensal Base Mês 1 (un)</label>
-              <input type="number" id="simVolumeBase" min="0" step="1" value="1000" required />
+              <label for="simComboDia">Clientes Combo Óptico+Eletrônico / Dia</label>
+              <input type="number" id="simComboDia" min="0" step="1" value="3" required />
             </div>
             <div class="form-group">
-              <label for="simCrescimentoMensal">Crescimento Mensal (%)</label>
-              <input type="number" id="simCrescimentoMensal" step="0.1" value="5" required />
+              <label for="simTratDia">Visitas Tratamento (30 ml) / Dia</label>
+              <input type="number" id="simTratDia" min="0" step="1" value="2" required />
             </div>
             <div class="form-group">
-              <label for="simMix5">Mix 5 ml (%)</label>
-              <input type="number" id="simMix5" min="0" max="100" step="0.1" value="40" required />
+              <label for="simDiasUteis">Dias Úteis de Visita / Mês</label>
+              <input type="number" id="simDiasUteis" min="1" max="31" step="1" value="12" required />
             </div>
             <div class="form-group">
-              <label for="simMix30">Mix 30 ml (%)</label>
-              <input type="number" id="simMix30" min="0" max="100" step="0.1" value="60" required />
+              <label for="simTaxaRec">Taxa Conversão Recorrência (%)</label>
+              <input type="number" id="simTaxaRec" min="0" max="100" step="0.1" value="50" required />
             </div>
             <div class="form-group">
-              <label for="simPreco5">Preço Médio 5 ml (R$)</label>
-              <input type="number" id="simPreco5" min="0" step="0.01" value="12.00" required />
+              <label for="simMinRecompra">Mínimo Displays / Recompra Cliente</label>
+              <input type="number" id="simMinRecompra" min="0" step="1" value="5" required />
             </div>
             <div class="form-group">
-              <label for="simPreco30">Preço Médio 30 ml (R$)</label>
-              <input type="number" id="simPreco30" min="0" step="0.01" value="24.00" required />
+              <label for="simKitsDisplay">Média Kits por Display (Mix Base)</label>
+              <input type="number" id="simKitsDisplay" min="0" step="0.1" value="9" required />
             </div>
             <div class="form-group">
-              <label for="simCusto5">Custo Médio Unitário 5 ml (R$)</label>
-              <input type="number" id="simCusto5" min="0" step="0.0001" value="3.50" required />
+              <label for="simCustoDisplay">Custo Médio / Display (R$)</label>
+              <input type="number" id="simCustoDisplay" class="campo-amarelo" min="0" step="0.01" value="15.02" required />
             </div>
             <div class="form-group">
-              <label for="simCusto30">Custo Médio Unitário 30 ml (R$)</label>
-              <input type="number" id="simCusto30" min="0" step="0.0001" value="7.20" required />
+              <label for="simFatDisplay">Faturamento Atacado / Display (R$)</label>
+              <input type="number" id="simFatDisplay" class="campo-amarelo" min="0" step="0.01" value="54.39" required />
             </div>
-            <div class="form-group" style="grid-column: span 2;">
+            <div class="form-group">
+              <label for="simMargemDisplay">Margem Bruta / Display (R$)</label>
+              <input type="number" id="simMargemDisplay" class="campo-amarelo" step="0.01" value="39.38" required />
+            </div>
+            <div class="form-group">
               <label for="simObs">Observações do Cenário</label>
               <input type="text" id="simObs" placeholder="Premissas comerciais, canais ou sazonalidade" />
             </div>
@@ -419,11 +444,11 @@
             <thead>
               <tr>
                 <th>Cenário</th>
-                <th>Mix 5ml / 30ml</th>
-                <th>Vol. Base/Mês</th>
-                <th>Receita (24m)</th>
-                <th>Custo (24m)</th>
-                <th>Margem (24m)</th>
+                <th>Novos / Mês</th>
+                <th>Entrada / Mês</th>
+                <th>Faturamento Total</th>
+                <th>Custo Total</th>
+                <th>Margem Bruta Total</th>
                 <th>Ações</th>
               </tr>
             </thead>
@@ -443,16 +468,24 @@
             <thead>
               <tr>
                 <th>Mês</th>
-                <th>Total Un.</th>
-                <th>Un. 5 ml</th>
-                <th>Un. 30 ml</th>
-                <th>Volume (L)</th>
-                <th>Receita Mês</th>
-                <th>Custo Mês</th>
-                <th>Margem Mês</th>
+                <th>Novos / Mês</th>
+                <th>Base Rec. Acum.</th>
+                <th>Clientes Ativos</th>
+                <th>Disp. Entrada</th>
+                <th>Disp. Recompra</th>
+                <th>Total Displays</th>
+                <th>Total Kits</th>
+                <th>Custo Prod.</th>
+                <th>Fat. Entrada</th>
+                <th>Mg. Entrada</th>
+                <th>Fat. Recorrência</th>
+                <th>Mg. Recorrência</th>
+                <th>Fat. Total</th>
+                <th>Margem Total</th>
               </tr>
             </thead>
             <tbody id="tbodyCronograma"></tbody>
+            <tfoot id="tfootCronograma"></tfoot>
           </table>
         </div>
       </div>
@@ -461,10 +494,8 @@
 
   <script>
     (function () {
-      const core = window.SupraversoPCP || {};
-      const sessaoAtiva = typeof core.exigirAcessoPcp === "function"
-        ? core.exigirAcessoPcp("index.html")
-        : true;
+      const core = window.SupraversoPCP;
+      const sessaoAtiva = core.exigirAcessoPcp("index.html");
       if (!sessaoAtiva) return;
 
       let cenariosCache = [];
@@ -475,11 +506,13 @@
         pcpSessaoInfo: document.getElementById("pcpSessaoInfo"),
         btnAtualizarSim: document.getElementById("btnAtualizarSim"),
         kpiReceita24: document.getElementById("kpiReceita24"),
-        kpiVolMensal: document.getElementById("kpiVolMensal"),
+        kpiFatSplit: document.getElementById("kpiFatSplit"),
         kpiCusto24: document.getElementById("kpiCusto24"),
-        kpiLitros24: document.getElementById("kpiLitros24"),
+        kpiDisplaysTotal: document.getElementById("kpiDisplaysTotal"),
         kpiMargem24: document.getElementById("kpiMargem24"),
         kpiMargemPct: document.getElementById("kpiMargemPct"),
+        kpiNovosMes: document.getElementById("kpiNovosMes"),
+        kpiEntradaMes: document.getElementById("kpiEntradaMes"),
         kpiQtdCenarios: document.getElementById("kpiQtdCenarios"),
         formSimulacao: document.getElementById("formSimulacao"),
         btnNovoCenario: document.getElementById("btnNovoCenario"),
@@ -487,103 +520,186 @@
         simId: document.getElementById("simId"),
         simNome: document.getElementById("simNome"),
         simHorizonte: document.getElementById("simHorizonte"),
-        simVolumeBase: document.getElementById("simVolumeBase"),
-        simCrescimentoMensal: document.getElementById("simCrescimentoMensal"),
-        simMix5: document.getElementById("simMix5"),
-        simMix30: document.getElementById("simMix30"),
-        simPreco5: document.getElementById("simPreco5"),
-        simPreco30: document.getElementById("simPreco30"),
-        simCusto5: document.getElementById("simCusto5"),
-        simCusto30: document.getElementById("simCusto30"),
+        simComboDia: document.getElementById("simComboDia"),
+        simTratDia: document.getElementById("simTratDia"),
+        simDiasUteis: document.getElementById("simDiasUteis"),
+        simTaxaRec: document.getElementById("simTaxaRec"),
+        simMinRecompra: document.getElementById("simMinRecompra"),
+        simKitsDisplay: document.getElementById("simKitsDisplay"),
+        simCustoDisplay: document.getElementById("simCustoDisplay"),
+        simFatDisplay: document.getElementById("simFatDisplay"),
+        simMargemDisplay: document.getElementById("simMargemDisplay"),
         simObs: document.getElementById("simObs"),
         msgSim: document.getElementById("msgSim"),
         tbodySimulacoes: document.getElementById("tbodySimulacoes"),
-        tbodyCronograma: document.getElementById("tbodyCronograma")
+        tbodyCronograma: document.getElementById("tbodyCronograma"),
+        tfootCronograma: document.getElementById("tfootCronograma")
       };
 
       function bloquear() {
-        if (typeof core.marcarDesbloqueado === "function") {
-          core.marcarDesbloqueado(false);
-        }
+        core.marcarDesbloqueado(false);
         window.location.replace("index.html");
-      }
-
-      function ajustarMix30() {
-        const m5 = Math.max(0, Math.min(100, Number(els.simMix5.value || 0)));
-        els.simMix30.value = Number((100 - m5).toFixed(2));
       }
 
       function calcularProjecao() {
         const meses = Math.max(1, Math.min(60, Number(els.simHorizonte.value || 24)));
-        const volBase = Math.max(0, Number(els.simVolumeBase.value || 0));
-        const crescPct = Number(els.simCrescimentoMensal.value || 0) / 100;
-        const mix5 = Math.max(0, Number(els.simMix5.value || 0)) / 100;
-        const mix30 = Math.max(0, Number(els.simMix30.value || 0)) / 100;
-        const preco5 = Math.max(0, Number(els.simPreco5.value || 0));
-        const preco30 = Math.max(0, Number(els.simPreco30.value || 0));
-        const custo5 = Math.max(0, Number(els.simCusto5.value || 0));
-        const custo30 = Math.max(0, Number(els.simCusto30.value || 0));
+        const comboDia = Math.max(0, Number(els.simComboDia.value || 0));
+        const tratDia = Math.max(0, Number(els.simTratDia.value || 0));
+        const diasUteis = Math.max(0, Number(els.simDiasUteis.value || 0));
+        const taxaRec = Math.max(0, Number(els.simTaxaRec.value || 0)) / 100;
+        const minRecompra = Math.max(0, Number(els.simMinRecompra.value || 0));
+        const kitsDisplay = Math.max(0, Number(els.simKitsDisplay.value || 0));
+        const custoDisplay = Math.max(0, Number(els.simCustoDisplay.value || 0));
+        const fatDisplay = Math.max(0, Number(els.simFatDisplay.value || 0));
+        const margemDisplay = Number(els.simMargemDisplay.value || 0);
 
-        let receitaTotal = 0;
-        let custoTotal = 0;
-        let litrosTotal = 0;
+        const dispEntradaMes = ((comboDia * 2) + (tratDia * 1)) * diasUteis;
+        const novosMes = (comboDia + tratDia) * diasUteis;
+
+        els.kpiNovosMes.textContent = core.formatarNumero(novosMes, 0);
+        els.kpiEntradaMes.textContent = `${core.formatarNumero(dispEntradaMes, 0)} displays de entrada/mês`;
+
+        let baseRecAcum = 0;
+        let totNovos = 0;
+        let totBaseRec = 0;
+        let totAtivos = 0;
+        let totEntrada = 0;
+        let totRecompra = 0;
+        let totDisplays = 0;
+        let totKits = 0;
+        let totCusto = 0;
+        let totFatEntrada = 0;
+        let totMgEntrada = 0;
+        let totFatRec = 0;
+        let totMgRec = 0;
+        let totFat = 0;
+        let totMargem = 0;
+
         const linhas = [];
 
         for (let m = 1; m <= meses; m++) {
-          const fator = Math.pow(1 + crescPct, m - 1);
-          const totalUn = Math.round(volBase * fator);
-          const un5 = Math.round(totalUn * mix5);
-          const un30 = Math.max(0, totalUn - un5);
-          const litrosMes = (un5 * 0.005) + (un30 * 0.030);
-          const receitaMes = (un5 * preco5) + (un30 * preco30);
-          const custoMes = (un5 * custo5) + (un30 * custo30);
-          const margemMes = receitaMes - custoMes;
+          const baseRecMes = m === 1 ? 0 : baseRecAcum + (taxaRec * novosMes);
+          const ativosMes = novosMes + baseRecMes;
+          const entradaMes = dispEntradaMes;
+          const recompraMes = baseRecMes * minRecompra;
+          const displaysMes = entradaMes + recompraMes;
+          const kitsMes = displaysMes * kitsDisplay;
+          const custoMes = displaysMes * custoDisplay;
+          const fatEntradaMes = entradaMes * fatDisplay;
+          const mgEntradaMes = entradaMes * margemDisplay;
+          const fatRecMes = recompraMes * fatDisplay;
+          const mgRecMes = recompraMes * margemDisplay;
+          const fatMes = fatEntradaMes + fatRecMes;
+          const margemMes = mgEntradaMes + mgRecMes;
 
-          receitaTotal += receitaMes;
-          custoTotal += custoMes;
-          litrosTotal += litrosMes;
+          totNovos += novosMes;
+          totBaseRec += baseRecMes;
+          totAtivos += ativosMes;
+          totEntrada += entradaMes;
+          totRecompra += recompraMes;
+          totDisplays += displaysMes;
+          totKits += kitsMes;
+          totCusto += custoMes;
+          totFatEntrada += fatEntradaMes;
+          totMgEntrada += mgEntradaMes;
+          totFatRec += fatRecMes;
+          totMgRec += mgRecMes;
+          totFat += fatMes;
+          totMargem += margemMes;
 
-          linhas.push({ m, totalUn, un5, un30, litrosMes, receitaMes, custoMes, margemMes });
+          baseRecAcum = baseRecMes;
+
+          linhas.push({
+            m,
+            novosMes,
+            baseRecMes,
+            ativosMes,
+            entradaMes,
+            recompraMes,
+            displaysMes,
+            kitsMes,
+            custoMes,
+            fatEntradaMes,
+            mgEntradaMes,
+            fatRecMes,
+            mgRecMes,
+            fatMes,
+            margemMes
+          });
         }
 
-        const margemTotal = receitaTotal - custoTotal;
-        const margemPct = receitaTotal > 0 ? (margemTotal / receitaTotal) * 100 : 0;
+        const margemPct = totFat > 0 ? (totMargem / totFat) * 100 : 0;
 
-        els.kpiReceita24.textContent = core.formatarMoeda(receitaTotal);
-        els.kpiVolMensal.textContent = `${core.formatarNumero(volBase, 0)} un/mês no mês 1`;
-        els.kpiCusto24.textContent = core.formatarMoeda(custoTotal);
-        els.kpiLitros24.textContent = `${core.formatarNumero(litrosTotal, 2)} L no horizonte`;
-        els.kpiMargem24.textContent = core.formatarMoeda(margemTotal);
-        els.kpiMargemPct.textContent = `${core.formatarNumero(margemPct, 1)}% sobre receita`;
+        els.kpiReceita24.textContent = core.formatarMoeda(totFat);
+        els.kpiFatSplit.textContent = `Entrada: ${core.formatarMoeda(totFatEntrada)} • Recorrência: ${core.formatarMoeda(totFatRec)}`;
+        els.kpiCusto24.textContent = core.formatarMoeda(totCusto);
+        els.kpiDisplaysTotal.textContent = `${core.formatarNumero(totDisplays, 0)} displays • ${core.formatarNumero(totKits, 0)} kits`;
+        els.kpiMargem24.textContent = core.formatarMoeda(totMargem);
+        els.kpiMargemPct.textContent = `${core.formatarNumero(margemPct, 1)}% sobre faturamento`;
 
         els.tbodyCronograma.innerHTML = linhas.map((l) => `
           <tr>
             <td>Mês ${l.m}</td>
-            <td>${core.formatarNumero(l.totalUn, 0)}</td>
-            <td>${core.formatarNumero(l.un5, 0)}</td>
-            <td>${core.formatarNumero(l.un30, 0)}</td>
-            <td>${core.formatarNumero(l.litrosMes, 2)} L</td>
-            <td>${core.formatarMoeda(l.receitaMes)}</td>
+            <td>${core.formatarNumero(l.novosMes, 0)}</td>
+            <td>${core.formatarNumero(l.baseRecMes, 1)}</td>
+            <td>${core.formatarNumero(l.ativosMes, 1)}</td>
+            <td>${core.formatarNumero(l.entradaMes, 0)}</td>
+            <td>${core.formatarNumero(l.recompraMes, 1)}</td>
+            <td>${core.formatarNumero(l.displaysMes, 1)}</td>
+            <td>${core.formatarNumero(l.kitsMes, 1)}</td>
             <td>${core.formatarMoeda(l.custoMes)}</td>
-            <td>${core.formatarMoeda(l.margemMes)}</td>
+            <td>${core.formatarMoeda(l.fatEntradaMes)}</td>
+            <td>${core.formatarMoeda(l.mgEntradaMes)}</td>
+            <td>${core.formatarMoeda(l.fatRecMes)}</td>
+            <td>${core.formatarMoeda(l.mgRecMes)}</td>
+            <td><strong>${core.formatarMoeda(l.fatMes)}</strong></td>
+            <td><strong>${core.formatarMoeda(l.margemMes)}</strong></td>
           </tr>
         `).join("");
 
+        els.tfootCronograma.innerHTML = `
+          <tr>
+            <td>TOTAL (${meses}m)</td>
+            <td>${core.formatarNumero(totNovos, 0)}</td>
+            <td>${core.formatarNumero(totBaseRec, 1)}</td>
+            <td>${core.formatarNumero(totAtivos, 1)}</td>
+            <td>${core.formatarNumero(totEntrada, 0)}</td>
+            <td>${core.formatarNumero(totRecompra, 1)}</td>
+            <td>${core.formatarNumero(totDisplays, 1)}</td>
+            <td>${core.formatarNumero(totKits, 1)}</td>
+            <td>${core.formatarMoeda(totCusto)}</td>
+            <td>${core.formatarMoeda(totFatEntrada)}</td>
+            <td>${core.formatarMoeda(totMgEntrada)}</td>
+            <td>${core.formatarMoeda(totFatRec)}</td>
+            <td>${core.formatarMoeda(totMgRec)}</td>
+            <td>${core.formatarMoeda(totFat)}</td>
+            <td>${core.formatarMoeda(totMargem)}</td>
+          </tr>
+        `;
+
         return {
           horizonte_meses: meses,
-          mix_5ml_pct: Number((mix5 * 100).toFixed(2)),
-          mix_30ml_pct: Number((mix30 * 100).toFixed(2)),
-          volume_mensal_base: Math.round(volBase),
-          preco_medio_5ml: preco5,
-          preco_medio_30ml: preco30,
-          custo_medio_5ml: custo5,
-          custo_medio_30ml: custo30,
-          receita_projetada_24m: Number(receitaTotal.toFixed(2)),
-          custo_projetado_24m: Number(custoTotal.toFixed(2)),
-          margem_projetada_24m: Number(margemTotal.toFixed(2)),
+          mix_5ml_pct: 75,
+          mix_30ml_pct: 25,
+          volume_mensal_base: Math.round(dispEntradaMes),
+          preco_medio_5ml: Number(fatDisplay.toFixed(4)),
+          preco_medio_30ml: Number(fatDisplay.toFixed(4)),
+          custo_medio_5ml: Number(custoDisplay.toFixed(4)),
+          custo_medio_30ml: Number(custoDisplay.toFixed(4)),
+          receita_projetada_24m: Number(totFat.toFixed(2)),
+          custo_projetado_24m: Number(totCusto.toFixed(2)),
+          margem_projetada_24m: Number(totMargem.toFixed(2)),
           parametros_json: {
-            crescimento_mensal_pct: Number(els.simCrescimentoMensal.value || 0),
-            litros_projetados: Number(litrosTotal.toFixed(3))
+            modelo: "visita_entrada_vs_recorrencia",
+            combo_optico_eletronico_dia: comboDia,
+            visitas_tratamento_30ml_dia: tratDia,
+            dias_uteis_mes: diasUteis,
+            taxa_conversao_recorrencia_pct: Number((taxaRec * 100).toFixed(2)),
+            min_displays_recompra: minRecompra,
+            media_kits_display: kitsDisplay,
+            custo_medio_display: custoDisplay,
+            faturamento_atacado_display: fatDisplay,
+            margem_bruta_display: margemDisplay
           }
         };
       }
@@ -595,24 +711,29 @@
           return;
         }
 
-        els.tbodySimulacoes.innerHTML = cenariosCache.map((c) => `
-          <tr>
-            <td><strong>${core.escaparHtml(c.nome_cenario)}</strong></td>
-            <td>${core.formatarNumero(c.mix_5ml_pct, 0)}% / ${core.formatarNumero(c.mix_30ml_pct, 0)}%</td>
-            <td>${core.formatarNumero(c.volume_mensal_base, 0)}</td>
-            <td>${core.formatarMoeda(c.receita_projetada_24m)}</td>
-            <td>${core.formatarMoeda(c.custo_projetado_24m)}</td>
-            <td><strong>${core.formatarMoeda(c.margem_projetada_24m)}</strong></td>
-            <td style="white-space: nowrap;">
-              <button type="button" class="btn" data-acao="carregar-sim" data-id="${core.escaparHtml(c.id)}">Carregar</button>
-              <button type="button" class="btn btn-danger" data-acao="excluir-sim" data-id="${core.escaparHtml(c.id)}">Excluir</button>
-            </td>
-          </tr>
-        `).join("");
+        els.tbodySimulacoes.innerHTML = cenariosCache.map((c) => {
+          const p = c.parametros_json || {};
+          const novosMes = p.combo_optico_eletronico_dia !== undefined && p.visitas_tratamento_30ml_dia !== undefined && p.dias_uteis_mes !== undefined
+            ? (Number(p.combo_optico_eletronico_dia) + Number(p.visitas_tratamento_30ml_dia)) * Number(p.dias_uteis_mes)
+            : "—";
+          return `
+            <tr>
+              <td><strong>${core.escaparHtml(c.nome_cenario)}</strong></td>
+              <td>${novosMes === "—" ? "—" : core.formatarNumero(novosMes, 0)}</td>
+              <td>${core.formatarNumero(c.volume_mensal_base, 0)}</td>
+              <td>${core.formatarMoeda(c.receita_projetada_24m)}</td>
+              <td>${core.formatarMoeda(c.custo_projetado_24m)}</td>
+              <td><strong>${core.formatarMoeda(c.margem_projetada_24m)}</strong></td>
+              <td style="white-space: nowrap;">
+                <button type="button" class="btn" data-acao="carregar-sim" data-id="${core.escaparHtml(c.id)}">Carregar</button>
+                <button type="button" class="btn btn-danger" data-acao="excluir-sim" data-id="${core.escaparHtml(c.id)}">Excluir</button>
+              </td>
+            </tr>
+          `;
+        }).join("");
       }
 
       async function carregarCenarios() {
-        if (typeof core.buscarTabelaPcp !== "function") return;
         try {
           const dados = await core.buscarTabelaPcp(sessaoAtiva, "pcp_simulacoes", "order=criado_em.desc");
           cenariosCache = Array.isArray(dados) ? dados : [];
@@ -620,6 +741,7 @@
         } catch (err) {
           els.msgSim.textContent = `Erro ao buscar cenários: ${err.message}`;
           els.msgSim.className = "msg msg-err";
+          renderCenarios();
         }
       }
 
@@ -627,25 +749,32 @@
         els.simId.value = "";
         els.simNome.value = "";
         els.simHorizonte.value = "24";
-        els.simVolumeBase.value = "1000";
-        els.simCrescimentoMensal.value = "5";
-        els.simMix5.value = "40";
-        els.simMix30.value = "60";
-        els.simPreco5.value = "12.00";
-        els.simPreco30.value = "24.00";
-        els.simCusto5.value = "3.50";
-        els.simCusto30.value = "7.20";
+        els.simComboDia.value = "3";
+        els.simTratDia.value = "2";
+        els.simDiasUteis.value = "12";
+        els.simTaxaRec.value = "50";
+        els.simMinRecompra.value = "5";
+        els.simKitsDisplay.value = "9";
+        els.simCustoDisplay.value = "15.02";
+        els.simFatDisplay.value = "54.39";
+        els.simMargemDisplay.value = "39.38";
         els.simObs.value = "";
         els.msgSim.textContent = "";
         calcularProjecao();
       }
 
-      els.simMix5.addEventListener("input", () => {
-        ajustarMix30();
-        calcularProjecao();
-      });
-
-      [els.simHorizonte, els.simVolumeBase, els.simCrescimentoMensal, els.simMix30, els.simPreco5, els.simPreco30, els.simCusto5, els.simCusto30].forEach((input) => {
+      [
+        els.simHorizonte,
+        els.simComboDia,
+        els.simTratDia,
+        els.simDiasUteis,
+        els.simTaxaRec,
+        els.simMinRecompra,
+        els.simKitsDisplay,
+        els.simCustoDisplay,
+        els.simFatDisplay,
+        els.simMargemDisplay
+      ].forEach((input) => {
         input.addEventListener("input", calcularProjecao);
       });
 
@@ -688,18 +817,19 @@
         const item = cenariosCache.find((c) => c.id === id);
 
         if (acao === "carregar-sim" && item) {
-          const extra = item.parametros_json || {};
+          const p = item.parametros_json || {};
           els.simId.value = item.id;
           els.simNome.value = item.nome_cenario || "";
           els.simHorizonte.value = item.horizonte_meses ?? 24;
-          els.simVolumeBase.value = item.volume_mensal_base ?? 0;
-          els.simCrescimentoMensal.value = extra.crescimento_mensal_pct ?? 0;
-          els.simMix5.value = item.mix_5ml_pct ?? 50;
-          els.simMix30.value = item.mix_30ml_pct ?? 50;
-          els.simPreco5.value = item.preco_medio_5ml ?? 0;
-          els.simPreco30.value = item.preco_medio_30ml ?? 0;
-          els.simCusto5.value = item.custo_medio_5ml ?? 0;
-          els.simCusto30.value = item.custo_medio_30ml ?? 0;
+          els.simComboDia.value = p.combo_optico_eletronico_dia ?? 3;
+          els.simTratDia.value = p.visitas_tratamento_30ml_dia ?? 2;
+          els.simDiasUteis.value = p.dias_uteis_mes ?? 12;
+          els.simTaxaRec.value = p.taxa_conversao_recorrencia_pct ?? 50;
+          els.simMinRecompra.value = p.min_displays_recompra ?? 5;
+          els.simKitsDisplay.value = p.media_kits_display ?? 9;
+          els.simCustoDisplay.value = p.custo_medio_display ?? (item.custo_medio_5ml ?? 15.02);
+          els.simFatDisplay.value = p.faturamento_atacado_display ?? (item.preco_medio_5ml ?? 54.39);
+          els.simMargemDisplay.value = p.margem_bruta_display ?? 39.38;
           els.simObs.value = item.observacoes || "";
           calcularProjecao();
           els.msgSim.textContent = `Cenário carregado: ${item.nome_cenario}`;
@@ -716,21 +846,13 @@
         }
       });
 
-      if (els.btnTema && typeof core.alternarTema === "function") {
-        els.btnTema.addEventListener("click", () => core.alternarTema(els.btnTema));
-      }
-      if (els.btnBloquear) {
-        els.btnBloquear.addEventListener("click", bloquear);
-      }
-      if (els.btnAtualizarSim) {
-        els.btnAtualizarSim.addEventListener("click", carregarCenarios);
-      }
+      els.btnTema.addEventListener("click", () => core.alternarTema(els.btnTema));
+      els.btnBloquear.addEventListener("click", bloquear);
+      els.btnAtualizarSim.addEventListener("click", carregarCenarios);
 
-      if (typeof core.aplicarTemaSalvo === "function") {
-        core.aplicarTemaSalvo(els.btnTema);
-      }
+      core.aplicarTemaSalvo(els.btnTema);
       calcularProjecao();
-      els.pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email || "Ativo"} • Simulador 24 meses (pcp_simulacoes)`;
+      els.pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email} • Simulador 24 meses (pcp_simulacoes)`;
       carregarCenarios();
     })();
   </script>
