@@ -138,6 +138,7 @@
       gap: 10px;
       margin-bottom: 16px;
       font-size: 12px;
+      align-items: center;
     }
 
     .leg-item {
@@ -293,18 +294,29 @@
       background: rgba(217, 119, 6, 0.14);
       color: #b45309;
     }
+
+    .msg {
+      margin-top: 10px;
+      font-size: 12.5px;
+      min-height: 18px;
+    }
+
+    .msg-err { color: #f87171; }
+    .msg-ok { color: #4ade80; }
+    body.light-theme .msg-err { color: #dc2626; }
+    body.light-theme .msg-ok { color: #16a34a; }
   </style>
 </head>
 <body>
   <script src="config.js" onerror="void(0)"></script>
-  <script src="pcp-core.js"></script>
+  <script src="pcp-core.js" onerror="void(0)"></script>
 
   <header class="topbar">
     <div class="brand">
       <span class="brand-badge">REG-002</span>
       <div>
         <div class="brand-title">Supraverso PCP — Preparação de Lotes (OPs)</div>
-        <div class="brand-sub">Formulação, rendimento, rastreabilidade de MPs &amp; validação RT (POP-002)</div>
+        <div class="brand-sub" id="pcpSessaoInfo">Formulação, rendimento, rastreabilidade de MPs &amp; validação RT (pcp_preparacao_lotes)</div>
       </div>
     </div>
 
@@ -334,14 +346,14 @@
       <span class="leg-item"><span class="dot-auto"></span> Dinâmico / Automático</span>
       <span class="leg-item"><span class="dot-select"></span> Seleção / Lista</span>
       <span class="leg-item"><span class="dot-manual"></span> Preenchimento Manual</span>
-      <button type="button" class="btn" id="btnRestaurarExemplos" style="margin-left:auto;">Restaurar dados de exemplo</button>
+      <button type="button" class="btn" id="btnAtualizarBanco" style="margin-left:auto;">Atualizar do Banco</button>
     </div>
 
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="kpi-label">Lotes / OPs Preparados</div>
         <div class="kpi-value" id="kpiTotalOps">0</div>
-        <div class="kpi-sub">Ordens de produção registradas</div>
+        <div class="kpi-sub">Ordens de produção em pcp_preparacao_lotes</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Volume Total Obtido</div>
@@ -377,7 +389,7 @@
             <input type="date" id="prepData" required />
           </div>
           <div class="form-group">
-            <label for="prepCodProd">Cód. Produto (Seleção)</label>
+            <label for="prepCodProd">Cód. Produto (Dinâmico)</label>
             <select id="prepCodProd" required>
               <option value="ISOPRO-001">ISOPRO-001</option>
               <option value="ISOPRO-002">ISOPRO-002</option>
@@ -449,7 +461,8 @@
             <input type="text" id="prepObs" placeholder="Observações do lote" />
           </div>
         </div>
-        <button type="submit" class="btn btn-primary">Registrar Preparação / OP (REG-002)</button>
+        <button type="submit" class="btn btn-primary" id="btnSalvarPrep">Registrar Preparação / OP no Banco</button>
+        <div id="msgPrep" class="msg"></div>
       </form>
 
       <div class="table-wrap">
@@ -474,7 +487,9 @@
               <th>Ação</th>
             </tr>
           </thead>
-          <tbody id="tbodyPrep"></tbody>
+          <tbody id="tbodyPrep">
+            <tr><td colspan="16" style="color:var(--muted);">Carregando OPs do banco...</td></tr>
+          </tbody>
         </table>
       </div>
     </section>
@@ -483,12 +498,14 @@
   <script>
     (function () {
       const TEMA_KEY = "supraverso_pcp_tema";
-      const STORAGE_KEY = "supraverso_pcp_preparacao_v1";
+      const TABELA_PREP = "pcp_preparacao_lotes";
       const core = window.SupraversoPCP || {};
 
       const btnTema = document.getElementById("btnTema");
       const btnBloquear = document.getElementById("btnBloquear");
-      const btnRestaurarExemplos = document.getElementById("btnRestaurarExemplos");
+      const btnAtualizarBanco = document.getElementById("btnAtualizarBanco");
+      const pcpSessaoInfo = document.getElementById("pcpSessaoInfo");
+      const msgPrep = document.getElementById("msgPrep");
 
       function lerTema() {
         try {
@@ -511,13 +528,15 @@
       }
 
       aplicarTema(lerTema());
+      document.addEventListener("DOMContentLoaded", () => aplicarTema(lerTema()));
       window.addEventListener("load", () => aplicarTema(lerTema()));
 
       if (btnTema) {
-        btnTema.onclick = function () {
+        btnTema.addEventListener("click", function (ev) {
+          ev.preventDefault();
           const proximo = document.body.classList.contains("light-theme") ? "dark" : "light";
           aplicarTema(proximo);
-        };
+        });
       }
 
       if (btnBloquear) {
@@ -527,31 +546,58 @@
         });
       }
 
-      const dadosExemplo = [
-        { id: "p1", op: "OP-001", data: "2026-11-10", cod: "ISOPRO-001", versao: "v01", lote: "LOTE-ISO01-261110", volPlan: 1000, volObt: 990, lotesMp: "Água L-901 (300mL) | Álcool L-884 (700mL)", equip: "Becker Inox 2L + Misturador", limpeza: "Sim", aspecto: "Límpido / Conforme", ph: "—", statusRt: "Validado pelo Químico", operador: "Operador", obs: "Mistura homogênea" },
-        { id: "p2", op: "OP-002", data: "2026-11-11", cod: "ISOPRO-002", versao: "v01", lote: "LOTE-ISO02-261111", volPlan: 1000, volObt: 985, lotesMp: "Água L-901 (949mL) | Álcool L-884 (50mL) | Lauril L-44 (1mL)", equip: "Becker Inox 2L + Bastão Vidro", limpeza: "Sim", aspecto: "Límpido / Sem espuma excessiva", ph: "—", statusRt: "Validado pelo Químico", operador: "Operador", obs: "Compatível antirreflexo" },
-        { id: "p3", op: "OP-003", data: "2026-11-12", cod: "ISOPRO-003", versao: "v01", lote: "LOTE-ISO03-261112", volPlan: 2000, volObt: 1980, lotesMp: "Água L-901 | Lauril L-44 | Polissorbato L-19 | Dimeticone L-77 | MIT L-302", equip: "Tanque Inox 5L + Agitador", limpeza: "Sim", aspecto: "Translúcido / Homogeneizado", ph: "—", statusRt: "Aguardando Químico", operador: "Operador", obs: "Aguardando boletim técnico MIT" },
-        { id: "p4", op: "OP-004", data: "2026-11-13", cod: "ISOPRO-004", versao: "v01", lote: "LOTE-ISO04-261113", volPlan: 1500, volObt: 1485, lotesMp: "Água L-901 | Lauril L-44 | Glicerina L-510 | MIT L-302", equip: "Tanque Inox 5L + Agitador", limpeza: "Sim", aspecto: "Límpido / Conforme", ph: "—", statusRt: "Não Exigido / Rotina", operador: "Operador", obs: "Lote piloto displays" }
-      ];
+      const sessaoAtiva = typeof core.exigirAcessoPcp === "function"
+        ? core.exigirAcessoPcp("index.html")
+        : null;
 
-      let ordens = JSON.parse(JSON.stringify(dadosExemplo));
-      try {
-        const salvo = localStorage.getItem(STORAGE_KEY);
-        if (salvo) {
-          const parsed = JSON.parse(salvo);
-          if (Array.isArray(parsed)) ordens = parsed;
-        }
-      } catch (_) {}
-
-      function salvarOrdens() {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(ordens)); } catch (_) {}
-      }
+      let ordens = [];
 
       const prepOp = document.getElementById("prepOp");
+      const prepCodProd = document.getElementById("prepCodProd");
       const prepVolPlan = document.getElementById("prepVolPlan");
       const prepVolObt = document.getElementById("prepVolObt");
       const prepRend = document.getElementById("prepRend");
       const prepPerdaProc = document.getElementById("prepPerdaProc");
+
+      function esc(v) {
+        if (typeof core.escaparHtml === "function") return core.escaparHtml(v);
+        return String(v ?? "").replace(/[&<>"']/g, (m) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[m]));
+      }
+
+      function normalizarOp(row) {
+        return {
+          id: row.id,
+          op: row.numero_op || row.op || "",
+          data: row.data_op || row.data || "",
+          cod: row.codigo_produto || row.cod || "",
+          versao: row.versao_formula || row.versao || "v01",
+          lote: row.lote_fabricacao || row.lote || "",
+          volPlan: Number(row.volume_planejado_ml ?? row.volPlan ?? 0),
+          volObt: Number(row.volume_obtido_ml ?? row.volObt ?? 0),
+          lotesMp: row.lotes_mp ?? row.lotesMp ?? "",
+          equip: row.equipamentos ?? row.equip ?? "",
+          limpeza: row.limpeza_conforme ?? row.limpeza ?? "Sim",
+          aspecto: row.aspecto ?? "Límpido / Conforme",
+          ph: row.ph_medido ?? row.ph ?? "—",
+          statusRt: row.status_rt ?? row.statusRt ?? "Aguardando Químico",
+          operador: row.operador ?? "Operador",
+          obs: row.observacoes ?? row.obs ?? ""
+        };
+      }
+
+      function proximoNumeroOp() {
+        let maior = 0;
+        ordens.forEach((o) => {
+          const m = String(o.op || "").match(/(\d+)/);
+          if (m) {
+            const n = Number(m[1]);
+            if (n > maior) maior = n;
+          }
+        });
+        return `OP-${String(maior + 1).padStart(3, "0")}`;
+      }
 
       function calcularOp(item) {
         const plan = Number(item.volPlan || 0);
@@ -562,7 +608,7 @@
       }
 
       function sincronizarFormulario() {
-        prepOp.value = `OP-${String(ordens.length + 1).padStart(3, "0")}`;
+        prepOp.value = proximoNumeroOp();
         const calc = calcularOp({ volPlan: prepVolPlan.value, volObt: prepVolObt.value });
         prepRend.value = `${calc.rendPct.toFixed(1).replace(".", ",")}%`;
         prepPerdaProc.value = `${calc.perdaMl} mL`;
@@ -598,70 +644,135 @@
           const badgeClass = isValidado ? "badge-ok" : (isPendente ? "badge-warn" : "");
           return `
             <tr>
-              <td><strong>${o.op}</strong></td>
-              <td>${o.data}</td>
-              <td><strong>${o.cod}</strong></td>
-              <td>${o.versao}</td>
-              <td>${o.lote}</td>
+              <td><strong>${esc(o.op)}</strong></td>
+              <td>${esc(o.data)}</td>
+              <td><strong>${esc(o.cod)}</strong></td>
+              <td>${esc(o.versao)}</td>
+              <td>${esc(o.lote)}</td>
               <td>${Number(o.volPlan).toLocaleString("pt-BR")}</td>
               <td>${Number(o.volObt).toLocaleString("pt-BR")}</td>
               <td><strong>${calc.rendPct.toFixed(1).replace(".", ",")}%</strong></td>
               <td>${calc.perdaMl} mL</td>
-              <td>${o.lotesMp}</td>
-              <td>${o.equip}</td>
-              <td><span class="badge ${o.limpeza === "Sim" ? "badge-ok" : "badge-warn"}">${o.limpeza}</span></td>
-              <td>${o.aspecto}${o.ph && o.ph !== "—" ? ` | pH ${o.ph}` : ""}</td>
-              <td><span class="badge ${badgeClass}">${o.statusRt}</span></td>
-              <td>${o.operador}</td>
-              <td><button type="button" class="btn btn-danger" data-del-op="${o.id}">Excluir</button></td>
+              <td>${esc(o.lotesMp)}</td>
+              <td>${esc(o.equip)}</td>
+              <td><span class="badge ${o.limpeza === "Sim" ? "badge-ok" : "badge-warn"}">${esc(o.limpeza)}</span></td>
+              <td>${esc(o.aspecto)}${o.ph && o.ph !== "—" ? ` | pH ${esc(o.ph)}` : ""}</td>
+              <td><span class="badge ${badgeClass}">${esc(o.statusRt)}</span></td>
+              <td>${esc(o.operador)}</td>
+              <td><button type="button" class="btn btn-danger" data-del-op="${esc(o.id)}">Excluir</button></td>
             </tr>
           `;
-        }).join("") || `<tr><td colspan="16" style="color:var(--muted);">Nenhuma OP registrada.</td></tr>`;
-
-        salvarOrdens();
+        }).join("") || `<tr><td colspan="16" style="color:var(--muted);">Nenhuma OP encontrada em <code>pcp_preparacao_lotes</code>.</td></tr>`;
       }
 
-      document.getElementById("formPrep").addEventListener("submit", (e) => {
+      async function carregarProdutosSelect() {
+        if (!sessaoAtiva || typeof core.buscarTabelaPcp !== "function") return;
+        try {
+          const prods = await core.buscarTabelaPcp(sessaoAtiva, "pcp_produtos", "order=sku.asc&limit=100");
+          if (Array.isArray(prods) && prods.length > 0) {
+            const skus = prods.map((p) => (p.sku || "").trim()).filter(Boolean);
+            if (skus.length > 0) {
+              prepCodProd.innerHTML = skus.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+            }
+          }
+        } catch (_) {}
+      }
+
+      async function carregarOps() {
+        msgPrep.textContent = "";
+        msgPrep.className = "msg";
+
+        if (!sessaoAtiva || typeof core.buscarTabelaPcp !== "function") {
+          ordens = [];
+          renderTudo();
+          msgPrep.textContent = "Sessão PCP não iniciada ou pcp-core.js indisponível.";
+          msgPrep.className = "msg msg-err";
+          return;
+        }
+
+        try {
+          const dados = await core.buscarTabelaPcp(sessaoAtiva, TABELA_PREP, "order=numero_op.asc,criado_em.asc&limit=200");
+          ordens = Array.isArray(dados) ? dados.map(normalizarOp) : [];
+          renderTudo();
+          if (pcpSessaoInfo) {
+            pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email || "Ativo"} • ${ordens.length} OP(s) em ${TABELA_PREP}`;
+          }
+        } catch (err) {
+          ordens = [];
+          renderTudo();
+          msgPrep.textContent = `Erro ao carregar ${TABELA_PREP}: ${err.message}`;
+          msgPrep.className = "msg msg-err";
+        }
+      }
+
+      document.getElementById("formPrep").addEventListener("submit", async (e) => {
         e.preventDefault();
-        ordens.push({
-          id: "p-" + Date.now(),
-          op: prepOp.value,
-          data: document.getElementById("prepData").value,
-          cod: document.getElementById("prepCodProd").value,
-          versao: document.getElementById("prepVersao").value.trim(),
-          lote: document.getElementById("prepLote").value.trim(),
-          volPlan: Number(prepVolPlan.value || 0),
-          volObt: Number(prepVolObt.value || 0),
-          lotesMp: document.getElementById("prepLotesMp").value.trim(),
-          equip: document.getElementById("prepEquip").value.trim(),
-          limpeza: document.getElementById("prepLimpeza").value,
-          aspecto: document.getElementById("prepAspecto").value.trim(),
-          ph: document.getElementById("prepPh").value.trim() || "—",
-          statusRt: document.getElementById("prepStatusRt").value,
-          operador: document.getElementById("prepOperador").value.trim(),
-          obs: document.getElementById("prepObs").value.trim()
-        });
-        document.getElementById("prepLote").value = "";
-        document.getElementById("prepLotesMp").value = "";
-        document.getElementById("prepObs").value = "";
-        renderTudo();
+        msgPrep.textContent = "Gravando OP no Supabase...";
+        msgPrep.className = "msg";
+
+        const payload = {
+          numero_op: prepOp.value.trim(),
+          data_op: document.getElementById("prepData").value,
+          codigo_produto: prepCodProd.value,
+          versao_formula: document.getElementById("prepVersao").value.trim() || "v01",
+          lote_fabricacao: document.getElementById("prepLote").value.trim(),
+          volume_planejado_ml: Number(prepVolPlan.value || 0),
+          volume_obtido_ml: Number(prepVolObt.value || 0),
+          lotes_mp: document.getElementById("prepLotesMp").value.trim(),
+          equipamentos: document.getElementById("prepEquip").value.trim(),
+          limpeza_conforme: document.getElementById("prepLimpeza").value,
+          aspecto: document.getElementById("prepAspecto").value.trim() || "Límpido / Conforme",
+          ph_medido: document.getElementById("prepPh").value.trim() || "—",
+          status_rt: document.getElementById("prepStatusRt").value,
+          operador: document.getElementById("prepOperador").value.trim() || "Operador",
+          observacoes: document.getElementById("prepObs").value.trim()
+        };
+
+        try {
+          await core.inserirRegistroPcp(sessaoAtiva, TABELA_PREP, payload);
+          document.getElementById("prepLote").value = "";
+          document.getElementById("prepLotesMp").value = "";
+          document.getElementById("prepObs").value = "";
+          await carregarOps();
+          msgPrep.textContent = `OP ${payload.numero_op} gravada com sucesso em ${TABELA_PREP}.`;
+          msgPrep.className = "msg msg-ok";
+        } catch (err) {
+          msgPrep.textContent = `Erro ao gravar OP: ${err.message}`;
+          msgPrep.className = "msg msg-err";
+        }
       });
 
-      document.addEventListener("click", (e) => {
+      document.addEventListener("click", async (e) => {
         const btn = e.target.closest("[data-del-op]");
         if (!btn) return;
-        ordens = ordens.filter((o) => o.id !== btn.dataset.delOp);
-        renderTudo();
+        const id = btn.dataset.delOp;
+        if (!id) return;
+
+        msgPrep.textContent = "Excluindo OP do Supabase...";
+        msgPrep.className = "msg";
+        try {
+          await core.excluirRegistroPcp(sessaoAtiva, TABELA_PREP, id);
+          await carregarOps();
+          msgPrep.textContent = "OP excluída com sucesso.";
+          msgPrep.className = "msg msg-ok";
+        } catch (err) {
+          msgPrep.textContent = `Erro ao excluir OP: ${err.message}`;
+          msgPrep.className = "msg msg-err";
+        }
       });
 
-      btnRestaurarExemplos.addEventListener("click", () => {
-        ordens = JSON.parse(JSON.stringify(dadosExemplo));
-        renderTudo();
-      });
+      if (btnAtualizarBanco) {
+        btnAtualizarBanco.addEventListener("click", async () => {
+          await carregarProdutosSelect();
+          await carregarOps();
+        });
+      }
 
       document.getElementById("prepData").value = new Date().toISOString().slice(0, 10);
       renderTudo();
+      carregarProdutosSelect();
+      carregarOps();
     })();
   </script>
 </body>
-</html>[cite: 11]
+</html>
