@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Supraverso PCP — Cadastro de Produtos &amp; Kits</title>
+  <title>Supraverso PCP — Catálogo da Linha &amp; Preços de Referência</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -17,6 +17,8 @@
       --success: #16a34a;
       --warning: #d97706;
       --danger: #dc2626;
+      --ref-bg: rgba(234, 179, 8, 0.14);
+      --ref-border: #eab308;
       --radius: 12px;
     }
 
@@ -27,6 +29,8 @@
       --border: #cbd5e1;
       --text: #0f172a;
       --muted: #475569;
+      --ref-bg: #fef9c3;
+      --ref-border: #ca8a04;
     }
 
     *,
@@ -130,6 +134,12 @@
       background: var(--primary-hover);
     }
 
+    .btn-success {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+
     .btn-danger {
       background: transparent;
       border-color: var(--danger);
@@ -141,69 +151,9 @@
     }
 
     .container {
-      max-width: 1320px;
+      max-width: 1360px;
       margin: 0 auto;
       padding: 22px 20px 44px;
-    }
-
-    .form-group {
-      margin-bottom: 14px;
-    }
-
-    .form-group label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 5px;
-    }
-
-    .form-group input, .form-group select {
-      width: 100%;
-      padding: 9px 11px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 13px;
-      font-family: inherit;
-    }
-
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-      gap: 12px;
-    }
-
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 14px;
-      margin-bottom: 22px;
-    }
-
-    .kpi-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-    }
-
-    .kpi-label {
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    .kpi-value {
-      font-size: 22px;
-      font-weight: 700;
-    }
-
-    .kpi-sub {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 4px;
     }
 
     .card {
@@ -245,6 +195,28 @@
       color: var(--muted);
       font-size: 12px;
       font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .input-inline {
+      width: 118px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12.5px;
+      font-family: inherit;
+    }
+
+    .input-preco-ref {
+      background: var(--ref-bg);
+      border-color: var(--ref-border);
+      font-weight: 700;
+    }
+
+    .input-linha {
+      width: 135px;
     }
 
     .badge {
@@ -267,24 +239,26 @@
       color: #15803d;
     }
 
-    .badge-off {
-      background: rgba(220, 38, 38, 0.18);
-      color: #fca5a5;
+    .badge-warn {
+      background: rgba(217, 119, 6, 0.2);
+      color: #fcd34d;
     }
 
-    body.light-theme .badge-off {
-      background: rgba(220, 38, 38, 0.12);
-      color: #b91c1c;
+    body.light-theme .badge-warn {
+      background: rgba(217, 119, 6, 0.14);
+      color: #b45309;
     }
 
     .msg {
-      margin-top: 10px;
+      margin-top: 12px;
       font-size: 13px;
       min-height: 18px;
     }
 
     .msg-err { color: #f87171; }
     .msg-ok { color: #4ade80; }
+    body.light-theme .msg-err { color: #dc2626; }
+    body.light-theme .msg-ok { color: #16a34a; }
 
     @media (max-width: 640px) {
       .topbar { padding: 12px 14px; }
@@ -301,7 +275,7 @@
       <span class="brand-badge">PCP</span>
       <div>
         <div class="brand-title">Supraverso PCP</div>
-        <div class="brand-sub">15 Páginas • Cadastro de Produtos &amp; Kits</div>
+        <div class="brand-sub">15 Páginas • Catálogo da Linha &amp; Preços de Referência</div>
       </div>
     </div>
 
@@ -330,104 +304,26 @@
     <section id="pcpProdutosApp">
       <div class="card-header" style="margin-bottom: 18px;">
         <div>
-          <h1 style="font-size: 22px;">Cadastro de Produtos e Kits</h1>
+          <h1 style="font-size: 22px;">Produtos da Linha &amp; Preços de Referência</h1>
           <p style="font-size: 13px; color: var(--muted);" id="pcpSessaoInfo">
-            Foco em cadastro de produtos/kits (pcp_produtos) • Composição técnica em Fichas Técnicas e compras em FIN-001.
+            Carregando produtos alimentados por Fichas Técnicas (pcp_produtos e pcp_fichas_tecnicas)...
           </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <a href="fichas-tecnicas.html" class="btn">Ver Fichas Técnicas (FT-001 a 004)</a>
-          <button type="button" class="btn" id="btnRecarregarTudo">Atualizar lista</button>
-        </div>
-      </div>
-
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-label">Produtos / Kits Cadastrados</div>
-          <div class="kpi-value" id="kpiTotalProdutos">0</div>
-          <div class="kpi-sub" id="kpiAtivosProdutos">0 ativos</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Linhas / Segmentos</div>
-          <div class="kpi-value" id="kpiLinhas">0</div>
-          <div class="kpi-sub">Eletrônico, Óptico, ECO e Brindes</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Preço Médio de Referência</div>
-          <div class="kpi-value" id="kpiPrecoMedio">R$ 0,00</div>
-          <div class="kpi-sub">Produtos cadastrados</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Custo Unitário Base Médio</div>
-          <div class="kpi-value" id="kpiCustoMedio">R$ 0,00</div>
-          <div class="kpi-sub">Referência cadastrada em pcp_produtos</div>
+          <a href="fichas-tecnicas.html" class="btn">Ver Fichas Técnicas</a>
+          <button type="button" class="btn btn-success" id="btnSalvarTodosPrecos">Gravar Preços no Banco</button>
+          <button type="button" class="btn" id="btnRecarregarTudo">Atualizar linha</button>
         </div>
       </div>
 
       <div class="card">
         <div class="card-header">
-          <div class="card-title">Cadastro / Edição de Produto ou Kit (pcp_produtos)</div>
-          <button type="button" class="btn" id="btnLimparProduto">Novo produto</button>
+          <div class="card-title">Catálogo de Produtos &amp; Kits da Linha (pcp_produtos)</div>
+          <span style="font-size: 12px; color: var(--muted);">
+            Edite o <strong>Preço de Referência (R$)</strong> e, se quiser, ajuste a <strong>Linha</strong> para gravar em <code>pcp_produtos</code>.
+          </span>
         </div>
 
-        <form id="formProduto">
-          <input type="hidden" id="produtoId" />
-          <div class="grid-3">
-            <div class="form-group">
-              <label for="prodNome">Nome do Produto / Kit</label>
-              <input type="text" id="prodNome" placeholder="Ex.: Kit Isopro Spray 30ml" required />
-            </div>
-            <div class="form-group">
-              <label for="prodSku">SKU / Código</label>
-              <input type="text" id="prodSku" placeholder="Ex.: ISOPRO-001" />
-            </div>
-            <div class="form-group">
-              <label for="prodLinha">Linha / Segmento</label>
-              <input type="text" id="prodLinha" list="listaLinhas" placeholder="Eletrônico, Óptico, ECO..." />
-              <datalist id="listaLinhas">
-                <option value="Eletrônico"></option>
-                <option value="Óptico"></option>
-                <option value="ECO"></option>
-                <option value="Personalizado/Brindes"></option>
-              </datalist>
-            </div>
-            <div class="form-group">
-              <label for="prodVolume">Volume (ml)</label>
-              <input type="number" id="prodVolume" min="0" step="1" placeholder="5 ou 30" />
-            </div>
-            <div class="form-group">
-              <label for="prodUnidade">Unidade</label>
-              <input type="text" id="prodUnidade" value="un" required />
-            </div>
-            <div class="form-group">
-              <label for="prodPrecoVenda">Preço de Referência / Venda (R$)</label>
-              <input type="number" id="prodPrecoVenda" min="0" step="0.01" value="0" required />
-            </div>
-            <div class="form-group">
-              <label for="prodCustoEstimado">Custo Unitário Base (R$)</label>
-              <input type="number" id="prodCustoEstimado" min="0" step="0.0001" value="0" required />
-            </div>
-            <div class="form-group">
-              <label for="prodAtivo">Status</label>
-              <select id="prodAtivo">
-                <option value="true" selected>Ativo</option>
-                <option value="false">Inativo</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="prodObs">Observações do Produto</label>
-              <input type="text" id="prodObs" placeholder="Apresentação, kit ou observação comercial" />
-            </div>
-          </div>
-          <button type="submit" class="btn btn-primary" id="btnSalvarProduto">Salvar Produto</button>
-          <div id="msgProduto" class="msg"></div>
-        </form>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">Catálogo de Produtos &amp; Kits</div>
-        </div>
         <div style="overflow-x: auto;">
           <table>
             <thead>
@@ -435,18 +331,21 @@
                 <th>SKU</th>
                 <th>Produto / Kit</th>
                 <th>Linha</th>
+                <th>Segmento</th>
                 <th>Vol.</th>
-                <th>Preço Ref.</th>
-                <th>Custo Base</th>
-                <th>Status</th>
+                <th>Custo Ficha / Base</th>
+                <th>Preço Referência (R$)</th>
+                <th>Ficha Técnica</th>
                 <th>Ações</th>
               </tr>
             </thead>
             <tbody id="tbodyProdutos">
-              <tr><td colspan="8" style="color: var(--muted);">Carregando produtos...</td></tr>
+              <tr><td colspan="9" style="color: var(--muted);">Carregando produtos da linha...</td></tr>
             </tbody>
           </table>
         </div>
+
+        <div id="msgProdutos" class="msg"></div>
       </div>
     </section>
   </main>
@@ -460,26 +359,10 @@
         btnTema: document.getElementById("btnTema"),
         btnBloquear: document.getElementById("btnBloquear"),
         pcpSessaoInfo: document.getElementById("pcpSessaoInfo"),
+        btnSalvarTodosPrecos: document.getElementById("btnSalvarTodosPrecos"),
         btnRecarregarTudo: document.getElementById("btnRecarregarTudo"),
-        kpiTotalProdutos: document.getElementById("kpiTotalProdutos"),
-        kpiAtivosProdutos: document.getElementById("kpiAtivosProdutos"),
-        kpiLinhas: document.getElementById("kpiLinhas"),
-        kpiPrecoMedio: document.getElementById("kpiPrecoMedio"),
-        kpiCustoMedio: document.getElementById("kpiCustoMedio"),
-        formProduto: document.getElementById("formProduto"),
-        btnLimparProduto: document.getElementById("btnLimparProduto"),
-        produtoId: document.getElementById("produtoId"),
-        prodNome: document.getElementById("prodNome"),
-        prodSku: document.getElementById("prodSku"),
-        prodLinha: document.getElementById("prodLinha"),
-        prodVolume: document.getElementById("prodVolume"),
-        prodUnidade: document.getElementById("prodUnidade"),
-        prodPrecoVenda: document.getElementById("prodPrecoVenda"),
-        prodCustoEstimado: document.getElementById("prodCustoEstimado"),
-        prodAtivo: document.getElementById("prodAtivo"),
-        prodObs: document.getElementById("prodObs"),
-        msgProduto: document.getElementById("msgProduto"),
-        tbodyProdutos: document.getElementById("tbodyProdutos")
+        tbodyProdutos: document.getElementById("tbodyProdutos"),
+        msgProdutos: document.getElementById("msgProdutos")
       };
 
       function lerTemaSalvo() {
@@ -512,140 +395,197 @@
       if (!sessaoAtiva) return;
 
       let produtosCache = [];
+      let fichasCache = [];
+      let itensLinhaCache = [];
 
       function bloquear() {
         if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
         window.location.replace("index.html");
       }
 
-      function renderProdutos() {
-        const total = produtosCache.length;
-        const ativos = produtosCache.filter((p) => p.ativo !== false).length;
-        const linhasSet = new Set(produtosCache.map((p) => (p.linha || "").trim()).filter(Boolean));
-        const somaPreco = produtosCache.reduce((s, p) => s + Number(p.preco_venda || 0), 0);
-        const somaCusto = produtosCache.reduce((s, p) => s + Number(p.custo_unitario_estimado || 0), 0);
+      function fmtMoeda(v) {
+        if (typeof core.formatarMoeda === "function") return core.formatarMoeda(v);
+        return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      }
 
-        els.kpiTotalProdutos.textContent = String(total);
-        els.kpiAtivosProdutos.textContent = `${ativos} ativos`;
-        els.kpiLinhas.textContent = String(linhasSet.size);
-        els.kpiPrecoMedio.textContent = core.formatarMoeda(total ? somaPreco / total : 0);
-        els.kpiCustoMedio.textContent = core.formatarMoeda(total ? somaCusto / total : 0);
+      function esc(v) {
+        if (typeof core.escaparHtml === "function") return core.escaparHtml(v);
+        return String(v ?? "").replace(/[&<>"']/g, (m) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[m]));
+      }
 
-        if (!total) {
-          els.tbodyProdutos.innerHTML = `<tr><td colspan="8" style="color: var(--muted);">Nenhum produto cadastrado ainda.</td></tr>`;
+      function calcularCustoFicha(produtoId) {
+        const itens = fichasCache.filter((ft) => ft.produto_id === produtoId);
+        if (!itens.length) return null;
+        const soma = itens.reduce((acc, item) => {
+          const qtd = Number(item.quantidade_por_unidade || 0);
+          const custo = Number(item.custo_unitario || 0);
+          const perda = Number(item.perda_percentual || 0);
+          return acc + (qtd * custo * (1 + perda / 100));
+        }, 0);
+        return Number(soma.toFixed(4));
+      }
+
+      function montarLinhaProdutos() {
+        const comFicha = produtosCache.filter((p) =>
+          fichasCache.some((ft) => ft.produto_id === p.id)
+        );
+        const baseLista = comFicha.length ? comFicha : produtosCache;
+        const limitados = baseLista.slice(0, 4);
+
+        itensLinhaCache = limitados.map((p) => {
+          const custoFicha = calcularCustoFicha(p.id);
+          const custoBase = custoFicha !== null && custoFicha > 0
+            ? custoFicha
+            : Number(p.custo_unitario_estimado || 0);
+          const temFicha = fichasCache.some((ft) => ft.produto_id === p.id);
+
+          return {
+            id: p.id,
+            sku: p.sku || "—",
+            nome: p.nome || "Produto sem nome",
+            linha: (p.linha || "Isopro").trim() || "Isopro",
+            categoria: p.categoria || "—",
+            volume_ml: p.volume_ml,
+            custoBase,
+            preco_venda: Number(p.preco_venda || 0),
+            temFicha
+          };
+        });
+      }
+
+      function renderTabela() {
+        if (!itensLinhaCache.length) {
+          els.tbodyProdutos.innerHTML = `
+            <tr>
+              <td colspan="9" style="color: var(--muted);">
+                Nenhum produto encontrado em <code>pcp_produtos</code>. Cadastre/grave na tela de Fichas Técnicas para alimentar aqui.
+              </td>
+            </tr>
+          `;
           return;
         }
 
-        els.tbodyProdutos.innerHTML = produtosCache.map((p) => `
-          <tr>
-            <td>${core.escaparHtml(p.sku || "—")}</td>
-            <td><strong>${core.escaparHtml(p.nome)}</strong></td>
-            <td>${core.escaparHtml(p.linha || "—")}</td>
-            <td>${p.volume_ml ? `${core.escaparHtml(p.volume_ml)} ml` : "—"}</td>
-            <td>${core.formatarMoeda(p.preco_venda)}</td>
-            <td>${core.formatarMoeda(p.custo_unitario_estimado)}</td>
-            <td><span class="badge ${p.ativo !== false ? "badge-ok" : "badge-off"}">${p.ativo !== false ? "Ativo" : "Inativo"}</span></td>
+        els.tbodyProdutos.innerHTML = itensLinhaCache.map((item) => `
+          <tr data-id="${esc(item.id)}">
+            <td><strong>${esc(item.sku)}</strong></td>
+            <td><strong>${esc(item.nome)}</strong></td>
+            <td>
+              <input
+                type="text"
+                class="input-inline input-linha"
+                data-campo="linha"
+                value="${esc(item.linha)}"
+                placeholder="Ex.: Isopro"
+              />
+            </td>
+            <td>${esc(item.categoria)}</td>
+            <td>${item.volume_ml ? `${esc(item.volume_ml)} mL` : "—"}</td>
+            <td>${fmtMoeda(item.custoBase)}</td>
+            <td>
+              <input
+                type="number"
+                class="input-inline input-preco-ref"
+                data-campo="preco_venda"
+                min="0"
+                step="0.01"
+                value="${Number(item.preco_venda || 0).toFixed(2)}"
+              />
+            </td>
+            <td>
+              <span class="badge ${item.temFicha ? "badge-ok" : "badge-warn"}">
+                ${item.temFicha ? "Alimentado pela FT" : "Sem FT"}
+              </span>
+            </td>
             <td style="white-space: nowrap;">
-              <button type="button" class="btn" data-acao="editar-prod" data-id="${core.escaparHtml(p.id)}">Editar</button>
+              <button type="button" class="btn btn-primary" data-acao="salvar-linha" data-id="${esc(item.id)}">
+                Salvar
+              </button>
               <a href="fichas-tecnicas.html" class="btn">Ficha Técnica</a>
-              <button type="button" class="btn btn-danger" data-acao="excluir-prod" data-id="${core.escaparHtml(p.id)}">Excluir</button>
             </td>
           </tr>
         `).join("");
       }
 
-      async function carregarProdutos() {
+      async function carregarDados() {
+        els.msgProdutos.textContent = "";
+        els.msgProdutos.className = "msg";
         try {
-          const prods = await core.buscarTabelaPcp(sessaoAtiva, "pcp_produtos", "order=criado_em.desc");
+          const [prods, fichas] = await Promise.all([
+            core.buscarTabelaPcp(sessaoAtiva, "pcp_produtos", "order=sku.asc,criado_em.asc&limit=100"),
+            core.buscarTabelaPcp(sessaoAtiva, "pcp_fichas_tecnicas", "order=ordem.asc,criado_em.asc&limit=500")
+          ]);
           produtosCache = Array.isArray(prods) ? prods : [];
-          renderProdutos();
+          fichasCache = Array.isArray(fichas) ? fichas : [];
+          montarLinhaProdutos();
+          renderTabela();
+          els.pcpSessaoInfo.textContent =
+            `Usuário: ${sessaoAtiva.email || "Ativo"} • ${itensLinhaCache.length} produto(s) carregado(s) da linha (pcp_produtos + pcp_fichas_tecnicas)`;
         } catch (err) {
-          els.pcpSessaoInfo.textContent = `Erro ao carregar produtos: ${err.message}`;
+          els.msgProdutos.textContent = `Erro ao carregar produtos da linha: ${err.message}`;
+          els.msgProdutos.className = "msg msg-err";
+          renderTabela();
         }
       }
 
-      function limparFormProduto() {
-        els.produtoId.value = "";
-        els.formProduto.reset();
-        els.prodUnidade.value = "un";
-        els.prodPrecoVenda.value = "0";
-        els.prodCustoEstimado.value = "0";
-        els.prodAtivo.value = "true";
-        els.msgProduto.textContent = "";
-      }
+      async function salvarItemLinha(id) {
+        const row = els.tbodyProdutos.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
+        const atual = itensLinhaCache.find((x) => x.id === id);
+        if (!row || !atual) return;
 
-      els.formProduto.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        els.msgProduto.textContent = "Salvando produto...";
-        els.msgProduto.className = "msg";
+        const novoPreco = Number(row.querySelector('[data-campo="preco_venda"]')?.value || 0);
+        const novaLinha = row.querySelector('[data-campo="linha"]')?.value.trim() || "Isopro";
 
         const payload = {
-          nome: els.prodNome.value.trim(),
-          sku: els.prodSku.value.trim() || null,
-          linha: els.prodLinha.value.trim() || null,
-          volume_ml: els.prodVolume.value ? Number(els.prodVolume.value) : null,
-          unidade: els.prodUnidade.value.trim() || "un",
-          preco_venda: Number(els.prodPrecoVenda.value || 0),
-          custo_unitario_estimado: Number(els.prodCustoEstimado.value || 0),
-          ativo: els.prodAtivo.value === "true",
-          observacoes: els.prodObs.value.trim() || null
+          preco_venda: novoPreco,
+          linha: novaLinha,
+          custo_unitario_estimado: atual.custoBase
         };
 
+        await core.atualizarRegistroPcp(sessaoAtiva, "pcp_produtos", id, payload);
+        atual.preco_venda = novoPreco;
+        atual.linha = novaLinha;
+      }
+
+      els.tbodyProdutos.addEventListener("click", async (e) => {
+        const btn = e.target.closest('button[data-acao="salvar-linha"]');
+        if (!btn) return;
+        const id = btn.getAttribute("data-id");
+        els.msgProdutos.textContent = "Gravando preço de referência no Supabase...";
+        els.msgProdutos.className = "msg";
+
         try {
-          if (els.produtoId.value) {
-            await core.atualizarRegistroPcp(sessaoAtiva, "pcp_produtos", els.produtoId.value, payload);
-            els.msgProduto.textContent = "Produto atualizado com sucesso.";
-          } else {
-            await core.inserirRegistroPcp(sessaoAtiva, "pcp_produtos", payload);
-            els.msgProduto.textContent = "Produto cadastrado com sucesso.";
-          }
-          els.msgProduto.className = "msg msg-ok";
-          limparFormProduto();
-          await carregarProdutos();
+          await salvarItemLinha(id);
+          els.msgProdutos.textContent = "Preço de referência gravado em pcp_produtos.";
+          els.msgProdutos.className = "msg msg-ok";
         } catch (err) {
-          els.msgProduto.textContent = err.message;
-          els.msgProduto.className = "msg msg-err";
+          els.msgProdutos.textContent = `Erro ao gravar: ${err.message}`;
+          els.msgProdutos.className = "msg msg-err";
         }
       });
 
-      els.tbodyProdutos.addEventListener("click", async (e) => {
-        const btn = e.target.closest("button[data-acao]");
-        if (!btn) return;
-        const acao = btn.getAttribute("data-acao");
-        const id = btn.getAttribute("data-id");
-        const prod = produtosCache.find((p) => p.id === id);
+      els.btnSalvarTodosPrecos.addEventListener("click", async () => {
+        if (!itensLinhaCache.length) return;
+        els.msgProdutos.textContent = "Gravando preços de referência da linha no Supabase...";
+        els.msgProdutos.className = "msg";
 
-        if (acao === "editar-prod" && prod) {
-          els.produtoId.value = prod.id;
-          els.prodNome.value = prod.nome || "";
-          els.prodSku.value = prod.sku || "";
-          els.prodLinha.value = prod.linha || "";
-          els.prodVolume.value = prod.volume_ml ?? "";
-          els.prodUnidade.value = prod.unidade || "un";
-          els.prodPrecoVenda.value = prod.preco_venda ?? 0;
-          els.prodCustoEstimado.value = prod.custo_unitario_estimado ?? 0;
-          els.prodAtivo.value = String(prod.ativo !== false);
-          els.prodObs.value = prod.observacoes || "";
-          els.msgProduto.textContent = `Editando: ${prod.nome}`;
-          els.msgProduto.className = "msg";
-        } else if (acao === "excluir-prod" && prod) {
-          if (!confirm(`Excluir o produto "${prod.nome}"?`)) return;
-          try {
-            await core.excluirRegistroPcp(sessaoAtiva, "pcp_produtos", id);
-            await carregarProdutos();
-          } catch (err) {
-            els.msgProduto.textContent = err.message;
-            els.msgProduto.className = "msg msg-err";
+        try {
+          for (const item of itensLinhaCache) {
+            await salvarItemLinha(item.id);
           }
+          els.msgProdutos.textContent = "Todos os preços de referência da linha foram gravados com sucesso.";
+          els.msgProdutos.className = "msg msg-ok";
+        } catch (err) {
+          els.msgProdutos.textContent = `Erro ao gravar linha: ${err.message}`;
+          els.msgProdutos.className = "msg msg-err";
         }
       });
 
       els.btnBloquear.addEventListener("click", bloquear);
-      els.btnRecarregarTudo.addEventListener("click", carregarProdutos);
-      els.btnLimparProduto.addEventListener("click", limparFormProduto);
+      els.btnRecarregarTudo.addEventListener("click", carregarDados);
 
-      els.pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email || "Ativo"} • Cadastro exclusivo de produtos/kits (pcp_produtos)`;
-      carregarProdutos();
+      carregarDados();
     })();
   </script>
 </body>
