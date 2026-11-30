@@ -439,6 +439,98 @@
     .msg-err { color: #f87171; font-size: 12px; font-weight: 600; }
     body.light-theme .msg-ok { color: #16a34a; }
     body.light-theme .msg-err { color: #dc2626; }
+
+    .novo-ficha-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 18px;
+      background: var(--surface);
+    }
+
+    .novo-ficha-body {
+      padding: 14px;
+    }
+
+    .nf-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .nf-field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .nf-field input,
+    .nf-field select {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-family: inherit;
+    }
+
+    .nf-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      background: var(--surface-2);
+    }
+
+    .nf-box-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .nf-row-f {
+      display: grid;
+      grid-template-columns: 2fr 105px 125px 120px 76px;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .nf-row-c {
+      display: grid;
+      grid-template-columns: 2fr 80px 95px 125px 110px 76px;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    @media (max-width: 820px) {
+      .nf-row-f, .nf-row-c {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .nf-totais {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
   </style>
 </head>
 <body>
@@ -491,6 +583,98 @@
     </div>
 
     <div id="listaFichas"></div>
+
+    <section class="novo-ficha-card" id="secaoNovoProduto">
+      <div class="sec-banner">
+        <span>+ NOVO PRODUTO / NOVA FICHA TÉCNICA (EXPANSÃO DA LINHA EM CARD DINÂMICO)</span>
+        <span style="font-weight:500;">Monte formulação e componentes e grave direto em pcp_produtos + pcp_fichas_tecnicas</span>
+      </div>
+      <div class="novo-ficha-body">
+        <form id="formNovoProduto">
+          <div class="nf-grid">
+            <div class="nf-field">
+              <label for="nfSku">Código SKU</label>
+              <input type="text" id="nfSku" placeholder="Ex.: ISOPRO-005" required />
+            </div>
+            <div class="nf-field">
+              <label for="nfCodigoFt">Ficha / Cód.</label>
+              <input type="text" id="nfCodigoFt" placeholder="Ex.: FT-005 / ISOPRO-005" required />
+            </div>
+            <div class="nf-field">
+              <label for="nfProduto">Produto</label>
+              <input type="text" id="nfProduto" placeholder="Ex.: ISOPRO SPRAY TELAS" required />
+            </div>
+            <div class="nf-field">
+              <label for="nfCategoria">Categoria</label>
+              <input type="text" id="nfCategoria" value="Eletrônico" required />
+            </div>
+            <div class="nf-field">
+              <label for="nfFrascoMl">Frasco / Recipiente (mL)</label>
+              <input type="number" id="nfFrascoMl" min="0.5" step="0.5" value="30" required />
+            </div>
+            <div class="nf-field">
+              <label for="nfSubLabel">Texto do Rótulo</label>
+              <input type="text" id="nfSubLabel" value="LIMPA • PROTEGE • SEM RESÍDUOS" />
+            </div>
+            <div class="nf-field">
+              <label for="nfCorLabel">Cor do Rótulo</label>
+              <select id="nfCorLabel">
+                <option value="#1d4ed8">Azul</option>
+                <option value="#0f766e">Verde-azulado</option>
+                <option value="#15803d">Verde</option>
+                <option value="#0369a1">Azul Celeste</option>
+                <option value="#7c3aed">Roxo</option>
+                <option value="#b45309">Âmbar</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="nf-box">
+            <div class="nf-box-top">
+              <strong>1. Formulação do Líquido (Base 1.000 mL)</strong>
+              <button type="button" class="btn" id="btnAddLinhaFormula">+ Adicionar Formulação</button>
+            </div>
+            <div class="nf-row-f" style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px;">
+              <div>Matéria-Prima / Insumo</div>
+              <div style="text-align:right;">Base 1.000 mL</div>
+              <div style="text-align:right;">Custo Unit. (R$)</div>
+              <div style="text-align:right;">Custo / L (R$)</div>
+              <div style="text-align:right;">Ação</div>
+            </div>
+            <div id="nfListaFormula"></div>
+          </div>
+
+          <div class="nf-box">
+            <div class="nf-box-top">
+              <strong>2. Componentes do Kit (Frasco / Recipiente, Válvula, Flanela, Rótulo, Display)</strong>
+              <button type="button" class="btn" id="btnAddLinhaComp">+ Adicionar Componente</button>
+            </div>
+            <div class="nf-row-c" style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px;">
+              <div>Componente</div>
+              <div>Unid.</div>
+              <div style="text-align:right;">Qtd / Kit</div>
+              <div style="text-align:right;">Custo Unit. (R$)</div>
+              <div style="text-align:right;">Custo / Kit</div>
+              <div style="text-align:right;">Ação</div>
+            </div>
+            <div id="nfListaComp"></div>
+          </div>
+
+          <div class="nf-totais" id="nfResumoTotais">
+            <span>Líquido / L: <strong>R$ 0,00</strong></span>
+            <span>Líquido / un: <strong>R$ 0,0000</strong></span>
+            <span>Componentes / kit: <strong>R$ 0,0000</strong></span>
+            <span>Total Unitário Estimado: <strong>R$ 0,0000</strong></span>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+            <button type="submit" class="btn btn-primary">Gravar Novo Produto e Ficha no Banco</button>
+            <button type="button" class="btn" id="btnLimparNovoProduto">Limpar Campos</button>
+            <span id="nfStatusMsg"></span>
+          </div>
+        </form>
+      </div>
+    </section>
 
     <section class="card">
       <div class="sec-banner">
@@ -698,7 +882,61 @@
       }
 
       function construirFichasDinamicas() {
-        return fichasBase.map((base) => {
+        const skusBase = new Set(fichasBase.map((b) => (b.sku || "").trim().toUpperCase()));
+        const fichasExtras = produtosDb
+          .filter((p) => {
+            const skuUpper = (p.sku || "").trim().toUpperCase();
+            if (!skuUpper || skusBase.has(skuUpper)) return false;
+            return fichasDb.some((ft) => ft.produto_id === p.id);
+          })
+          .map((p) => {
+            const itensProd = fichasDb.filter((ft) => ft.produto_id === p.id);
+            const frascoMl = Number(p.volume_ml || 30);
+            const obsTexto = String(p.observacoes || "");
+            const ftMatch = obsTexto.match(/Ficha:\s*([^|]+)/i);
+            const corMatch = obsTexto.match(/Cor:\s*(#[0-9a-fA-F]{6})/i);
+            const rotuloMatch = obsTexto.match(/Rotulo:\s*(.+)$/i);
+
+            const formula = itensProd
+              .filter((x) => String(x.etapa || "").toLowerCase().includes("prep") || String(x.unidade || "").toLowerCase() === "ml")
+              .map((x) => {
+                const baseMatch = String(x.observacoes || "").match(/Base\s*1\.000\s*mL:\s*([0-9.,]+)/i);
+                const base1000 = baseMatch
+                  ? Number(baseMatch[1].replace(",", "."))
+                  : Number(((Number(x.quantidade_por_unidade || 0) / Math.max(0.1, frascoMl)) * 1000).toFixed(2));
+                return {
+                  mp: x.insumo_nome || "Insumo",
+                  unidade: x.unidade || "mL",
+                  base1000,
+                  custoUnit: Number(x.custo_unitario || 0)
+                };
+              });
+
+            const componentes = itensProd
+              .filter((x) => !formula.some((f) => f.mp === x.insumo_nome && f.unidade === x.unidade))
+              .map((x) => ({
+                mp: x.insumo_nome || "Componente",
+                unidade: x.unidade || "un",
+                qtd: Number(x.quantidade_por_unidade || 0),
+                custoUnit: Number(x.custo_unitario || 0)
+              }));
+
+            return {
+              sku: (p.sku || "").trim().toUpperCase(),
+              ft: ftMatch ? ftMatch[1].trim() : `FT / ${p.sku}`,
+              produto: p.nome || p.sku,
+              categoria: p.categoria || "Personalizado",
+              frascoMl,
+              corLabel: corMatch ? corMatch[1] : "#1d4ed8",
+              subLabel: rotuloMatch ? rotuloMatch[1].trim() : (p.nome || p.sku),
+              formula,
+              componentes
+            };
+          });
+
+        const todasBases = [...fichasBase, ...fichasExtras];
+
+        return todasBases.map((base) => {
           const prodDb = produtosDb.find((p) => (p.sku || "").trim().toUpperCase() === base.sku);
           const frascoMl = Number(prodDb?.volume_ml || base.frascoMl || 5);
           const nomeProduto = prodDb?.nome || base.produto;
@@ -737,7 +975,6 @@
             };
           });
 
-          const totalBase = formula.reduce((s, x) => s + x.base1000, 0);
           const custoLitro = formula.reduce((s, x) => s + x.base1000 * x.custoUnit, 0);
           const liqPorUn = custoLitro * (frascoMl / 1000);
           const totalComponentes = componentes.reduce((s, c) => s + c.custoUnit * c.qtd, 0);
@@ -1024,8 +1261,262 @@
       els.btnTema.addEventListener("click", () => core.alternarTema(els.btnTema));
       els.btnBloquear.addEventListener("click", bloquear);
 
+      const nfListaFormula = document.getElementById("nfListaFormula");
+      const nfListaComp = document.getElementById("nfListaComp");
+      const btnAddLinhaFormula = document.getElementById("btnAddLinhaFormula");
+      const btnAddLinhaComp = document.getElementById("btnAddLinhaComp");
+      const btnLimparNovoProduto = document.getElementById("btnLimparNovoProduto");
+      const formNovoProduto = document.getElementById("formNovoProduto");
+      const nfResumoTotais = document.getElementById("nfResumoTotais");
+      const nfStatusMsg = document.getElementById("nfStatusMsg");
+
+      function lerNovaFichaForm() {
+        const frascoMl = Math.max(0.1, Number(document.getElementById("nfFrascoMl").value || 30));
+        const formula = Array.from(nfListaFormula.querySelectorAll(".nf-item-f"))
+          .map((row) => ({
+            mp: row.querySelector(".nf-f-mp").value.trim(),
+            unidade: "mL",
+            base1000: Number(row.querySelector(".nf-f-base").value || 0),
+            custoUnit: Number(row.querySelector(".nf-f-custo").value || 0)
+          }))
+          .filter((x) => x.mp.length > 0);
+
+        const componentes = Array.from(nfListaComp.querySelectorAll(".nf-item-c"))
+          .map((row) => ({
+            mp: row.querySelector(".nf-c-mp").value.trim(),
+            unidade: row.querySelector(".nf-c-unid").value || "un",
+            qtd: Number(row.querySelector(".nf-c-qtd").value || 0),
+            custoUnit: Number(row.querySelector(".nf-c-custo").value || 0)
+          }))
+          .filter((x) => x.mp.length > 0);
+
+        const custoLitro = formula.reduce((s, x) => s + x.base1000 * x.custoUnit, 0);
+        const liqPorUn = custoLitro * (frascoMl / 1000);
+        const totalComponentes = componentes.reduce((s, c) => s + c.custoUnit * c.qtd, 0);
+        const totalUnitario = Number((liqPorUn + totalComponentes).toFixed(4));
+
+        return {
+          sku: document.getElementById("nfSku").value.trim().toUpperCase(),
+          ft: document.getElementById("nfCodigoFt").value.trim(),
+          produto: document.getElementById("nfProduto").value.trim(),
+          categoria: document.getElementById("nfCategoria").value.trim() || "Personalizado",
+          frascoMl,
+          corLabel: document.getElementById("nfCorLabel").value,
+          subLabel: document.getElementById("nfSubLabel").value.trim() || document.getElementById("nfProduto").value.trim(),
+          formula,
+          componentes,
+          custoLitro,
+          liqPorUn,
+          totalComponentes,
+          totalUnitario
+        };
+      }
+
+      function atualizarTotaisNovaFicha() {
+        const d = lerNovaFichaForm();
+        nfListaFormula.querySelectorAll(".nf-item-f").forEach((row) => {
+          const base = Number(row.querySelector(".nf-f-base").value || 0);
+          const custo = Number(row.querySelector(".nf-f-custo").value || 0);
+          row.querySelector(".nf-f-subtotal").value = fmtBrl(base * custo, 2);
+        });
+        nfListaComp.querySelectorAll(".nf-item-c").forEach((row) => {
+          const qtd = Number(row.querySelector(".nf-c-qtd").value || 0);
+          const custo = Number(row.querySelector(".nf-c-custo").value || 0);
+          row.querySelector(".nf-c-subtotal").value = fmtBrl(qtd * custo, 4);
+        });
+
+        nfResumoTotais.innerHTML = `
+          <span>Líquido / L: <strong>${fmtBrl(d.custoLitro, 2)}</strong></span>
+          <span>Líquido / un: <strong>${fmtBrl(d.liqPorUn, 4)}</strong></span>
+          <span>Componentes / kit: <strong>${fmtBrl(d.totalComponentes, 4)}</strong></span>
+          <span>Total Unitário Estimado: <strong>${fmtBrl(d.totalUnitario, 4)}</strong></span>
+        `;
+      }
+
+      function criarLinhaFormula(item = {}) {
+        const row = document.createElement("div");
+        row.className = "nf-row-f nf-item-f";
+        const mp = item.mp || "";
+        const base = item.base1000 ?? 0;
+        const custo = item.custoUnit ?? (mp ? obterCustoBancoPorNome(mp, 0) : 0);
+
+        row.innerHTML = `
+          <input type="text" class="nf-f-mp" placeholder="Ex.: Álcool isopropílico 99,8%" value="${core.escaparHtml(mp)}" />
+          <input type="number" class="nf-f-base" min="0" step="0.1" value="${base}" />
+          <input type="number" class="nf-f-custo" min="0" step="0.000001" value="${custo}" />
+          <input type="text" class="nf-f-subtotal" readonly style="background:var(--auto-bg);border-color:var(--auto-border);text-align:right;font-weight:700;" value="R$ 0,00" />
+          <button type="button" class="btn btn-danger nf-del-f">Remover</button>
+        `;
+
+        const inpMp = row.querySelector(".nf-f-mp");
+        const inpCusto = row.querySelector(".nf-f-custo");
+        inpMp.addEventListener("change", () => {
+          const encontrado = obterCustoBancoPorNome(inpMp.value, Number(inpCusto.value || 0));
+          if (encontrado > 0) inpCusto.value = encontrado;
+          atualizarTotaisNovaFicha();
+        });
+        row.querySelector(".nf-f-base").addEventListener("input", atualizarTotaisNovaFicha);
+        inpCusto.addEventListener("input", atualizarTotaisNovaFicha);
+        row.querySelector(".nf-del-f").addEventListener("click", () => {
+          row.remove();
+          atualizarTotaisNovaFicha();
+        });
+
+        nfListaFormula.appendChild(row);
+        atualizarTotaisNovaFicha();
+      }
+
+      function criarLinhaComp(comp = {}) {
+        const row = document.createElement("div");
+        row.className = "nf-row-c nf-item-c";
+        const mp = comp.mp || "";
+        const unid = comp.unidade || "un";
+        const qtd = comp.qtd ?? 1;
+        const custo = comp.custoUnit ?? (mp ? obterCustoBancoPorNome(mp, 0) : 0);
+
+        row.innerHTML = `
+          <input type="text" class="nf-c-mp" placeholder="Ex.: Frasco spray PET 30 mL + válvula" value="${core.escaparHtml(mp)}" />
+          <select class="nf-c-unid">
+            <option value="un" ${unid === "un" ? "selected" : ""}>un</option>
+            <option value="mL" ${unid === "mL" ? "selected" : ""}>mL</option>
+            <option value="fl" ${unid === "fl" ? "selected" : ""}>fl</option>
+            <option value="g" ${unid === "g" ? "selected" : ""}>g</option>
+          </select>
+          <input type="number" class="nf-c-qtd" min="0" step="0.0001" value="${qtd}" />
+          <input type="number" class="nf-c-custo" min="0" step="0.000001" value="${custo}" />
+          <input type="text" class="nf-c-subtotal" readonly style="background:var(--auto-bg);border-color:var(--auto-border);text-align:right;font-weight:700;" value="R$ 0,0000" />
+          <button type="button" class="btn btn-danger nf-del-c">Remover</button>
+        `;
+
+        const inpMp = row.querySelector(".nf-c-mp");
+        const inpCusto = row.querySelector(".nf-c-custo");
+        inpMp.addEventListener("change", () => {
+          const encontrado = obterCustoBancoPorNome(inpMp.value, Number(inpCusto.value || 0));
+          if (encontrado > 0) inpCusto.value = encontrado;
+          atualizarTotaisNovaFicha();
+        });
+        row.querySelector(".nf-c-qtd").addEventListener("input", atualizarTotaisNovaFicha);
+        inpCusto.addEventListener("input", atualizarTotaisNovaFicha);
+        row.querySelector(".nf-del-c").addEventListener("click", () => {
+          row.remove();
+          atualizarTotaisNovaFicha();
+        });
+
+        nfListaComp.appendChild(row);
+        atualizarTotaisNovaFicha();
+      }
+
+      function limparNovoProduto() {
+        formNovoProduto.reset();
+        document.getElementById("nfCategoria").value = "Eletrônico";
+        document.getElementById("nfFrascoMl").value = "30";
+        document.getElementById("nfSubLabel").value = "LIMPA • PROTEGE • SEM RESÍDUOS";
+        nfListaFormula.innerHTML = "";
+        nfListaComp.innerHTML = "";
+        criarLinhaFormula({ mp: "Água desmineralizada", base1000: 900 });
+        criarLinhaFormula({ mp: "Álcool isopropílico 99,8%", base1000: 100 });
+        criarLinhaComp({ mp: "Frasco spray PET 30 mL + válvula", unidade: "un", qtd: 1 });
+        criarLinhaComp({ mp: "Flanelas microfibra", unidade: "un", qtd: 1 });
+        atualizarTotaisNovaFicha();
+      }
+
+      formNovoProduto.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        nfStatusMsg.textContent = "Gravando produto e ficha técnica no Supabase...";
+        nfStatusMsg.className = "";
+
+        const d = lerNovaFichaForm();
+        if (!d.sku || !d.produto) {
+          nfStatusMsg.textContent = "Preencha Código SKU e Produto.";
+          nfStatusMsg.className = "msg-err";
+          return;
+        }
+        if (!d.formula.length && !d.componentes.length) {
+          nfStatusMsg.textContent = "Adicione pelo menos uma formulação ou componente.";
+          nfStatusMsg.className = "msg-err";
+          return;
+        }
+
+        try {
+          const obsMeta = `Ficha: ${d.ft} | Cor: ${d.corLabel} | Rotulo: ${d.subLabel}`;
+          const prodExistente = produtosDb.find((p) => (p.sku || "").trim().toUpperCase() === d.sku);
+          let produtoId = prodExistente?.id || null;
+
+          if (!produtoId) {
+            const criados = await core.inserirRegistroPcp(sessaoAtiva, "pcp_produtos", {
+              sku: d.sku,
+              nome: d.produto,
+              categoria: d.categoria,
+              volume_ml: d.frascoMl,
+              custo_unitario_estimado: d.totalUnitario,
+              ativo: true,
+              observacoes: obsMeta
+            });
+            produtoId = Array.isArray(criados) ? criados[0]?.id : criados?.id;
+          } else {
+            await core.atualizarRegistroPcp(sessaoAtiva, "pcp_produtos", produtoId, {
+              nome: d.produto,
+              categoria: d.categoria,
+              volume_ml: d.frascoMl,
+              custo_unitario_estimado: d.totalUnitario,
+              ativo: true,
+              observacoes: obsMeta
+            });
+          }
+
+          if (!produtoId) {
+            throw new Error("Não foi possível obter o ID do produto em pcp_produtos.");
+          }
+
+          const itensExistentes = fichasDb.filter((x) => x.produto_id === produtoId);
+          for (const antigo of itensExistentes) {
+            await core.excluirRegistroPcp(sessaoAtiva, "pcp_fichas_tecnicas", antigo.id);
+          }
+
+          const linhasDb = [
+            ...d.formula.map((item, idx) => ({
+              produto_id: produtoId,
+              etapa: "Preparacao",
+              insumo_nome: item.mp,
+              quantidade_por_unidade: Number(((item.base1000 / 1000) * d.frascoMl).toFixed(6)),
+              unidade: item.unidade || "mL",
+              custo_unitario: Number(item.custoUnit || 0),
+              ordem: idx + 1,
+              observacoes: `Base 1.000 mL: ${item.base1000} mL (${d.ft})`
+            })),
+            ...d.componentes.map((comp, idx) => ({
+              produto_id: produtoId,
+              etapa: "Fracionamento/Embalagem",
+              insumo_nome: comp.mp,
+              quantidade_por_unidade: Number(comp.qtd.toFixed(6)),
+              unidade: comp.unidade || "un",
+              custo_unitario: Number(comp.custoUnit || 0),
+              ordem: d.formula.length + idx + 1,
+              observacoes: `Componente do kit (${d.ft})`
+            }))
+          ];
+
+          for (const linha of linhasDb) {
+            await core.inserirRegistroPcp(sessaoAtiva, "pcp_fichas_tecnicas", linha);
+          }
+
+          statusPorSku[d.sku] = { tipo: "ok", texto: `Gravado no banco (${linhasDb.length} itens).` };
+          nfStatusMsg.textContent = `Produto ${d.sku} gravado e montado como card de ficha técnica!`;
+          nfStatusMsg.className = "msg-ok";
+          await carregarDadosBanco(false);
+        } catch (err) {
+          nfStatusMsg.textContent = `Erro ao gravar: ${err.message}`;
+          nfStatusMsg.className = "msg-err";
+        }
+      });
+
+      btnAddLinhaFormula.addEventListener("click", () => criarLinhaFormula());
+      btnAddLinhaComp.addEventListener("click", () => criarLinhaComp());
+      btnLimparNovoProduto.addEventListener("click", limparNovoProduto);
+
       core.aplicarTemaSalvo(els.btnTema);
       els.pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email} • Conectado a pcp_produtos, pcp_fichas_tecnicas e pcp_custos_compras`;
+      limparNovoProduto();
       renderRt();
       carregarDadosBanco(true);
     })();
