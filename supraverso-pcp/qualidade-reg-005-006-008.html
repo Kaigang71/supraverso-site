@@ -138,6 +138,7 @@
       gap: 10px;
       margin-bottom: 16px;
       font-size: 12px;
+      align-items: center;
     }
 
     .leg-item {
@@ -293,18 +294,29 @@
       background: rgba(217, 119, 6, 0.14);
       color: #b45309;
     }
+
+    .msg {
+      margin-top: 10px;
+      font-size: 12.5px;
+      min-height: 18px;
+    }
+
+    .msg-err { color: #f87171; }
+    .msg-ok { color: #4ade80; }
+    body.light-theme .msg-err { color: #dc2626; }
+    body.light-theme .msg-ok { color: #16a34a; }
   </style>
 </head>
 <body>
   <script src="config.js" onerror="void(0)"></script>
-  <script src="pcp-core.js"></script>
+  <script src="pcp-core.js" onerror="void(0)"></script>
 
   <header class="topbar">
     <div class="brand">
       <span class="brand-badge">REG-005/006/008</span>
       <div>
         <div class="brand-title">Supraverso PCP — Qualidade, Resíduos &amp; NCs</div>
-        <div class="brand-sub">Controle operacional contínuo (POP-004 / POP-006)</div>
+        <div class="brand-sub" id="pcpSessaoInfo">Controle operacional contínuo (POP-004 / POP-006) • Supabase</div>
       </div>
     </div>
 
@@ -334,7 +346,7 @@
       <span class="leg-item"><span class="dot-auto"></span> Dinâmico / Automático</span>
       <span class="leg-item"><span class="dot-select"></span> Seleção / Lista</span>
       <span class="leg-item"><span class="dot-manual"></span> Preenchimento Manual</span>
-      <button type="button" class="btn" id="btnRestaurarExemplos" style="margin-left:auto;">Restaurar dados de exemplo</button>
+      <button type="button" class="btn" id="btnAtualizarBanco" style="margin-left:auto;">Atualizar do Banco</button>
     </div>
 
     <div class="kpi-grid">
@@ -364,7 +376,7 @@
     <section class="card">
       <div class="card-header">
         <div class="card-title">1. REG-005 — Registro de Limpeza e Higienização de Equipamentos</div>
-        <span class="badge">POP-004</span>
+        <span class="badge">POP-004 • pcp_qualidade_limpeza</span>
       </div>
 
       <form id="formLimpeza">
@@ -417,7 +429,8 @@
             <input type="text" id="limpObs" placeholder="Ex.: Pronto para OP-002" />
           </div>
         </div>
-        <button type="submit" class="btn btn-primary">Adicionar Limpeza (REG-005)</button>
+        <button type="submit" class="btn btn-primary" id="btnSalvarLimp">Adicionar Limpeza no Banco (REG-005)</button>
+        <div id="msgLimp" class="msg"></div>
       </form>
 
       <div class="table-wrap">
@@ -436,7 +449,9 @@
               <th>Ação</th>
             </tr>
           </thead>
-          <tbody id="tbodyLimpeza"></tbody>
+          <tbody id="tbodyLimpeza">
+            <tr><td colspan="10" style="color:var(--muted);">Carregando limpezas do banco...</td></tr>
+          </tbody>
         </table>
       </div>
     </section>
@@ -445,7 +460,7 @@
     <section class="card">
       <div class="card-header">
         <div class="card-title">2. REG-006 — Registro de Resíduos Internos da Produção e Destinação</div>
-        <span class="badge">POP-006</span>
+        <span class="badge">POP-006 • pcp_qualidade_residuos</span>
       </div>
 
       <form id="formResiduo">
@@ -491,7 +506,8 @@
             <input type="text" id="resObs" placeholder="Ex.: Triagem seca" />
           </div>
         </div>
-        <button type="submit" class="btn btn-primary">Adicionar Resíduo (REG-006)</button>
+        <button type="submit" class="btn btn-primary" id="btnSalvarRes">Adicionar Resíduo no Banco (REG-006)</button>
+        <div id="msgRes" class="msg"></div>
       </form>
 
       <div class="table-wrap">
@@ -511,7 +527,9 @@
               <th>Ação</th>
             </tr>
           </thead>
-          <tbody id="tbodyResiduo"></tbody>
+          <tbody id="tbodyResiduo">
+            <tr><td colspan="11" style="color:var(--muted);">Carregando resíduos do banco...</td></tr>
+          </tbody>
         </table>
       </div>
     </section>
@@ -520,7 +538,7 @@
     <section class="card">
       <div class="card-header">
         <div class="card-title">3. REG-008 — Controle de Ocorrências e Não Conformidades</div>
-        <span class="badge">NC</span>
+        <span class="badge">NC • pcp_qualidade_ncs</span>
       </div>
 
       <form id="formNc">
@@ -538,13 +556,8 @@
             <input type="text" id="ncItem" placeholder="Ex.: Válvula spray 5 mL" required />
           </div>
           <div class="form-group">
-            <label for="ncLote">Lote (Seleção)</label>
-            <select id="ncLote">
-              <option value="LOTE-ISO01-261110">LOTE-ISO01-261110</option>
-              <option value="LOTE-ISO02-261111">LOTE-ISO02-261111</option>
-              <option value="LOTE-ISO03-261112">LOTE-ISO03-261112</option>
-              <option value="LOTE-ISO04-261113">LOTE-ISO04-261113</option>
-            </select>
+            <label for="ncLote">Lote (Dinâmico / Seleção)</label>
+            <select id="ncLote"></select>
           </div>
           <div class="form-group">
             <label for="ncDesc">Descrição da Ocorrência (Manual)</label>
@@ -578,7 +591,8 @@
             </select>
           </div>
         </div>
-        <button type="submit" class="btn btn-primary">Adicionar Ocorrência / NC (REG-008)</button>
+        <button type="submit" class="btn btn-primary" id="btnSalvarNc">Adicionar Ocorrência / NC no Banco (REG-008)</button>
+        <div id="msgNc" class="msg"></div>
       </form>
 
       <div class="table-wrap">
@@ -598,7 +612,9 @@
               <th>Ação</th>
             </tr>
           </thead>
-          <tbody id="tbodyNc"></tbody>
+          <tbody id="tbodyNc">
+            <tr><td colspan="11" style="color:var(--muted);">Carregando ocorrências do banco...</td></tr>
+          </tbody>
         </table>
       </div>
     </section>
@@ -607,12 +623,18 @@
   <script>
     (function () {
       const TEMA_KEY = "supraverso_pcp_tema";
-      const STORAGE_KEY = "supraverso_pcp_qualidade_v1";
+      const TABELA_LIMP = "pcp_qualidade_limpeza";
+      const TABELA_RES = "pcp_qualidade_residuos";
+      const TABELA_NCS = "pcp_qualidade_ncs";
       const core = window.SupraversoPCP || {};
 
       const btnTema = document.getElementById("btnTema");
       const btnBloquear = document.getElementById("btnBloquear");
-      const btnRestaurarExemplos = document.getElementById("btnRestaurarExemplos");
+      const btnAtualizarBanco = document.getElementById("btnAtualizarBanco");
+      const pcpSessaoInfo = document.getElementById("pcpSessaoInfo");
+      const msgLimp = document.getElementById("msgLimp");
+      const msgRes = document.getElementById("msgRes");
+      const msgNc = document.getElementById("msgNc");
 
       function lerTema() {
         try {
@@ -635,17 +657,15 @@
       }
 
       aplicarTema(lerTema());
-
-      // Garante que o tema não fique preso caso algum script externo altere classes no load
-      window.addEventListener("load", () => {
-        aplicarTema(lerTema());
-      });
+      document.addEventListener("DOMContentLoaded", () => aplicarTema(lerTema()));
+      window.addEventListener("load", () => aplicarTema(lerTema()));
 
       if (btnTema) {
-        btnTema.onclick = function () {
+        btnTema.addEventListener("click", function (ev) {
+          ev.preventDefault();
           const proximo = document.body.classList.contains("light-theme") ? "dark" : "light";
           aplicarTema(proximo);
-        };
+        });
       }
 
       if (btnBloquear) {
@@ -655,37 +675,75 @@
         });
       }
 
-      const dadosExemplo = {
-        limpezas: [
-          { id: "l1", data: "2026-11-10", hora: "11:45", equip: "Becker Inox 2L + Misturador", idEquip: "EQ-01", prodAnt: "ISOPRO-001", metodo: "Enxágue água desmineralizada + álcool 70%", condicao: "Conforme", exec: "Operador", conf: "Marcos", obs: "Pronto para OP-002" },
-          { id: "l2", data: "2026-11-11", hora: "15:20", equip: "Becker Inox 2L + Bastão Vidro", idEquip: "EQ-018", prodAnt: "ISOPRO-002", metodo: "Lavagem neutra + enxágue água desmineralizada", condicao: "Conforme", exec: "Operador", conf: "Marcos", obs: "Sem resíduos" },
-          { id: "l3", data: "2026-11-12", hora: "17:00", equip: "Tanque Inox 5L + Bico Envase", idEquip: "EQ-028", prodAnt: "ISOPRO-003", metodo: "Lavagem neutra + duplo enxágue desmineralizado", condicao: "Conforme", exec: "Operador", conf: "Marcos", obs: "Remoção completa de silicone" },
-          { id: "l4", data: "2026-11-13", hora: "16:30", equip: "Tanque Inox 5L + Bico Envase", idEquip: "EQ-028", prodAnt: "ISOPRO-004", metodo: "Lavagem neutra + enxágue água desmineralizada", condicao: "Conforme", exec: "Operador", conf: "Marcos", obs: "Equipamento guardado limpo" }
-        ],
-        residuos: [
-          { id: "r1", dataGeracao: "2026-11-10", tipo: "Frasco vidro 5mL riscado", origem: "Fracionamento FRAC-001", qtd: "1 un", recipiente: "Caixa Vidros V-01", destinacao: "Coleta Seletiva Vidros", mtr: "Recibo #014", dataRetirada: "2026-11-14", resp: "Operador", obs: "Sem resíduo químico" },
-          { id: "r2", dataGeracao: "2026-11-10", tipo: "Válvulas spray defeituosas", origem: "Fracionamento FRAC-001/002", qtd: "3 un", recipiente: "Bombona Plásticos B-01", destinacao: "Coleta Seletiva Reciclagem", mtr: "Recibo #014", dataRetirada: "2026-11-14", resp: "Operador", obs: "Triagem seca" },
-          { id: "r3", dataGeracao: "2026-11-13", tipo: "Frasco PET 30mL avariado", origem: "Fracionamento FRAC-004", qtd: "1 un", recipiente: "Bombona Plásticos B-01", destinacao: "Coleta Seletiva Reciclagem", mtr: "Recibo #014", dataRetirada: "2026-11-14", resp: "Operador", obs: "Encaminhado reciclagem" }
-        ],
-        ncs: [
-          { id: "n1", numero: "NC-001", data: "2026-11-10", item: "Válvula spray 5 mL", lote: "LOTE-ISO01-261110", desc: "2 válvulas com trava rígida durante teste de aspersão", acaoImediata: "Unidades separadas e descartadas", segregado: "Sim", avaliacaoRt: "Falha pontual de lote do fornecedor", acaoCorretiva: "Testar 100% dos atomizadores no envase", status: "Resolvido" },
-          { id: "n2", numero: "NC-002", data: "2026-11-12", item: "ISOPRO ECO EXTREME 3 EM 1", lote: "LOTE-ISO03-261112", desc: "Aguardando certificado de teor ativo do conservante MIT", acaoImediata: "Lote mantido retido no estoque", segregado: "Sim", avaliacaoRt: "Pendente conferência ficha fornecedor", acaoCorretiva: "Anexar boletim técnico do MIT", status: "Aguardando providência" }
-        ]
+      const sessaoAtiva = typeof core.exigirAcessoPcp === "function"
+        ? core.exigirAcessoPcp("index.html")
+        : null;
+
+      let estado = {
+        limpezas: [],
+        residuos: [],
+        ncs: []
       };
+      let lotesDisponiveis = [
+        "LOTE-ISO01-261110",
+        "LOTE-ISO02-261111",
+        "LOTE-ISO03-261112",
+        "LOTE-ISO04-261113"
+      ];
 
-      let estado = JSON.parse(JSON.stringify(dadosExemplo));
-      try {
-        const salvo = localStorage.getItem(STORAGE_KEY);
-        if (salvo) {
-          const parsed = JSON.parse(salvo);
-          if (parsed && Array.isArray(parsed.limpezas) && Array.isArray(parsed.residuos) && Array.isArray(parsed.ncs)) {
-            estado = parsed;
-          }
-        }
-      } catch (_) {}
+      function esc(v) {
+        if (typeof core.escaparHtml === "function") return core.escaparHtml(v);
+        return String(v ?? "").replace(/[&<>"']/g, (m) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[m]));
+      }
 
-      function salvarEstado() {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(estado)); } catch (_) {}
+      function normalizarLimpeza(row) {
+        return {
+          id: row.id,
+          data: row.data_limpeza || row.data || "",
+          hora: row.horario || row.hora || "",
+          equip: row.equipamento || row.equip || "",
+          idEquip: row.id_equipamento || row.idEquip || "",
+          prodAnt: row.produto_anterior || row.prodAnt || "",
+          metodo: row.metodo_limpeza || row.metodo || "",
+          condicao: row.condicao_final || row.condicao || "Conforme",
+          exec: row.executado_por || row.exec || "Operador",
+          conf: row.conferido_por || row.conf || "Marcos",
+          obs: row.observacoes || row.obs || ""
+        };
+      }
+
+      function normalizarResiduo(row) {
+        return {
+          id: row.id,
+          dataGeracao: row.data_geracao || row.dataGeracao || "",
+          tipo: row.tipo_residuo || row.tipo || "",
+          origem: row.origem_lote_etapa || row.origem || "",
+          qtd: row.qtd_aprox || row.qtd || "",
+          recipiente: row.recipiente_id || row.recipiente || "",
+          destinacao: row.destinacao_coletor || row.destinacao || "",
+          mtr: row.comprovante_mtr || row.mtr || "",
+          dataRetirada: row.data_retirada || row.dataRetirada || "",
+          responsavel: row.responsavel || row.resp || "Operador",
+          obs: row.observacoes || row.obs || ""
+        };
+      }
+
+      function normalizarNc(row) {
+        return {
+          id: row.id,
+          numero: row.numero_nc || row.numero || "",
+          data: row.data_ocorrencia || row.data || "",
+          item: row.produto_material || row.item || "",
+          lote: row.lote_fabricacao || row.lote || "",
+          desc: row.descricao || row.desc || "",
+          acaoImediata: row.acao_imediata || row.acaoImediata || "",
+          segregado: row.segregado || "Sim",
+          avaliacaoRt: row.avaliacao_rt || row.avaliacaoRt || "",
+          acaoCorretiva: row.acao_corretiva || row.acaoCorretiva || "",
+          status: row.status_nc || row.status || "Aguardando providência"
+        };
       }
 
       const limpEquip = document.getElementById("limpEquip");
@@ -696,14 +754,34 @@
       }
       limpEquip.addEventListener("change", sincronizarIdEquip);
 
+      const ncLote = document.getElementById("ncLote");
+      function renderLotesNc() {
+        const setLotes = new Set(lotesDisponiveis);
+        estado.ncs.forEach((n) => { if (n.lote) setLotes.add(n.lote); });
+        const lista = Array.from(setLotes);
+        const atual = ncLote.value;
+        ncLote.innerHTML = lista.map((l) => `<option value="${esc(l)}">${esc(l)}</option>`).join("");
+        if (atual && lista.includes(atual)) {
+          ncLote.value = atual;
+        }
+      }
+
       const ncNumero = document.getElementById("ncNumero");
       function proximoNumeroNc() {
-        const prox = estado.ncs.length + 1;
-        ncNumero.value = `NC-${String(prox).padStart(3, "0")}`;
+        let maior = 0;
+        estado.ncs.forEach((n) => {
+          const m = String(n.numero || "").match(/(\d+)/);
+          if (m) {
+            const num = Number(m[1]);
+            if (num > maior) maior = num;
+          }
+        });
+        ncNumero.value = `NC-${String(maior + 1).padStart(3, "0")}`;
       }
 
       function renderTudo() {
         sincronizarIdEquip();
+        renderLotesNc();
         proximoNumeroNc();
 
         const conformes = estado.limpezas.filter((x) => x.condicao === "Conforme").length;
@@ -719,143 +797,283 @@
 
         document.getElementById("tbodyLimpeza").innerHTML = estado.limpezas.map((x) => `
           <tr>
-            <td>${x.data}</td>
-            <td>${x.hora}</td>
-            <td><strong>${x.equip}</strong></td>
-            <td><span class="badge">${x.idEquip}</span></td>
-            <td>${x.prodAnt}</td>
-            <td>${x.metodo}</td>
-            <td><span class="badge ${x.condicao === "Conforme" ? "badge-ok" : "badge-warn"}">${x.condicao}</span></td>
-            <td>${x.exec} / ${x.conf}</td>
-            <td>${x.obs || "—"}</td>
-            <td><button type="button" class="btn btn-danger" data-del-limp="${x.id}">Excluir</button></td>
+            <td>${esc(x.data)}</td>
+            <td>${esc(x.hora)}</td>
+            <td><strong>${esc(x.equip)}</strong></td>
+            <td><span class="badge">${esc(x.idEquip)}</span></td>
+            <td>${esc(x.prodAnt)}</td>
+            <td>${esc(x.metodo)}</td>
+            <td><span class="badge ${x.condicao === "Conforme" ? "badge-ok" : "badge-warn"}">${esc(x.condicao)}</span></td>
+            <td>${esc(x.exec)} / ${esc(x.conf)}</td>
+            <td>${esc(x.obs || "—")}</td>
+            <td><button type="button" class="btn btn-danger" data-del-limp="${esc(x.id)}">Excluir</button></td>
           </tr>
-        `).join("") || `<tr><td colspan="10" style="color:var(--muted);">Sem registros de limpeza.</td></tr>`;
+        `).join("") || `<tr><td colspan="10" style="color:var(--muted);">Sem registros de limpeza em <code>${TABELA_LIMP}</code>.</td></tr>`;
 
         document.getElementById("tbodyResiduo").innerHTML = estado.residuos.map((x) => `
           <tr>
-            <td>${x.dataGeracao}</td>
-            <td><strong>${x.tipo}</strong></td>
-            <td>${x.origem}</td>
-            <td>${x.qtd}</td>
-            <td>${x.recipiente}</td>
-            <td>${x.destinacao}</td>
-            <td>${x.mtr || "—"}</td>
-            <td>${x.dataRetirada || "—"}</td>
-            <td>${x.resp}</td>
-            <td>${x.obs || "—"}</td>
-            <td><button type="button" class="btn btn-danger" data-del-res="${x.id}">Excluir</button></td>
+            <td>${esc(x.dataGeracao)}</td>
+            <td><strong>${esc(x.tipo)}</strong></td>
+            <td>${esc(x.origem)}</td>
+            <td>${esc(x.qtd)}</td>
+            <td>${esc(x.recipiente)}</td>
+            <td>${esc(x.destinacao)}</td>
+            <td>${esc(x.mtr || "—")}</td>
+            <td>${esc(x.dataRetirada || "—")}</td>
+            <td>${esc(x.responsavel)}</td>
+            <td>${esc(x.obs || "—")}</td>
+            <td><button type="button" class="btn btn-danger" data-del-res="${esc(x.id)}">Excluir</button></td>
           </tr>
-        `).join("") || `<tr><td colspan="11" style="color:var(--muted);">Sem registros de resíduos.</td></tr>`;
+        `).join("") || `<tr><td colspan="11" style="color:var(--muted);">Sem registros de resíduos em <code>${TABELA_RES}</code>.</td></tr>`;
 
         document.getElementById("tbodyNc").innerHTML = estado.ncs.map((x) => `
           <tr>
-            <td><strong>${x.numero}</strong></td>
-            <td>${x.data}</td>
-            <td>${x.item}</td>
-            <td>${x.lote}</td>
-            <td>${x.desc}</td>
-            <td>${x.acaoImediata}</td>
-            <td><span class="badge ${x.segregado === "Sim" ? "badge-warn" : ""}">${x.segregado}</span></td>
-            <td>${x.avaliacaoRt || "—"}</td>
-            <td>${x.acaoCorretiva || "—"}</td>
-            <td><span class="badge ${x.status === "Resolvido" ? "badge-ok" : "badge-warn"}">${x.status}</span></td>
-            <td><button type="button" class="btn btn-danger" data-del-nc="${x.id}">Excluir</button></td>
+            <td><strong>${esc(x.numero)}</strong></td>
+            <td>${esc(x.data)}</td>
+            <td>${esc(x.item)}</td>
+            <td>${esc(x.lote)}</td>
+            <td>${esc(x.desc)}</td>
+            <td>${esc(x.acaoImediata)}</td>
+            <td><span class="badge ${x.segregado === "Sim" ? "badge-warn" : ""}">${esc(x.segregado)}</span></td>
+            <td>${esc(x.avaliacaoRt || "—")}</td>
+            <td>${esc(x.acaoCorretiva || "—")}</td>
+            <td><span class="badge ${x.status === "Resolvido" ? "badge-ok" : "badge-warn"}">${esc(x.status)}</span></td>
+            <td><button type="button" class="btn btn-danger" data-del-nc="${esc(x.id)}">Excluir</button></td>
           </tr>
-        `).join("") || `<tr><td colspan="11" style="color:var(--muted);">Sem ocorrências registradas.</td></tr>`;
-
-        salvarEstado();
+        `).join("") || `<tr><td colspan="11" style="color:var(--muted);">Sem ocorrências registradas em <code>${TABELA_NCS}</code>.</td></tr>`;
       }
 
-      document.getElementById("formLimpeza").addEventListener("submit", (e) => {
-        e.preventDefault();
-        estado.limpezas.push({
-          id: "l-" + Date.now(),
-          data: document.getElementById("limpData").value,
-          hora: document.getElementById("limpHora").value,
-          equip: limpEquip.value,
-          idEquip: limpIdEquip.value,
-          prodAnt: document.getElementById("limpProdAnt").value.trim(),
-          metodo: document.getElementById("limpMetodo").value.trim(),
-          condicao: document.getElementById("limpCondicao").value,
-          exec: document.getElementById("limpExec").value.trim(),
-          conf: document.getElementById("limpConf").value.trim(),
-          obs: document.getElementById("limpObs").value.trim()
-        });
+      async function carregarLotesAuxiliares() {
+        if (!sessaoAtiva || typeof core.buscarTabelaPcp !== "function") return;
+        try {
+          const lotesPrep = await core.buscarTabelaPcp(sessaoAtiva, "pcp_preparacao_lotes", "order=data_op.asc&limit=300");
+          if (Array.isArray(lotesPrep) && lotesPrep.length) {
+            lotesDisponiveis = lotesPrep.map((l) => l.lote_fabricacao || l.numero_op).filter(Boolean);
+            renderLotesNc();
+          }
+        } catch (_) {}
+      }
+
+      async function carregarTudoQualidade() {
+        msgLimp.textContent = "";
+        msgRes.textContent = "";
+        msgNc.textContent = "";
+
+        if (!sessaoAtiva || typeof core.buscarTabelaPcp !== "function") {
+          estado = { limpezas: [], residuos: [], ncs: [] };
+          renderTudo();
+          const aviso = "Sessão PCP não iniciada ou pcp-core.js indisponível.";
+          msgLimp.textContent = aviso; msgLimp.className = "msg msg-err";
+          msgRes.textContent = aviso; msgRes.className = "msg msg-err";
+          msgNc.textContent = aviso; msgNc.className = "msg msg-err";
+          return;
+        }
+
+        const [resLimp, resRes, resNcs] = await Promise.allSettled([
+          core.buscarTabelaPcp(sessaoAtiva, TABELA_LIMP, "order=data_limpeza.asc,horario.asc,criado_em.asc&limit=300"),
+          core.buscarTabelaPcp(sessaoAtiva, TABELA_RES, "order=data_geracao.asc,criado_em.asc&limit=300"),
+          core.buscarTabelaPcp(sessaoAtiva, TABELA_NCS, "order=numero_nc.asc,criado_em.asc&limit=300")
+        ]);
+
+        if (resLimp.status === "fulfilled") {
+          estado.limpezas = Array.isArray(resLimp.value) ? resLimp.value.map(normalizarLimpeza) : [];
+        } else {
+          estado.limpezas = [];
+          msgLimp.textContent = `Erro ao carregar ${TABELA_LIMP}: ${resLimp.reason?.message || resLimp.reason}`;
+          msgLimp.className = "msg msg-err";
+        }
+
+        if (resRes.status === "fulfilled") {
+          estado.residuos = Array.isArray(resRes.value) ? resRes.value.map(normalizarResiduo) : [];
+        } else {
+          estado.residuos = [];
+          msgRes.textContent = `Erro ao carregar ${TABELA_RES}: ${resRes.reason?.message || resRes.reason}`;
+          msgRes.className = "msg msg-err";
+        }
+
+        if (resNcs.status === "fulfilled") {
+          estado.ncs = Array.isArray(resNcs.value) ? resNcs.value.map(normalizarNc) : [];
+        } else {
+          estado.ncs = [];
+          msgNc.textContent = `Erro ao carregar ${TABELA_NCS}: ${resNcs.reason?.message || resNcs.reason}`;
+          msgNc.className = "msg msg-err";
+        }
+
         renderTudo();
+
+        if (pcpSessaoInfo) {
+          pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email || "Ativo"} • 005: ${estado.limpezas.length} | 006: ${estado.residuos.length} | 008: ${estado.ncs.length}`;
+        }
+      }
+
+      document.getElementById("formLimpeza").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        msgLimp.textContent = "Gravando limpeza no Supabase...";
+        msgLimp.className = "msg";
+
+        const payload = {
+          data_limpeza: document.getElementById("limpData").value,
+          horario: document.getElementById("limpHora").value,
+          equipamento: limpEquip.value,
+          id_equipamento: limpIdEquip.value,
+          produto_anterior: document.getElementById("limpProdAnt").value.trim(),
+          metodo_limpeza: document.getElementById("limpMetodo").value.trim(),
+          condicao_final: document.getElementById("limpCondicao").value,
+          executado_por: document.getElementById("limpExec").value.trim() || "Operador",
+          conferido_por: document.getElementById("limpConf").value.trim() || "Marcos",
+          observacoes: document.getElementById("limpObs").value.trim()
+        };
+
+        try {
+          await core.inserirRegistroPcp(sessaoAtiva, TABELA_LIMP, payload);
+          document.getElementById("limpProdAnt").value = "";
+          document.getElementById("limpMetodo").value = "";
+          document.getElementById("limpObs").value = "";
+          await carregarTudoQualidade();
+          msgLimp.textContent = "Limpeza (REG-005) registrada com sucesso.";
+          msgLimp.className = "msg msg-ok";
+        } catch (err) {
+          msgLimp.textContent = `Erro ao salvar limpeza: ${err.message}`;
+          msgLimp.className = "msg msg-err";
+        }
       });
 
-      document.getElementById("formResiduo").addEventListener("submit", (e) => {
+      document.getElementById("formResiduo").addEventListener("submit", async (e) => {
         e.preventDefault();
-        estado.residuos.push({
-          id: "r-" + Date.now(),
-          dataGeracao: document.getElementById("resDataGeracao").value,
-          tipo: document.getElementById("resTipo").value.trim(),
-          origem: document.getElementById("resOrigem").value.trim(),
-          qtd: document.getElementById("resQtd").value.trim(),
-          recipiente: document.getElementById("resRecipiente").value.trim(),
-          destinacao: document.getElementById("resDestinacao").value.trim(),
-          mtr: document.getElementById("resMtr").value.trim(),
-          dataRetirada: document.getElementById("resDataRetirada").value,
-          resp: document.getElementById("resResp").value.trim(),
-          obs: document.getElementById("resObs").value.trim()
-        });
-        renderTudo();
+        msgRes.textContent = "Gravando resíduo no Supabase...";
+        msgRes.className = "msg";
+
+        const dataRet = document.getElementById("resDataRetirada").value;
+        const payload = {
+          data_geracao: document.getElementById("resDataGeracao").value,
+          tipo_residuo: document.getElementById("resTipo").value.trim(),
+          origem_lote_etapa: document.getElementById("resOrigem").value.trim(),
+          qtd_aprox: document.getElementById("resQtd").value.trim(),
+          recipiente_id: document.getElementById("resRecipiente").value.trim(),
+          destinacao_coletor: document.getElementById("resDestinacao").value.trim(),
+          comprovante_mtr: document.getElementById("resMtr").value.trim(),
+          data_retirada: dataRet ? dataRet : null,
+          responsavel: document.getElementById("resResp").value.trim() || "Operador",
+          observacoes: document.getElementById("resObs").value.trim()
+        };
+
+        try {
+          await core.inserirRegistroPcp(sessaoAtiva, TABELA_RES, payload);
+          document.getElementById("resTipo").value = "";
+          document.getElementById("resOrigem").value = "";
+          document.getElementById("resQtd").value = "";
+          document.getElementById("resRecipiente").value = "";
+          document.getElementById("resDestinacao").value = "";
+          document.getElementById("resMtr").value = "";
+          document.getElementById("resObs").value = "";
+          await carregarTudoQualidade();
+          msgRes.textContent = "Resíduo (REG-006) registrado com sucesso.";
+          msgRes.className = "msg msg-ok";
+        } catch (err) {
+          msgRes.textContent = `Erro ao salvar resíduo: ${err.message}`;
+          msgRes.className = "msg msg-err";
+        }
       });
 
-      document.getElementById("formNc").addEventListener("submit", (e) => {
+      document.getElementById("formNc").addEventListener("submit", async (e) => {
         e.preventDefault();
-        estado.ncs.push({
-          id: "n-" + Date.now(),
-          numero: ncNumero.value,
-          data: document.getElementById("ncData").value,
-          item: document.getElementById("ncItem").value.trim(),
-          lote: document.getElementById("ncLote").value,
-          desc: document.getElementById("ncDesc").value.trim(),
-          acaoImediata: document.getElementById("ncAcaoImediata").value.trim(),
+        msgNc.textContent = "Gravando ocorrência / NC no Supabase...";
+        msgNc.className = "msg";
+
+        const payload = {
+          numero_nc: ncNumero.value.trim(),
+          data_ocorrencia: document.getElementById("ncData").value,
+          produto_material: document.getElementById("ncItem").value.trim(),
+          lote_fabricacao: ncLote.value || "",
+          descricao: document.getElementById("ncDesc").value.trim(),
+          acao_imediata: document.getElementById("ncAcaoImediata").value.trim(),
           segregado: document.getElementById("ncSegregado").value,
-          avaliacaoRt: document.getElementById("ncAvaliacaoRt").value.trim(),
-          acaoCorretiva: document.getElementById("ncAcaoCorretiva").value.trim(),
-          status: document.getElementById("ncStatus").value
-        });
-        renderTudo();
+          avaliacao_rt: document.getElementById("ncAvaliacaoRt").value.trim(),
+          acao_corretiva: document.getElementById("ncAcaoCorretiva").value.trim(),
+          status_nc: document.getElementById("ncStatus").value
+        };
+
+        try {
+          await core.inserirRegistroPcp(sessaoAtiva, TABELA_NCS, payload);
+          document.getElementById("ncItem").value = "";
+          document.getElementById("ncDesc").value = "";
+          document.getElementById("ncAcaoImediata").value = "";
+          document.getElementById("ncAvaliacaoRt").value = "";
+          document.getElementById("ncAcaoCorretiva").value = "";
+          await carregarTudoQualidade();
+          msgNc.textContent = `Ocorrência ${payload.numero_nc} (REG-008) registrada com sucesso.`;
+          msgNc.className = "msg msg-ok";
+        } catch (err) {
+          msgNc.textContent = `Erro ao salvar ocorrência: ${err.message}`;
+          msgNc.className = "msg msg-err";
+        }
       });
 
-      document.addEventListener("click", (e) => {
+      document.addEventListener("click", async (e) => {
         const delLimp = e.target.closest("[data-del-limp]");
-        if (delLimp) {
-          estado.limpezas = estado.limpezas.filter((x) => x.id !== delLimp.dataset.delLimp);
-          renderTudo();
+        if (delLimp && delLimp.dataset.delLimp) {
+          msgLimp.textContent = "Excluindo limpeza...";
+          msgLimp.className = "msg";
+          try {
+            await core.excluirRegistroPcp(sessaoAtiva, TABELA_LIMP, delLimp.dataset.delLimp);
+            await carregarTudoQualidade();
+            msgLimp.textContent = "Limpeza excluída com sucesso.";
+            msgLimp.className = "msg msg-ok";
+          } catch (err) {
+            msgLimp.textContent = `Erro ao excluir limpeza: ${err.message}`;
+            msgLimp.className = "msg msg-err";
+          }
           return;
         }
+
         const delRes = e.target.closest("[data-del-res]");
-        if (delRes) {
-          estado.residuos = estado.residuos.filter((x) => x.id !== delRes.dataset.delRes);
-          renderTudo();
+        if (delRes && delRes.dataset.delRes) {
+          msgRes.textContent = "Excluindo resíduo...";
+          msgRes.className = "msg";
+          try {
+            await core.excluirRegistroPcp(sessaoAtiva, TABELA_RES, delRes.dataset.delRes);
+            await carregarTudoQualidade();
+            msgRes.textContent = "Resíduo excluído com sucesso.";
+            msgRes.className = "msg msg-ok";
+          } catch (err) {
+            msgRes.textContent = `Erro ao excluir resíduo: ${err.message}`;
+            msgRes.className = "msg msg-err";
+          }
           return;
         }
+
         const delNc = e.target.closest("[data-del-nc]");
-        if (delNc) {
-          estado.ncs = estado.ncs.filter((x) => x.id !== delNc.dataset.delNc);
-          renderTudo();
+        if (delNc && delNc.dataset.delNc) {
+          msgNc.textContent = "Excluindo ocorrência...";
+          msgNc.className = "msg";
+          try {
+            await core.excluirRegistroPcp(sessaoAtiva, TABELA_NCS, delNc.dataset.delNc);
+            await carregarTudoQualidade();
+            msgNc.textContent = "Ocorrência excluída com sucesso.";
+            msgNc.className = "msg msg-ok";
+          } catch (err) {
+            msgNc.textContent = `Erro ao excluir ocorrência: ${err.message}`;
+            msgNc.className = "msg msg-err";
+          }
         }
       });
 
-      btnRestaurarExemplos.addEventListener("click", () => {
-        estado = JSON.parse(JSON.stringify(dadosExemplo));
-        renderTudo();
-      });
+      if (btnAtualizarBanco) {
+        btnAtualizarBanco.addEventListener("click", async () => {
+          await carregarLotesAuxiliares();
+          await carregarTudoQualidade();
+        });
+      }
 
       const hoje = new Date().toISOString().slice(0, 10);
       document.getElementById("limpData").value = hoje;
+      document.getElementById("limpHora").value = new Date().toTimeString().slice(0, 5);
       document.getElementById("resDataGeracao").value = hoje;
       document.getElementById("ncData").value = hoje;
 
       renderTudo();
+      Promise.all([carregarLotesAuxiliares(), carregarTudoQualidade()]);
     })();
   </script>
 </body>
 </html>
-```[cite: 12]
-
-Manda a próxima!
