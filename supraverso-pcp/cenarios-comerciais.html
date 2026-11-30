@@ -20,6 +20,8 @@
       --auto-border: #0284c7;
       --manual-bg: rgba(217, 119, 6, 0.14);
       --manual-border: #d97706;
+      --amarelo-bg: rgba(234, 179, 8, 0.24);
+      --amarelo-border: #eab308;
       --radius: 12px;
     }
 
@@ -34,6 +36,8 @@
       --auto-border: #2563eb;
       --manual-bg: #fef3c7;
       --manual-border: #d97706;
+      --amarelo-bg: #fef08a;
+      --amarelo-border: #ca8a04;
     }
 
     *, *::before, *::after {
@@ -161,6 +165,7 @@
 
     .box-auto { width: 12px; height: 12px; border-radius: 3px; background: var(--auto-bg); border: 1px solid var(--auto-border); }
     .box-manual { width: 12px; height: 12px; border-radius: 3px; background: var(--manual-bg); border: 1px solid var(--manual-border); }
+    .box-amarelo { width: 12px; height: 12px; border-radius: 3px; background: var(--amarelo-bg); border: 1px solid var(--amarelo-border); }
 
     .regra-banner {
       background: rgba(22, 163, 74, 0.14);
@@ -169,7 +174,13 @@
       padding: 8px 12px;
       font-size: 12px;
       font-weight: 600;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
+    }
+
+    .status-sync {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 14px;
     }
 
     .sec-banner {
@@ -277,6 +288,13 @@
       font-weight: 600;
     }
 
+    td.campo-amarelo {
+      background: var(--amarelo-bg) !important;
+      border-left: 2px solid var(--amarelo-border);
+      border-right: 2px solid var(--amarelo-border);
+      font-weight: 700;
+    }
+
     td.margem-pct {
       background: rgba(22, 163, 74, 0.22);
       font-weight: 700;
@@ -319,12 +337,24 @@
       width: 72px;
       padding: 4px 6px;
       border-radius: 5px;
-      border: 1px solid var(--manual-border);
-      background: var(--manual-bg);
+      border: 1px solid var(--amarelo-border);
+      background: var(--amarelo-bg);
       color: var(--text);
       font-size: 12px;
       font-weight: 700;
       text-align: right;
+    }
+
+    .tag-pendente {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      background: var(--amarelo-bg);
+      border: 1px solid var(--amarelo-border);
+      color: var(--text);
     }
   </style>
 </head>
@@ -337,7 +367,7 @@
       <span class="brand-badge">COM-001 • V03</span>
       <div>
         <div class="brand-title">SUPRAVERSO — ISOPRO SPRAY | CENÁRIOS COMERCIAIS, REGRA DE DISPLAY / PERSONALIZADO &amp; CONFERÊNCIA DE MARGENS</div>
-        <div class="brand-sub">15 Páginas • Cálculo dinâmico de conjuntos (Kits + Display), trava de lote mínimo (54 kits) e metas</div>
+        <div class="brand-sub">15 Páginas • Integração dinâmica com pcp_produtos, pcp_fichas_tecnicas e pcp_custos_compras</div>
       </div>
     </div>
 
@@ -364,14 +394,18 @@
 
   <main class="container">
     <div class="legenda-bar">
-      <span class="leg-pill"><span class="box-auto"></span> Automático (Fórmula)</span>
+      <span class="leg-pill"><span class="box-auto"></span> Automático (Banco / Fórmula)</span>
       <span class="leg-pill"><span class="box-manual"></span> Parâmetro / Meta</span>
-      <button type="button" class="btn" id="btnRestaurarCom" style="margin-left:auto;">Restaurar valores da planilha</button>
+      <span class="leg-pill"><span class="box-amarelo"></span> Pendente de Definição / Sem FT no Banco</span>
+      <button type="button" class="btn btn-primary" id="btnSincronizarBanco" style="margin-left:auto;">Sincronizar com Banco</button>
+      <button type="button" class="btn" id="btnRestaurarCom">Restaurar valores da planilha</button>
     </div>
 
     <div class="regra-banner">
-      REGRAS COMERCIAIS: (1) Linhas Normais (5 mL e 30 mL) são vendidas em conjunto com 1 Display A4 (Custo Conjunto = Qtd Kits × Custo Unitário + 1 Display). (2) Linha Personalizada (Cortesia) NÃO leva display e exige pedido mínimo de 54 kits (alerta automático em vermelho se &lt; 54).
+      REGRAS COMERCIAIS: (1) Linhas Normais (5 mL e 30 mL) são vendidas em conjunto com 1 Display A4 (Custo Conjunto = Qtd Kits × Custo Unitário + 1 Display). (2) Linha Personalizada / Kit vínculo (rotulagem parcial com marca do cliente) ainda não tem ficha técnica no banco — os itens sem definição/base fechada ficam em amarelo para orientação.
     </div>
+
+    <div class="status-sync" id="statusSync">Carregando dados comerciais...</div>
 
     <section class="card">
       <div class="sec-banner">
@@ -492,7 +526,9 @@
       const btnTema = document.getElementById("btnTema");
       const btnBloquear = document.getElementById("btnBloquear");
       const btnRestaurarCom = document.getElementById("btnRestaurarCom");
+      const btnSincronizarBanco = document.getElementById("btnSincronizarBanco");
       const capMensal5ml = document.getElementById("capMensal5ml");
+      const statusSync = document.getElementById("statusSync");
 
       function lerTema() {
         try {
@@ -536,6 +572,7 @@
         linhas: [
           {
             id: "l1",
+            sku: "ISOPRO-001",
             nome: "Kit Isopro Eletrônico 5 ml",
             modalidade: "Display Padrão",
             custoKit: 1.34,
@@ -548,6 +585,7 @@
             precoVarejoConj: 116.19,
             varejoKit: 11.62,
             isVinculo: false,
+            pendenteDef: false,
             captacaoDia: 3,
             qtDias: 10,
             displaysMes: 30,
@@ -555,6 +593,7 @@
           },
           {
             id: "l2",
+            sku: "ISOPRO-002",
             nome: "Kit Isopro Óptico 5 ml",
             modalidade: "Display Padrão",
             custoKit: 1.23,
@@ -567,6 +606,7 @@
             precoVarejoConj: 106.91,
             varejoKit: 10.69,
             isVinculo: false,
+            pendenteDef: false,
             captacaoDia: 3,
             qtDias: 10,
             displaysMes: 30,
@@ -574,6 +614,7 @@
           },
           {
             id: "l3",
+            sku: "ISOPRO-003",
             nome: "Kit ECO Extreme 3 em 1 – 30 ml",
             modalidade: "Display Padrão",
             custoKit: 2.47,
@@ -586,6 +627,7 @@
             precoVarejoConj: 102.02,
             varejoKit: 17.00,
             isVinculo: false,
+            pendenteDef: false,
             captacaoDia: 1,
             qtDias: 10,
             displaysMes: 10,
@@ -593,6 +635,7 @@
           },
           {
             id: "l4",
+            sku: "ISOPRO-004",
             nome: "Kit ECO Materiais & Displays – 30 ml",
             modalidade: "Display Padrão",
             custoKit: 2.39,
@@ -605,6 +648,7 @@
             precoVarejoConj: 98.95,
             varejoKit: 16.49,
             isVinculo: false,
+            pendenteDef: false,
             captacaoDia: 1,
             qtDias: 10,
             displaysMes: 10,
@@ -612,8 +656,9 @@
           },
           {
             id: "l5",
+            sku: null,
             nome: "Kit vínculo Eletrônico 5 ml",
-            modalidade: "Personalizado (Cortesia)",
+            modalidade: "Personalizado (Rotulagem Parcial Cliente)",
             custoKit: 4.12,
             qtdPorConjunto: 54,
             minimo: 54,
@@ -624,6 +669,7 @@
             precoVarejoConj: null,
             varejoKit: null,
             isVinculo: true,
+            pendenteDef: true,
             captacaoDia: null,
             qtDias: null,
             displaysMes: 0,
@@ -631,8 +677,9 @@
           },
           {
             id: "l6",
+            sku: null,
             nome: "Kit vínculo Óptico 5 ml",
-            modalidade: "Personalizado (Cortesia)",
+            modalidade: "Personalizado (Rotulagem Parcial Cliente)",
             custoKit: 4.01,
             qtdPorConjunto: 54,
             minimo: 54,
@@ -643,6 +690,7 @@
             precoVarejoConj: null,
             varejoKit: null,
             isVinculo: true,
+            pendenteDef: true,
             captacaoDia: null,
             qtDias: null,
             displaysMes: 0,
@@ -650,8 +698,9 @@
           },
           {
             id: "l7",
+            sku: null,
             nome: "Kit vínculo ECO Extreme 3 em 1 – 30 ml",
-            modalidade: "Personalizado (Cortesia)",
+            modalidade: "Personalizado (Rotulagem Parcial Cliente)",
             custoKit: 5.24,
             qtdPorConjunto: 54,
             minimo: 54,
@@ -662,6 +711,7 @@
             precoVarejoConj: null,
             varejoKit: null,
             isVinculo: true,
+            pendenteDef: true,
             captacaoDia: null,
             qtDias: null,
             displaysMes: 0,
@@ -669,8 +719,9 @@
           },
           {
             id: "l8",
+            sku: null,
             nome: "Kit vínculo ECO Materiais & Displays – 30 ml",
-            modalidade: "Personalizado (Cortesia)",
+            modalidade: "Personalizado (Rotulagem Parcial Cliente)",
             custoKit: 5.17,
             qtdPorConjunto: 54,
             minimo: 54,
@@ -681,6 +732,7 @@
             precoVarejoConj: null,
             varejoKit: null,
             isVinculo: true,
+            pendenteDef: true,
             captacaoDia: null,
             qtDias: null,
             displaysMes: 0,
@@ -688,11 +740,11 @@
           }
         ],
         ativos: [
-          { nome: "Impressora Epson L3250 (Ativo)", data: "05/11/2026", nf: "NF-9001", fornecedor: "Loja Informática", valor: 1116.00, vida: 60, uso: "Impressão de rótulos BOPP, etiquetas e displays" },
-          { nome: "CONTADOR", data: "01/12/2026", nf: "", fornecedor: "GUSTAVO", valor: 810.50, vida: 1, uso: "CONTABILIDADE" },
-          { nome: "RT", data: "01/12/2026", nf: "", fornecedor: "VANDIR", valor: 810.50, vida: 1, uso: "RT" },
-          { nome: "clio", data: "01/12/2026", nf: "", fornecedor: "fipe", valor: 22007.00, vida: 60, uso: "transporte" },
-          { nome: "seguro", data: "01/12/2026", nf: "", fornecedor: "seguradores", valor: 1400.00, vida: 12, uso: "seguro" }
+          { nome: "Impressora Epson L3250 (Ativo)", data: "05/11/2026", nf: "NF-9001", fornecedor: "Loja Informática", valor: 1116.00, vida: 60, uso: "Impressão de rótulos BOPP, etiquetas e displays", pendenteDef: false },
+          { nome: "CONTADOR", data: "01/12/2026", nf: "", fornecedor: "GUSTAVO", valor: 810.50, vida: 1, uso: "CONTABILIDADE", pendenteDef: true },
+          { nome: "RT", data: "01/12/2026", nf: "", fornecedor: "VANDIR", valor: 810.50, vida: 1, uso: "RT", pendenteDef: true },
+          { nome: "clio", data: "01/12/2026", nf: "", fornecedor: "fipe", valor: 22007.00, vida: 60, uso: "transporte", pendenteDef: true },
+          { nome: "seguro", data: "01/12/2026", nf: "", fornecedor: "seguradores", valor: 1400.00, vida: 12, uso: "seguro", pendenteDef: true }
         ]
       };
 
@@ -702,7 +754,20 @@
         if (salvo) {
           const parsed = JSON.parse(salvo);
           if (parsed && Array.isArray(parsed.linhas) && parsed.linhas.length > 0) {
-            estado = parsed;
+            estado = {
+              ...dadosPadrao,
+              ...parsed,
+              linhas: parsed.linhas.map((item, idx) => ({
+                ...(dadosPadrao.linhas[idx] || {}),
+                ...item
+              })),
+              ativos: Array.isArray(parsed.ativos) && parsed.ativos.length > 0
+                ? parsed.ativos.map((atv, idx) => ({
+                    ...(dadosPadrao.ativos[idx] || {}),
+                    ...atv
+                  }))
+                : dadosPadrao.ativos
+            };
           }
         }
       } catch (_) {}
@@ -728,13 +793,99 @@
         });
       }
 
+      function extrairKitsDisplay(obsTexto, volumeMl) {
+        const match = String(obsTexto || "").match(/Kits\/Display:\s*(\d+(?:[.,]\d+)?)/i);
+        if (match) {
+          const val = Number(match[1].replace(",", "."));
+          if (val > 0) return val;
+        }
+        return Number(volumeMl) === 30 ? 6 : 10;
+      }
+
+      function calcularCustoFicha(produtoId, fichasList) {
+        const itens = fichasList.filter((ft) => ft.produto_id === produtoId);
+        if (!itens.length) return null;
+        const soma = itens.reduce((acc, item) => {
+          const qtd = Number(item.quantidade_por_unidade || 0);
+          const custo = Number(item.custo_unitario || 0);
+          const perda = Number(item.perda_percentual || 0);
+          return acc + (qtd * custo * (1 + perda / 100));
+        }, 0);
+        return soma > 0 ? Number(soma.toFixed(4)) : null;
+      }
+
+      async function sincronizarComBanco() {
+        if (typeof core.buscarTabelaPcp !== "function") {
+          statusSync.textContent = "Base local ativa (pcp-core.js sem método de leitura). Itens pendentes destacados em amarelo.";
+          return;
+        }
+
+        const sessao = typeof core.exigirAcessoPcp === "function"
+          ? core.exigirAcessoPcp("index.html")
+          : null;
+
+        if (!sessao) {
+          statusSync.textContent = "Sem sessão PCP ativa no navegador — exibindo valores base e destacando em amarelo o que ainda depende de definição/banco.";
+          return;
+        }
+
+        statusSync.textContent = "Sincronizando custos e parâmetros com pcp_produtos e pcp_fichas_tecnicas...";
+        try {
+          const [prods, fichas] = await Promise.all([
+            core.buscarTabelaPcp(sessao, "pcp_produtos", "order=sku.asc,criado_em.asc&limit=100"),
+            core.buscarTabelaPcp(sessao, "pcp_fichas_tecnicas", "order=ordem.asc,criado_em.asc&limit=500")
+          ]);
+
+          const listaProds = Array.isArray(prods) ? prods : [];
+          const listaFichas = Array.isArray(fichas) ? fichas : [];
+          let atualizados = 0;
+
+          estado.linhas = estado.linhas.map((l) => {
+            if (!l.sku) {
+              return { ...l, pendenteDef: true };
+            }
+            const prodDb = listaProds.find((p) => (p.sku || "").trim().toUpperCase() === l.sku);
+            if (!prodDb) {
+              return { ...l, pendenteDef: true };
+            }
+
+            atualizados += 1;
+            const custoFicha = calcularCustoFicha(prodDb.id, listaFichas);
+            const custoUnit = custoFicha !== null
+              ? custoFicha
+              : (Number(prodDb.custo_unitario_estimado || 0) > 0 ? Number(prodDb.custo_unitario_estimado) : l.custoKit);
+
+            const qtdKits = extrairKitsDisplay(prodDb.observacoes, prodDb.volume_ml) || l.qtdPorConjunto;
+            const precoDisplayDb = Number(prodDb.preco_venda || 0);
+            const precoAtacadoConj = precoDisplayDb > 0 ? precoDisplayDb : l.precoAtacadoConj;
+            const precoAtacadoKit = qtdKits > 0 ? Number((precoAtacadoConj / qtdKits).toFixed(2)) : l.precoAtacadoKit;
+            const custoConjCalc = Number(((qtdKits * custoUnit) + custoDisplayA4).toFixed(2));
+
+            return {
+              ...l,
+              nome: prodDb.nome || l.nome,
+              custoKit: Number(custoUnit.toFixed(2)),
+              qtdPorConjunto: qtdKits,
+              custoConjBase: custoConjCalc,
+              precoAtacadoConj,
+              precoAtacadoKit,
+              pendenteDef: false
+            };
+          });
+
+          salvar();
+          render();
+          statusSync.textContent =
+            `Sincronizado com Supabase (${atualizados} produto(s) da linha vinculados a pcp_produtos / pcp_fichas_tecnicas). Kits vínculo sem FT no banco permanecem destacados em amarelo.`;
+        } catch (err) {
+          statusSync.textContent = `Aviso na sincronização (${err.message}). Valores locais mantidos e pendências em amarelo.`;
+        }
+      }
+
       function calcularConjunto(l) {
-        const usaPadraoSemEdicao = !l.isVinculo && Number(l.qtdPorConjunto) === (l.id === "l1" || l.id === "l2" ? 10 : 6);
-        const custoConj = usaPadraoSemEdicao && typeof l.custoConjBase === "number"
-          ? l.custoConjBase
-          : (l.isVinculo
-              ? l.qtdPorConjunto * l.custoKit
-              : (l.qtdPorConjunto * l.custoKit) + custoDisplayA4);
+        const custoConj = l.isVinculo
+          ? l.qtdPorConjunto * l.custoKit
+          : (l.qtdPorConjunto * l.custoKit) + custoDisplayA4;
 
         const margemBrutaConj = l.precoAtacadoConj - custoConj;
         const margemKitAtacado = l.qtdPorConjunto > 0 ? margemBrutaConj / l.qtdPorConjunto : 0;
@@ -750,6 +901,9 @@
 
         document.getElementById("tbodyLevantamento").innerHTML = estado.linhas.map((l) => {
           const calc = calcularConjunto(l);
+          const clsAmarelo = l.pendenteDef ? "campo-amarelo" : "";
+          const badgePend = l.pendenteDef ? `<span class="tag-pendente">SEM FT / ORIENTAR</span>` : "";
+
           let alertaHtml = `<span class="alerta-ok">Padrão Display</span>`;
           if (l.isVinculo) {
             alertaHtml = calc.abaixoMinimo
@@ -759,35 +913,36 @@
 
           return `
             <tr>
-              <td><strong>${l.nome}</strong></td>
-              <td>${l.modalidade}</td>
-              <td class="num auto-col">${fmtBrl(l.custoKit, 2)}</td>
-              <td class="num">
+              <td class="${clsAmarelo}"><strong>${l.nome}</strong>${badgePend}</td>
+              <td class="${clsAmarelo}">${l.modalidade}</td>
+              <td class="num auto-col ${clsAmarelo}">${fmtBrl(l.custoKit, 2)}</td>
+              <td class="num ${clsAmarelo}">
                 ${l.isVinculo
                   ? `<input type="number" class="mini-input" data-qtd-linha="${l.id}" min="1" step="1" value="${l.qtdPorConjunto}" />`
                   : fmtNum(l.qtdPorConjunto, 0)}
               </td>
-              <td>${alertaHtml}</td>
-              <td>${l.incluiDisplay}</td>
-              <td class="num auto-col">${fmtBrl(calc.custoConj, 2)}</td>
-              <td class="num">${fmtBrl(l.precoAtacadoKit, 2)}</td>
-              <td class="num">${fmtBrl(l.precoAtacadoConj, 2)}</td>
-              <td class="num">${l.precoVarejoConj === null ? "<em>CORTESIA</em>" : fmtBrl(l.precoVarejoConj, 2)}</td>
-              <td class="num">${l.varejoKit === null ? "<em>CORTESIA</em>" : fmtBrl(l.varejoKit, 2)}</td>
+              <td class="${clsAmarelo}">${alertaHtml}</td>
+              <td class="${clsAmarelo}">${l.incluiDisplay}</td>
+              <td class="num auto-col ${clsAmarelo}">${fmtBrl(calc.custoConj, 2)}</td>
+              <td class="num ${clsAmarelo}">${fmtBrl(l.precoAtacadoKit, 2)}</td>
+              <td class="num ${clsAmarelo}">${fmtBrl(l.precoAtacadoConj, 2)}</td>
+              <td class="num ${clsAmarelo}">${l.precoVarejoConj === null ? "<em>CORTESIA</em>" : fmtBrl(l.precoVarejoConj, 2)}</td>
+              <td class="num ${clsAmarelo}">${l.varejoKit === null ? "<em>CORTESIA</em>" : fmtBrl(l.varejoKit, 2)}</td>
             </tr>
           `;
         }).join("");
 
         document.getElementById("tbodyMargens").innerHTML = estado.linhas.map((l) => {
           const calc = calcularConjunto(l);
+          const clsAmarelo = l.pendenteDef ? "campo-amarelo" : "";
           return `
             <tr>
-              <td><strong>${l.nome}</strong></td>
-              <td class="num auto-col">${fmtBrl(calc.custoConj, 2)}</td>
-              <td class="num auto-col">${fmtBrl(l.precoAtacadoConj, 2)}</td>
-              <td class="num auto-col">${fmtBrl(calc.margemBrutaConj, 2)}</td>
-              <td class="num auto-col">${fmtBrl(calc.margemKitAtacado, 2)}</td>
-              <td class="num margem-pct">${calc.margemPct}%</td>
+              <td class="${clsAmarelo}"><strong>${l.nome}</strong>${l.pendenteDef ? `<span class="tag-pendente">AMARELO</span>` : ""}</td>
+              <td class="num auto-col ${clsAmarelo}">${fmtBrl(calc.custoConj, 2)}</td>
+              <td class="num auto-col ${clsAmarelo}">${fmtBrl(l.precoAtacadoConj, 2)}</td>
+              <td class="num auto-col ${clsAmarelo}">${fmtBrl(calc.margemBrutaConj, 2)}</td>
+              <td class="num auto-col ${clsAmarelo}">${fmtBrl(calc.margemKitAtacado, 2)}</td>
+              <td class="num margem-pct ${clsAmarelo}">${calc.margemPct}%</td>
             </tr>
           `;
         }).join("");
@@ -802,18 +957,19 @@
           totAquisicao += a.valor;
           totDepMensal += depMensal;
           totRateio += rateio;
+          const clsAmarelo = a.pendenteDef ? "campo-amarelo" : "";
           return `
             <tr>
-              <td><strong>${a.nome}</strong></td>
-              <td>${a.data}</td>
-              <td>${a.nf}</td>
-              <td>${a.fornecedor}</td>
-              <td class="num">${fmtBrl(a.valor, 2)}</td>
-              <td class="num">${a.vida}</td>
-              <td class="num auto-col">${fmtBrl(depMensal, 2)}</td>
-              <td class="num">${a.nome.includes("Epson") ? fmtNum(cap, 0) : ""}</td>
-              <td>${a.uso}</td>
-              <td class="num auto-col">${fmtBrl(rateio, 4)}</td>
+              <td class="${clsAmarelo}"><strong>${a.nome}</strong>${a.pendenteDef ? `<span class="tag-pendente">REVISAR</span>` : ""}</td>
+              <td class="${clsAmarelo}">${a.data}</td>
+              <td class="${clsAmarelo}">${a.nf}</td>
+              <td class="${clsAmarelo}">${a.fornecedor}</td>
+              <td class="num ${clsAmarelo}">${fmtBrl(a.valor, 2)}</td>
+              <td class="num ${clsAmarelo}">${a.vida}</td>
+              <td class="num auto-col ${clsAmarelo}">${fmtBrl(depMensal, 2)}</td>
+              <td class="num ${clsAmarelo}">${a.nome.includes("Epson") ? fmtNum(cap, 0) : ""}</td>
+              <td class="${clsAmarelo}">${a.uso}</td>
+              <td class="num auto-col ${clsAmarelo}">${fmtBrl(rateio, 4)}</td>
             </tr>
           `;
         }).join("");
@@ -846,18 +1002,19 @@
           totKitsM1 += kitsMes;
 
           const semAtividade = dispMes === 0;
+          const clsAmarelo = l.pendenteDef ? "campo-amarelo" : "";
           return `
             <tr>
-              <td><strong>${l.nome}</strong></td>
-              <td class="num">${l.captacaoDia === null ? "" : fmtNum(l.captacaoDia, 0)}</td>
-              <td class="num auto-col">${l.qtDias === null ? "" : fmtNum(l.qtDias, 0)}</td>
-              <td class="num auto-col">${fmtBrl(custoM1, 2)}</td>
-              <td class="num auto-col">${fmtBrl(atacM1, 2)}</td>
-              <td class="num auto-col">${fmtBrl(margemM1, 2)}</td>
-              <td class="num auto-col">${semAtividade ? "#DIV/0!" : fmtBrl(calc.margemKitAtacado, 2)}</td>
-              <td class="num margem-pct">${semAtividade ? "#DIV/0!" : `${calc.margemPct}%`}</td>
-              <td class="num">${fmtNum(dispMes, 0)}</td>
-              <td class="num">${fmtNum(kitsMes, 0)}</td>
+              <td class="${clsAmarelo}"><strong>${l.nome}</strong>${l.pendenteDef ? `<span class="tag-pendente">SEM FT</span>` : ""}</td>
+              <td class="num ${clsAmarelo}">${l.captacaoDia === null ? "" : fmtNum(l.captacaoDia, 0)}</td>
+              <td class="num auto-col ${clsAmarelo}">${l.qtDias === null ? "" : fmtNum(l.qtDias, 0)}</td>
+              <td class="num auto-col ${clsAmarelo}">${fmtBrl(custoM1, 2)}</td>
+              <td class="num auto-col ${clsAmarelo}">${fmtBrl(atacM1, 2)}</td>
+              <td class="num auto-col ${clsAmarelo}">${fmtBrl(margemM1, 2)}</td>
+              <td class="num auto-col ${clsAmarelo}">${semAtividade ? "#DIV/0!" : fmtBrl(calc.margemKitAtacado, 2)}</td>
+              <td class="num margem-pct ${clsAmarelo}">${semAtividade ? "#DIV/0!" : `${calc.margemPct}%`}</td>
+              <td class="num ${clsAmarelo}">${fmtNum(dispMes, 0)}</td>
+              <td class="num ${clsAmarelo}">${fmtNum(kitsMes, 0)}</td>
             </tr>
           `;
         }).join("");
@@ -894,14 +1051,18 @@
         }
       });
 
+      btnSincronizarBanco.addEventListener("click", sincronizarComBanco);
+
       btnRestaurarCom.addEventListener("click", () => {
         estado = JSON.parse(JSON.stringify(dadosPadrao));
         capMensal5ml.value = String(estado.cap5ml);
         render();
+        sincronizarComBanco();
       });
 
       capMensal5ml.value = String(estado.cap5ml);
       render();
+      sincronizarComBanco();
     })();
   </script>
 </body>
