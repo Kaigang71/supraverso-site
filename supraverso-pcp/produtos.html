@@ -151,7 +151,7 @@
     }
 
     .container {
-      max-width: 1360px;
+      max-width: 1400px;
       margin: 0 auto;
       padding: 22px 20px 44px;
     }
@@ -199,7 +199,7 @@
     }
 
     .input-inline {
-      width: 118px;
+      width: 112px;
       padding: 6px 8px;
       border-radius: 7px;
       border: 1px solid var(--border);
@@ -215,8 +215,22 @@
       font-weight: 700;
     }
 
+    .input-kits {
+      width: 82px;
+      text-align: center;
+      font-weight: 700;
+    }
+
     .input-linha {
-      width: 135px;
+      width: 128px;
+    }
+
+    .sub-valor {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+      white-space: nowrap;
     }
 
     .badge {
@@ -304,7 +318,7 @@
     <section id="pcpProdutosApp">
       <div class="card-header" style="margin-bottom: 18px;">
         <div>
-          <h1 style="font-size: 22px;">Produtos da Linha &amp; Preços de Referência</h1>
+          <h1 style="font-size: 22px;">Produtos da Linha &amp; Preços de Referência por Display</h1>
           <p style="font-size: 13px; color: var(--muted);" id="pcpSessaoInfo">
             Carregando produtos alimentados por Fichas Técnicas (pcp_produtos e pcp_fichas_tecnicas)...
           </p>
@@ -320,7 +334,7 @@
         <div class="card-header">
           <div class="card-title">Catálogo de Produtos &amp; Kits da Linha (pcp_produtos)</div>
           <span style="font-size: 12px; color: var(--muted);">
-            Edite o <strong>Preço de Referência (R$)</strong> e, se quiser, ajuste a <strong>Linha</strong> para gravar em <code>pcp_produtos</code>.
+            Informe o <strong>Preço Ref. Display (R$)</strong> e a <strong>Qtd. Kits / Display</strong> (10 kits p/ 5 mL • 6 kits p/ 30 mL).
           </span>
         </div>
 
@@ -333,14 +347,15 @@
                 <th>Linha</th>
                 <th>Segmento</th>
                 <th>Vol.</th>
-                <th>Custo Ficha / Base</th>
-                <th>Preço Referência (R$)</th>
+                <th>Custo Unit. (FT)</th>
+                <th>Preço Ref. Display (R$)</th>
+                <th>Qtd. Kits / Display</th>
                 <th>Ficha Técnica</th>
                 <th>Ações</th>
               </tr>
             </thead>
             <tbody id="tbodyProdutos">
-              <tr><td colspan="9" style="color: var(--muted);">Carregando produtos da linha...</td></tr>
+              <tr><td colspan="10" style="color: var(--muted);">Carregando produtos da linha...</td></tr>
             </tbody>
           </table>
         </div>
@@ -427,6 +442,23 @@
         return Number(soma.toFixed(4));
       }
 
+      function extrairKitsDisplay(obsTexto, volumeMl) {
+        const match = String(obsTexto || "").match(/Kits\/Display:\s*(\d+(?:[.,]\d+)?)/i);
+        if (match) {
+          const val = Number(match[1].replace(",", "."));
+          if (val > 0) return val;
+        }
+        return Number(volumeMl) === 30 ? 6 : 10;
+      }
+
+      function atualizarObsKitsDisplay(obsAtual, qtdKits) {
+        const limpo = String(obsAtual || "")
+          .replace(/\s*\|\s*Kits\/Display:\s*\d+(?:[.,]\d+)?/gi, "")
+          .replace(/^Kits\/Display:\s*\d+(?:[.,]\d+)?\s*\|?\s*/i, "")
+          .trim();
+        return limpo ? `${limpo} | Kits/Display: ${qtdKits}` : `Kits/Display: ${qtdKits}`;
+      }
+
       function montarLinhaProdutos() {
         const comFicha = produtosCache.filter((p) =>
           fichasCache.some((ft) => ft.produto_id === p.id)
@@ -440,6 +472,7 @@
             ? custoFicha
             : Number(p.custo_unitario_estimado || 0);
           const temFicha = fichasCache.some((ft) => ft.produto_id === p.id);
+          const kitsDisplay = extrairKitsDisplay(p.observacoes, p.volume_ml);
 
           return {
             id: p.id,
@@ -450,16 +483,29 @@
             volume_ml: p.volume_ml,
             custoBase,
             preco_venda: Number(p.preco_venda || 0),
+            kitsDisplay,
+            observacoes: p.observacoes || "",
             temFicha
           };
         });
+      }
+
+      function atualizarSubtextoLinha(row) {
+        if (!row) return;
+        const precoDisplay = Number(row.querySelector('[data-campo="preco_venda"]')?.value || 0);
+        const qtdKits = Math.max(1, Number(row.querySelector('[data-campo="kits_display"]')?.value || 1));
+        const unitKit = precoDisplay / qtdKits;
+        const elSub = row.querySelector(".sub-valor-unit");
+        if (elSub) {
+          elSub.textContent = `${fmtMoeda(unitKit)} / kit`;
+        }
       }
 
       function renderTabela() {
         if (!itensLinhaCache.length) {
           els.tbodyProdutos.innerHTML = `
             <tr>
-              <td colspan="9" style="color: var(--muted);">
+              <td colspan="10" style="color: var(--muted);">
                 Nenhum produto encontrado em <code>pcp_produtos</code>. Cadastre/grave na tela de Fichas Técnicas para alimentar aqui.
               </td>
             </tr>
@@ -467,45 +513,63 @@
           return;
         }
 
-        els.tbodyProdutos.innerHTML = itensLinhaCache.map((item) => `
-          <tr data-id="${esc(item.id)}">
-            <td><strong>${esc(item.sku)}</strong></td>
-            <td><strong>${esc(item.nome)}</strong></td>
-            <td>
-              <input
-                type="text"
-                class="input-inline input-linha"
-                data-campo="linha"
-                value="${esc(item.linha)}"
-                placeholder="Ex.: Isopro"
-              />
-            </td>
-            <td>${esc(item.categoria)}</td>
-            <td>${item.volume_ml ? `${esc(item.volume_ml)} mL` : "—"}</td>
-            <td>${fmtMoeda(item.custoBase)}</td>
-            <td>
-              <input
-                type="number"
-                class="input-inline input-preco-ref"
-                data-campo="preco_venda"
-                min="0"
-                step="0.01"
-                value="${Number(item.preco_venda || 0).toFixed(2)}"
-              />
-            </td>
-            <td>
-              <span class="badge ${item.temFicha ? "badge-ok" : "badge-warn"}">
-                ${item.temFicha ? "Alimentado pela FT" : "Sem FT"}
-              </span>
-            </td>
-            <td style="white-space: nowrap;">
-              <button type="button" class="btn btn-primary" data-acao="salvar-linha" data-id="${esc(item.id)}">
-                Salvar
-              </button>
-              <a href="fichas-tecnicas.html" class="btn">Ficha Técnica</a>
-            </td>
-          </tr>
-        `).join("");
+        els.tbodyProdutos.innerHTML = itensLinhaCache.map((item) => {
+          const unitKit = item.kitsDisplay > 0 ? item.preco_venda / item.kitsDisplay : 0;
+          return `
+            <tr data-id="${esc(item.id)}">
+              <td><strong>${esc(item.sku)}</strong></td>
+              <td><strong>${esc(item.nome)}</strong></td>
+              <td>
+                <input
+                  type="text"
+                  class="input-inline input-linha"
+                  data-campo="linha"
+                  value="${esc(item.linha)}"
+                  placeholder="Ex.: Isopro"
+                />
+              </td>
+              <td>${esc(item.categoria)}</td>
+              <td>${item.volume_ml ? `${esc(item.volume_ml)} mL` : "—"}</td>
+              <td>
+                ${fmtMoeda(item.custoBase)}
+                <span class="sub-valor">Display: ${fmtMoeda(item.custoBase * item.kitsDisplay)}</span>
+              </td>
+              <td>
+                <input
+                  type="number"
+                  class="input-inline input-preco-ref"
+                  data-campo="preco_venda"
+                  min="0"
+                  step="0.01"
+                  value="${Number(item.preco_venda || 0).toFixed(2)}"
+                />
+                <span class="sub-valor sub-valor-unit">${fmtMoeda(unitKit)} / kit</span>
+              </td>
+              <td>
+                <input
+                  type="number"
+                  class="input-inline input-kits"
+                  data-campo="kits_display"
+                  min="1"
+                  step="1"
+                  value="${Number(item.kitsDisplay || 1)}"
+                />
+                <span class="sub-valor">kits / display</span>
+              </td>
+              <td>
+                <span class="badge ${item.temFicha ? "badge-ok" : "badge-warn"}">
+                  ${item.temFicha ? "Alimentado pela FT" : "Sem FT"}
+                </span>
+              </td>
+              <td style="white-space: nowrap;">
+                <button type="button" class="btn btn-primary" data-acao="salvar-linha" data-id="${esc(item.id)}">
+                  Salvar
+                </button>
+                <a href="fichas-tecnicas.html" class="btn">Ficha Técnica</a>
+              </td>
+            </tr>
+          `;
+        }).join("");
       }
 
       async function carregarDados() {
@@ -534,30 +598,42 @@
         const atual = itensLinhaCache.find((x) => x.id === id);
         if (!row || !atual) return;
 
-        const novoPreco = Number(row.querySelector('[data-campo="preco_venda"]')?.value || 0);
+        const novoPrecoDisplay = Number(row.querySelector('[data-campo="preco_venda"]')?.value || 0);
         const novaLinha = row.querySelector('[data-campo="linha"]')?.value.trim() || "Isopro";
+        const novaQtdKits = Math.max(1, Number(row.querySelector('[data-campo="kits_display"]')?.value || 1));
+        const novaObs = atualizarObsKitsDisplay(atual.observacoes, novaQtdKits);
 
         const payload = {
-          preco_venda: novoPreco,
+          preco_venda: novoPrecoDisplay,
           linha: novaLinha,
-          custo_unitario_estimado: atual.custoBase
+          custo_unitario_estimado: atual.custoBase,
+          observacoes: novaObs
         };
 
         await core.atualizarRegistroPcp(sessaoAtiva, "pcp_produtos", id, payload);
-        atual.preco_venda = novoPreco;
+        atual.preco_venda = novoPrecoDisplay;
         atual.linha = novaLinha;
+        atual.kitsDisplay = novaQtdKits;
+        atual.observacoes = novaObs;
       }
+
+      els.tbodyProdutos.addEventListener("input", (e) => {
+        const campo = e.target.getAttribute("data-campo");
+        if (campo === "preco_venda" || campo === "kits_display") {
+          atualizarSubtextoLinha(e.target.closest("tr"));
+        }
+      });
 
       els.tbodyProdutos.addEventListener("click", async (e) => {
         const btn = e.target.closest('button[data-acao="salvar-linha"]');
         if (!btn) return;
         const id = btn.getAttribute("data-id");
-        els.msgProdutos.textContent = "Gravando preço de referência no Supabase...";
+        els.msgProdutos.textContent = "Gravando preço por display e quantidade de kits no Supabase...";
         els.msgProdutos.className = "msg";
 
         try {
           await salvarItemLinha(id);
-          els.msgProdutos.textContent = "Preço de referência gravado em pcp_produtos.";
+          els.msgProdutos.textContent = "Preço por display e quantidade de kits gravados em pcp_produtos.";
           els.msgProdutos.className = "msg msg-ok";
         } catch (err) {
           els.msgProdutos.textContent = `Erro ao gravar: ${err.message}`;
@@ -567,14 +643,14 @@
 
       els.btnSalvarTodosPrecos.addEventListener("click", async () => {
         if (!itensLinhaCache.length) return;
-        els.msgProdutos.textContent = "Gravando preços de referência da linha no Supabase...";
+        els.msgProdutos.textContent = "Gravando todos os preços por display no Supabase...";
         els.msgProdutos.className = "msg";
 
         try {
           for (const item of itensLinhaCache) {
             await salvarItemLinha(item.id);
           }
-          els.msgProdutos.textContent = "Todos os preços de referência da linha foram gravados com sucesso.";
+          els.msgProdutos.textContent = "Todos os preços por display e quantidades de kits foram gravados com sucesso.";
           els.msgProdutos.className = "msg msg-ok";
         } catch (err) {
           els.msgProdutos.textContent = `Erro ao gravar linha: ${err.message}`;
