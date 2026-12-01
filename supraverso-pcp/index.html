@@ -281,6 +281,23 @@
       font-weight: 700;
     }
 
+    .filter-date-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-date-bar input[type="date"] {
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      font-family: inherit;
+    }
+
     .badge-amarelo {
       display: inline-block;
       padding: 2px 8px;
@@ -335,7 +352,7 @@
     }
 
     th, td {
-      padding: 9px 10px;
+      padding: 8px 10px;
       border-bottom: 1px solid var(--border);
       text-align: left;
     }
@@ -361,9 +378,29 @@
       color: #fca5a5;
     }
 
+    .status-atencao {
+      background: rgba(217, 119, 6, 0.20);
+      color: #fcd34d;
+    }
+
+    .status-ok {
+      background: rgba(22, 163, 74, 0.18);
+      color: #86efac;
+    }
+
     body.light-theme .status-alerta {
       background: rgba(220, 38, 38, 0.12);
       color: #b91c1c;
+    }
+
+    body.light-theme .status-atencao {
+      background: rgba(217, 119, 6, 0.16);
+      color: #92400e;
+    }
+
+    body.light-theme .status-ok {
+      background: rgba(22, 163, 74, 0.14);
+      color: #166534;
     }
 
     .msg {
@@ -547,9 +584,9 @@
         </div>
 
         <div class="kpi-card pendente-amarelo">
-          <div class="kpi-label">Compensação Reversa (Lotes) <span class="badge-amarelo">Pendente</span></div>
+          <div class="kpi-label">Compensação Reversa (AMBI-001) <span class="badge-amarelo">Em ajuste</span></div>
           <div class="kpi-value" id="kpiReversaCusto">R$ 0,00</div>
-          <div class="kpi-sub" id="kpiReversaSub">Aguarda tarifas/metas finais e encerramento de lotes</div>
+          <div class="kpi-sub" id="kpiReversaSub">0 lote(s) • 0,000 kg a compensar</div>
         </div>
       </div>
 
@@ -599,18 +636,24 @@
         <div class="card">
           <div class="card-header">
             <div class="card-title">Ordens de Produção Recentes</div>
+            <div class="filter-date-bar">
+              <label for="filtroDataOp" style="font-size:11.5px;color:var(--muted);">Data:</label>
+              <input type="date" id="filtroDataOp" />
+              <button type="button" class="btn" id="btnLimparDataOp">Todas</button>
+            </div>
           </div>
           <div style="overflow-x: auto;">
             <table>
               <thead>
                 <tr>
-                  <th>OP / Item</th>
+                  <th>Data</th>
+                  <th>OP / Lote / Item</th>
                   <th>Qtd.</th>
                   <th>Status</th>
                 </tr>
               </thead>
               <tbody id="tbodyOpsResumo">
-                <tr><td colspan="3" style="color: var(--muted);">Carregando dados do banco...</td></tr>
+                <tr><td colspan="4" style="color: var(--muted);">Carregando ordens de produção...</td></tr>
               </tbody>
             </table>
           </div>
@@ -618,19 +661,19 @@
 
         <div class="card">
           <div class="card-header">
-            <div class="card-title">Alertas de Estoque</div>
+            <div class="card-title">Estoque Consolidado (Sem Repetir Insumo)</div>
           </div>
           <div style="overflow-x: auto;">
             <table>
               <thead>
                 <tr>
-                  <th>Item</th>
-                  <th>Saldo / Mínimo</th>
+                  <th>Insumo / Item</th>
+                  <th>Saldo Total / Mínimo</th>
                   <th>Situação</th>
                 </tr>
               </thead>
               <tbody id="tbodyEstoqueResumo">
-                <tr><td colspan="3" style="color: var(--muted);">Carregando dados do banco...</td></tr>
+                <tr><td colspan="3" style="color: var(--muted);">Carregando estoque consolidado...</td></tr>
               </tbody>
             </table>
           </div>
@@ -674,6 +717,7 @@
     (function () {
       const TEMA_KEY = "supraverso_pcp_tema";
       const FORM_CACHE_KEY = "supraverso_pcp_form_cache_v1";
+      const AMB_STORAGE_KEY = "supraverso_pcp_amb001_v3";
       const pcp = window.SupraversoPCP || {};
 
       const els = {
@@ -709,11 +753,30 @@
         kpiSimulacoesReceita: document.getElementById("kpiSimulacoesReceita"),
         kpiReversaCusto: document.getElementById("kpiReversaCusto"),
         kpiReversaSub: document.getElementById("kpiReversaSub"),
+        filtroDataOp: document.getElementById("filtroDataOp"),
+        btnLimparDataOp: document.getElementById("btnLimparDataOp"),
         tbodyOpsResumo: document.getElementById("tbodyOpsResumo"),
         tbodyEstoqueResumo: document.getElementById("tbodyEstoqueResumo")
       };
 
+      const opsExemploPadrao = [
+        { dataIso: "2026-11-10", codigo: "OP-001", lote: "LOTE-ISO01-261110", descricao: "ISOPRO SPRAY ELETRÔNICO (5 mL)", qtd: 300, status: "Exemplo" },
+        { dataIso: "2026-11-11", codigo: "OP-002", lote: "LOTE-ISO02-261111", descricao: "ISOPRO SPRAY ÓPTICO (5 mL)", qtd: 300, status: "Exemplo" },
+        { dataIso: "2026-11-12", codigo: "OP-003", lote: "LOTE-ISO03-261112", descricao: "ISOPRO ECO EXTREME 3 EM 1 (30 mL)", qtd: 48, status: "Exemplo" },
+        { dataIso: "2026-11-13", codigo: "OP-004", lote: "LOTE-ISO04-261113", descricao: "ISOPRO ECO MATERIAIS & DISPLAYS (30 mL)", qtd: 48, status: "Exemplo" }
+      ];
+
+      const estoqueExemploPadrao = [
+        { nome: "Álcool isopropílico 99,8%", saldo: 5000, minimo: 1000, unidade: "mL" },
+        { nome: "Água desmineralizada", saldo: 10000, minimo: 2000, unidade: "mL" },
+        { nome: "Frasco spray vidro 5 mL + válvula", saldo: 100, minimo: 150, unidade: "un" },
+        { nome: "Frasco spray PET 30 mL + válvula", saldo: 36, minimo: 100, unidade: "un" },
+        { nome: "Flanelas microfibra", saldo: 600, minimo: 150, unidade: "un" },
+        { nome: "Saco Adesivado Transparente 6x9cm", saldo: 1000, minimo: 200, unidade: "un" }
+      ];
+
       let sessaoAtiva = null;
+      let todasOpsCache = [...opsExemploPadrao];
 
       function lerTema() {
         try {
@@ -741,6 +804,161 @@
         return String(v ?? "").replace(/[&<>"']/g, (m) => ({
           "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
         }[m]));
+      }
+
+      function normalizarDataIso(val) {
+        if (!val) return "";
+        const s = String(val).trim();
+        if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+        const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+        if (br) return `${br[3]}-${br[2]}-${br[1]}`;
+        return "";
+      }
+
+      function formatarDataBr(iso) {
+        if (!iso) return "—";
+        const p = String(iso).slice(0, 10).split("-");
+        return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+      }
+
+      function lerReversaLocalAcumulada() {
+        try {
+          const raw = localStorage.getItem(AMB_STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || !parsed.premissas || !Array.isArray(parsed.lotes)) return null;
+
+          const p = parsed.premissas;
+          let custoTotal = 0;
+          let massaCompTotal = 0;
+
+          parsed.lotes.forEach((item) => {
+            const u = Number(item.unid || 0);
+            const is5 = item.tipo === "5ml";
+            const vidroKg = is5 ? (u * Number(p.pesoVidro5 ?? 16.5)) / 1000 : 0;
+            const plastKg = is5 ? (u * Number(p.pesoPlastico5 ?? 5.723)) / 1000 : (u * Number(p.pesoPlastico30 ?? 12.723)) / 1000;
+            const metalKg = (u * Number(p.pesoMetal5 ?? 0.3)) / 1000;
+            const papelKg = is5 ? (u * Number(p.pesoPapel5 ?? 0.195)) / 1000 : (u * Number(p.pesoPapel30 ?? 0.52)) / 1000;
+
+            const cVidro = vidroKg * (Number(p.metaVidro ?? 30) / 100);
+            const cPlast = plastKg * (Number(p.metaPlastico ?? 5.62) / 100);
+            const cMetal = metalKg * (Number(p.metaMetal ?? 30) / 100);
+            const cPapel = papelKg * (Number(p.metaPapel ?? 30) / 100);
+
+            massaCompTotal += cVidro + cPlast + cMetal + cPapel;
+            custoTotal +=
+              (cVidro / 1000) * Number(p.precoVidroTon ?? p.tarifaTon ?? 1000) +
+              (cPlast / 1000) * Number(p.precoPlasticoTon ?? p.tarifaTon ?? 1000) +
+              (cMetal / 1000) * Number(p.precoMetalTon ?? p.tarifaTon ?? 1000) +
+              (cPapel / 1000) * Number(p.precoPapelTon ?? p.tarifaTon ?? 1000);
+          });
+
+          return {
+            lotesCount: parsed.lotes.length,
+            custoTotal,
+            massaCompTotal
+          };
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function renderOpsFiltradas() {
+        const dataFiltro = els.filtroDataOp ? els.filtroDataOp.value : "";
+        let lista = [...todasOpsCache];
+
+        lista.sort((a, b) => String(b.dataIso || "").localeCompare(String(a.dataIso || "")));
+
+        if (dataFiltro) {
+          lista = lista.filter((op) => op.dataIso === dataFiltro);
+        }
+
+        if (!lista.length) {
+          els.tbodyOpsResumo.innerHTML = `<tr><td colspan="4" style="color: var(--muted);">Nenhuma ordem de produção encontrada${dataFiltro ? ` para ${formatarDataBr(dataFiltro)}` : ""}.</td></tr>`;
+          return;
+        }
+
+        els.tbodyOpsResumo.innerHTML = lista.slice(0, 8).map((op) => `
+          <tr>
+            <td>${esc(formatarDataBr(op.dataIso))}</td>
+            <td>
+              <strong>${esc(op.codigo || "OP")}</strong>
+              ${op.lote ? `<span style="color:var(--muted);">(${esc(op.lote)})</span>` : ""}
+              — ${esc(op.descricao || "")}
+            </td>
+            <td>${Number(op.qtd || 0).toLocaleString("pt-BR")}</td>
+            <td><span class="status-pill">${esc(op.status || "Planejada")}</span></td>
+          </tr>
+        `).join("");
+      }
+
+      function consolidarEstoque(listaEstoque, listaInsumosMov) {
+        const mapa = new Map();
+
+        const adicionarItem = (nomeRaw, saldoVal, minimoVal, unidRaw) => {
+          const nomeLimpo = String(nomeRaw || "").trim();
+          if (!nomeLimpo) return;
+          const chave = nomeLimpo.toLowerCase();
+          const atual = mapa.get(chave) || {
+            nome: nomeLimpo,
+            saldo: 0,
+            minimo: 0,
+            unidade: String(unidRaw || "").trim()
+          };
+          atual.saldo += Number(saldoVal || 0);
+          atual.minimo = Math.max(atual.minimo, Number(minimoVal || 0));
+          if (!atual.unidade && unidRaw) atual.unidade = String(unidRaw).trim();
+          mapa.set(chave, atual);
+        };
+
+        (Array.isArray(listaEstoque) ? listaEstoque : []).forEach((item) => {
+          const disp = Number(item.saldo_atual || 0) - Number(item.saldo_reservado || 0);
+          adicionarItem(item.nome_item, disp, item.ponto_reposicao, item.unidade);
+        });
+
+        (Array.isArray(listaInsumosMov) ? listaInsumosMov : []).forEach((mov) => {
+          const nomeMov = mov.insumo_nome || mov.nome_insumo || mov.insumo;
+          if (!nomeMov) return;
+          const chave = String(nomeMov).trim().toLowerCase();
+          if (mapa.has(chave)) return;
+          const tipo = String(mov.tipo_mov || mov.tipo || "").toLowerCase();
+          const qtd = Number(mov.quantidade || mov.qtd || 0);
+          const delta = tipo.includes("sai") || tipo.includes("consum") ? -qtd : qtd;
+          adicionarItem(nomeMov, delta, 0, mov.unidade);
+        });
+
+        if (!mapa.size) {
+          estoqueExemploPadrao.forEach((ex) => adicionarItem(ex.nome, ex.saldo, ex.minimo, ex.unidade));
+        }
+
+        return Array.from(mapa.values());
+      }
+
+      function renderEstoqueConsolidado(itens) {
+        if (!itens.length) {
+          els.tbodyEstoqueResumo.innerHTML = `<tr><td colspan="3" style="color: var(--muted);">Nenhum insumo encontrado no estoque.</td></tr>`;
+          return;
+        }
+
+        els.tbodyEstoqueResumo.innerHTML = itens.slice(0, 10).map((item) => {
+          let pillClass = "status-ok";
+          let rotulo = "OK";
+          if (item.minimo > 0 && item.saldo <= item.minimo) {
+            pillClass = "status-alerta";
+            rotulo = "Repor";
+          } else if (item.minimo > 0 && item.saldo <= item.minimo * 1.25) {
+            pillClass = "status-atencao";
+            rotulo = "Saldo Próximo do Mínimo";
+          }
+
+          return `
+            <tr>
+              <td><strong>${esc(item.nome)}</strong></td>
+              <td>${Number(item.saldo).toLocaleString("pt-BR", { maximumFractionDigits: 3 })} / ${Number(item.minimo).toLocaleString("pt-BR", { maximumFractionDigits: 3 })} ${esc(item.unidade)}</td>
+              <td><span class="status-pill ${pillClass}">${rotulo}</span></td>
+            </tr>
+          `;
+        }).join("");
       }
 
       function salvarCacheCampos(url, anonKey, email) {
@@ -771,9 +989,6 @@
         els.kpiPedidosValor.textContent = "Carregando dados do banco...";
         els.kpiOpsSub.textContent = "Carregando dados do banco...";
         els.kpiSimulacoesReceita.textContent = "Carregando dados do banco...";
-        els.kpiReversaSub.textContent = "Carregando lotes de logística reversa...";
-        els.tbodyOpsResumo.innerHTML = `<tr><td colspan="3" style="color: var(--muted);">Carregando dados do banco...</td></tr>`;
-        els.tbodyEstoqueResumo.innerHTML = `<tr><td colspan="3" style="color: var(--muted);">Carregando dados do banco...</td></tr>`;
       }
 
       function mostrarDashboard(cfg) {
@@ -807,21 +1022,25 @@
         definirEstadoCarregando(`Usuário: ${sessaoAtiva.email} • Carregando dados do banco...`);
 
         try {
-          const [produtos, estoque, pedidos, ops, simulacoes, reversaLotes] = await Promise.all([
+          const [produtos, estoque, pedidos, ops, prepLotes, simulacoes, insumosMov, reversaLotes] = await Promise.all([
             pcp.buscarTabelaPcp(sessaoAtiva, "pcp_produtos", "select=id,ativo").catch(() => []),
             pcp.buscarTabelaPcp(sessaoAtiva, "pcp_estoque", "select=id,nome_item,saldo_atual,saldo_reservado,ponto_reposicao,unidade").catch(() => []),
             pcp.buscarTabelaPcp(sessaoAtiva, "pcp_pedidos", "select=id,valor_total,status").catch(() => []),
-            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_ordens_producao", "select=id,codigo_op,descricao_item,quantidade_planejada,etapa_status,criado_em&order=criado_em.desc&limit=15").catch(() => []),
+            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_ordens_producao", "select=id,codigo_op,descricao_item,quantidade_planejada,etapa_status,criado_em&order=criado_em.desc&limit=25").catch(() => []),
+            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_preparacao_lotes", "select=id,numero_op,lote_fabricacao,codigo_produto,volume_planejado_ml,data_op").catch(() => []),
             pcp.buscarTabelaPcp(sessaoAtiva, "pcp_simulacoes", "select=id,receita_projetada_24m").catch(() => []),
-            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_logistica_reversa_lotes", "select=id,custo_compensacao,massa_compensar_kg").catch(() => [])
+            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_insumos_mov", "limit=400").catch(() => []),
+            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_logistica_reversa_lotes", "select=id,lote_fabricacao,custo_compensacao,massa_compensar_kg").catch(() => [])
           ]);
 
           const listaProdutos = Array.isArray(produtos) ? produtos : [];
           const listaEstoque = Array.isArray(estoque) ? estoque : [];
           const listaPedidos = Array.isArray(pedidos) ? pedidos : [];
-          const listaOps = Array.isArray(ops) ? ops : [];
+          const listaOpsDb = Array.isArray(ops) ? ops : [];
+          const listaPrepDb = Array.isArray(prepLotes) ? prepLotes : [];
           const listaSim = Array.isArray(simulacoes) ? simulacoes : [];
-          const listaReversa = Array.isArray(reversaLotes) ? reversaLotes : [];
+          const listaMov = Array.isArray(insumosMov) ? insumosMov : [];
+          const listaReversaDb = Array.isArray(reversaLotes) ? reversaLotes : [];
 
           els.pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email} • Dados sincronizados com o banco`;
 
@@ -830,66 +1049,75 @@
           els.kpiProdutos.textContent = String(ativosProdutos);
           els.kpiProdutosSub.textContent = `${totalProdutos} cadastrados no total`;
 
-          const itensCriticos = listaEstoque.filter((item) => {
-            const disponivel = Number(item.saldo_atual || 0) - Number(item.saldo_reservado || 0);
-            const minimo = Number(item.ponto_reposicao || 0);
-            return disponivel <= minimo;
-          });
+          const itensConsolidados = consolidarEstoque(listaEstoque, listaMov);
+          const itensCriticos = itensConsolidados.filter((item) => item.minimo > 0 && item.saldo <= item.minimo);
           els.kpiEstoqueAlerta.textContent = String(itensCriticos.length);
-          els.kpiEstoqueSub.textContent = `${listaEstoque.length} itens monitorados no estoque`;
+          els.kpiEstoqueSub.textContent = `${itensConsolidados.length} insumo(s) consolidado(s)`;
 
           const somaPedidos = listaPedidos.reduce((acc, item) => acc + Number(item.valor_total || 0), 0);
           els.kpiPedidos.textContent = String(listaPedidos.length);
           els.kpiPedidosValor.textContent = `${fmtMoeda(somaPedidos)} em pedidos`;
 
-          const opsConcluidas = listaOps.filter((o) => {
+          const opsConcluidas = listaOpsDb.filter((o) => {
             const st = String(o.etapa_status || "").toLowerCase();
             return st === "concluida" || st === "concluída";
           }).length;
-          const opsAbertas = listaOps.length - opsConcluidas;
+          const opsAbertas = listaOpsDb.length - opsConcluidas;
           els.kpiOpsAbertas.textContent = String(opsAbertas);
-          els.kpiOpsSub.textContent = `${opsConcluidas} concluídas`;
+          els.kpiOpsSub.textContent = `${opsConcluidas} concluídas • ${listaOpsDb.length + listaPrepDb.length + opsExemploPadrao.length} total c/ lotes`;
 
           const maiorReceita = listaSim.reduce((max, s) => Math.max(max, Number(s.receita_projetada_24m || 0)), 0);
           els.kpiSimulacoes.textContent = String(listaSim.length);
           els.kpiSimulacoesReceita.textContent = `Maior receita: ${fmtMoeda(maiorReceita)}`;
 
-          const somaReversa = listaReversa.reduce((acc, r) => acc + Number(r.custo_compensacao || 0), 0);
-          const somaMassaComp = listaReversa.reduce((acc, r) => acc + Number(r.massa_compensar_kg || 0), 0);
-          els.kpiReversaCusto.textContent = fmtMoeda(somaReversa);
-          els.kpiReversaSub.textContent = `${listaReversa.length} lote(s) • ${somaMassaComp.toFixed(3).replace(".", ",")} kg a compensar`;
-
-          if (!listaOps.length) {
-            els.tbodyOpsResumo.innerHTML = `<tr><td colspan="3" style="color: var(--muted);">Nenhuma ordem de produção no banco.</td></tr>`;
+          // Logística Reversa: prioriza dados acumulados da página AMBI-001 (localStorage ou banco)
+          const revLocal = lerReversaLocalAcumulada();
+          if (revLocal) {
+            els.kpiReversaCusto.textContent = fmtMoeda(revLocal.custoTotal);
+            els.kpiReversaSub.textContent = `${revLocal.lotesCount} lote(s) • ${revLocal.massaCompTotal.toFixed(3).replace(".", ",")} kg a compensar`;
           } else {
-            els.tbodyOpsResumo.innerHTML = listaOps.slice(0, 6).map((op) => `
-              <tr>
-                <td><strong>${esc(op.codigo_op || "OP")}</strong> — ${esc(op.descricao_item)}</td>
-                <td>${Number(op.quantidade_planejada || 0)}</td>
-                <td><span class="status-pill">${esc(op.etapa_status || "Planejada")}</span></td>
-              </tr>
-            `).join("");
+            const somaReversa = listaReversaDb.reduce((acc, r) => acc + Number(r.custo_compensacao || 0), 0);
+            const somaMassaComp = listaReversaDb.reduce((acc, r) => acc + Number(r.massa_compensar_kg || 0), 0);
+            els.kpiReversaCusto.textContent = fmtMoeda(somaReversa);
+            els.kpiReversaSub.textContent = `${listaReversaDb.length} lote(s) • ${somaMassaComp.toFixed(3).replace(".", ",")} kg a compensar`;
           }
 
-          if (!itensCriticos.length) {
-            els.tbodyEstoqueResumo.innerHTML = `<tr><td colspan="3" style="color: var(--muted);">Nenhum item em ponto de reposição.</td></tr>`;
-          } else {
-            els.tbodyEstoqueResumo.innerHTML = itensCriticos.slice(0, 6).map((item) => {
-              const disponivel = Number(item.saldo_atual || 0) - Number(item.saldo_reservado || 0);
-              const minimo = Number(item.ponto_reposicao || 0);
-              return `
-                <tr>
-                  <td>${esc(item.nome_item)}</td>
-                  <td>${disponivel} / ${minimo} ${esc(item.unidade || "")}</td>
-                  <td><span class="status-pill status-alerta">Repor</span></td>
-                </tr>
-              `;
-            }).join("");
-          }
+          // Combina OPs do banco + lotes de preparação + exemplos recentes
+          const combinadasOps = [
+            ...listaOpsDb.map((o) => ({
+              dataIso: normalizarDataIso(o.criado_em),
+              codigo: o.codigo_op || "OP",
+              lote: "",
+              descricao: o.descricao_item || "",
+              qtd: Number(o.quantidade_planejada || 0),
+              status: o.etapa_status || "Planejada"
+            })),
+            ...listaPrepDb.map((l) => ({
+              dataIso: normalizarDataIso(l.data_op),
+              codigo: l.numero_op || "OP",
+              lote: l.lote_fabricacao || "",
+              descricao: l.codigo_produto || "",
+              qtd: Number(l.volume_planejado_ml || 0),
+              status: "Lote Prep."
+            })),
+            ...opsExemploPadrao
+          ];
+
+          const vistosChave = new Set();
+          todasOpsCache = combinadasOps.filter((item) => {
+            const chave = `${item.codigo}|${item.lote}|${item.dataIso}`;
+            if (vistosChave.has(chave)) return false;
+            vistosChave.add(chave);
+            return true;
+          });
+
+          renderOpsFiltradas();
+          renderEstoqueConsolidado(itensConsolidados);
         } catch (err) {
           els.pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email} • Aguardando resposta do banco (${err.message})`;
-          els.tbodyOpsResumo.innerHTML = `<tr><td colspan="3" style="color: var(--muted);">Sem retorno do banco no momento.</td></tr>`;
-          els.tbodyEstoqueResumo.innerHTML = `<tr><td colspan="3" style="color: var(--muted);">Sem retorno do banco no momento.</td></tr>`;
+          todasOpsCache = [...opsExemploPadrao];
+          renderOpsFiltradas();
+          renderEstoqueConsolidado(consolidarEstoque([], []));
         }
       }
 
@@ -965,6 +1193,17 @@
             pcp.aplicarTemaSalvo(els.btnTema);
           }
         };
+      }
+
+      if (els.filtroDataOp) {
+        els.filtroDataOp.addEventListener("change", renderOpsFiltradas);
+      }
+
+      if (els.btnLimparDataOp) {
+        els.btnLimparDataOp.addEventListener("click", () => {
+          if (els.filtroDataOp) els.filtroDataOp.value = "";
+          renderOpsFiltradas();
+        });
       }
 
       els.btnBloquear.addEventListener("click", bloquearPcp);
