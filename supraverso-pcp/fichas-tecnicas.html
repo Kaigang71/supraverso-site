@@ -51,6 +51,7 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
+    /* Cabeçalho estático (não fixo / sem position: sticky) */
     .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
@@ -60,9 +61,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      position: sticky;
-      top: 0;
-      z-index: 20;
+      position: static;
     }
 
     .brand {
@@ -144,6 +143,67 @@
       max-width: 1460px;
       margin: 0 auto;
       padding: 18px 20px 36px;
+    }
+
+    /* Tela de bloqueio / verificação de acesso */
+    .lock-wrapper {
+      max-width: 520px;
+      margin: 34px auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    body.light-theme .lock-wrapper {
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    .lock-wrapper h2 {
+      font-size: 20px;
+      margin-bottom: 6px;
+    }
+
+    .lock-wrapper p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      font-family: inherit;
+    }
+
+    .msg {
+      margin-top: 10px;
+      font-size: 12px;
+      min-height: 16px;
     }
 
     .legenda-bar {
@@ -531,18 +591,22 @@
       font-size: 12px;
       margin-bottom: 10px;
     }
+
+    .hidden {
+      display: none !important;
+    }
   </style>
 </head>
-<body>
+<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/">
   <script src="config.js" onerror="void(0)"></script>
-  <script src="pcp-core.js"></script>
+  <script src="pcp-core.js" onerror="void(0)"></script>
 
   <header class="topbar">
     <div class="brand">
       <span class="brand-badge">FT-001 a 004</span>
       <div>
         <div class="brand-title">SUPRAVERSO — ISOPRO SPRAY | FICHAS TÉCNICAS, CUSTEIO POR FÓRMULA &amp; PARÂMETROS DE VALIDAÇÃO RT</div>
-        <div class="brand-sub" id="pcpSessaoInfo">Conectado a pcp_produtos, pcp_fichas_tecnicas e pcp_custos_compras</div>
+        <div class="brand-sub" id="pcpSessaoInfo">Verificando segurança e sessão do PCP...</div>
       </div>
     </div>
 
@@ -563,174 +627,233 @@
       <a href="custos-compras-fin-001.html" class="nav-link">FIN-001 Custos</a>
       <a href="ambi-001.html" class="nav-link">AMBI-001 Reversa</a>
       <button type="button" class="btn" id="btnTema">Tema: Escuro</button>
-      <button type="button" class="btn btn-danger" id="btnBloquear">Bloquear PCP</button>
+      <button type="button" class="btn btn-danger hidden" id="btnBloquear">Bloquear PCP</button>
     </nav>
   </header>
 
   <main class="container">
-    <div class="legenda-bar">
-      <span class="leg-pill"><span class="box-auto"></span> Automático (Banco / Fórmula)</span>
-      <span class="leg-pill"><span class="box-manual"></span> Obrigatório / Simulação</span>
-      <button type="button" class="btn btn-success" id="btnSalvarTodas">Gravar Todas as Fichas no Banco</button>
-      <button type="button" class="btn" id="btnAtualizarBanco">Atualizar do Banco</button>
-      <button type="button" class="btn" id="btnResetVol" style="margin-left:auto;">Resetar volume para 1.000 mL</button>
-    </div>
+    <!-- VERIFICAÇÃO DE ACESSO E SEGURANÇA DA PÁGINA -->
+    <section class="lock-wrapper" id="pcpLockScreen">
+      <h2>Acesso Restrito — Fichas Técnicas &amp; RT (FT-001 a 004)</h2>
+      <p>
+        Verificação de segurança ativa. Informe suas credenciais ou a <strong>senha exclusiva do PCP</strong>
+        para liberar a página com segurança (URL e chave pública pré-preenchidas e persistidas).
+      </p>
 
-    <div class="sim-bar">
-      <label for="simVolumeMl">SIMULADOR DE LOTE — VOLUME DESEJADO (mL):</label>
-      <input type="number" id="simVolumeMl" min="100" step="100" value="1000" />
-      <span id="statusBancoResumo" style="font-size:12px;color:var(--muted);">Altere o volume (ex.: 1000, 2000, 5000 mL) para recalcular o lote teórico e o custo líquido.</span>
-    </div>
-
-    <div id="listaFichas"></div>
-
-    <section class="novo-ficha-card" id="secaoNovoProduto">
-      <div class="sec-banner">
-        <span>+ NOVO PRODUTO / NOVA FICHA TÉCNICA (EXPANSÃO DA LINHA EM CARD DINÂMICO)</span>
-        <span style="font-weight:500;">Monte formulação e componentes e grave direto em pcp_produtos + pcp_fichas_tecnicas</span>
-      </div>
-      <div class="novo-ficha-body">
-        <form id="formNovoProduto">
-          <div class="nf-grid">
-            <div class="nf-field">
-              <label for="nfSku">Código SKU</label>
-              <input type="text" id="nfSku" placeholder="Ex.: ISOPRO-005" required />
-            </div>
-            <div class="nf-field">
-              <label for="nfCodigoFt">Ficha / Cód.</label>
-              <input type="text" id="nfCodigoFt" placeholder="Ex.: FT-005 / ISOPRO-005" required />
-            </div>
-            <div class="nf-field">
-              <label for="nfProduto">Produto</label>
-              <input type="text" id="nfProduto" placeholder="Ex.: ISOPRO SPRAY TELAS" required />
-            </div>
-            <div class="nf-field">
-              <label for="nfCategoria">Categoria</label>
-              <input type="text" id="nfCategoria" value="Eletrônico" required />
-            </div>
-            <div class="nf-field">
-              <label for="nfFrascoMl">Frasco / Recipiente (mL)</label>
-              <input type="number" id="nfFrascoMl" min="0.5" step="0.5" value="30" required />
-            </div>
-            <div class="nf-field">
-              <label for="nfSubLabel">Texto do Rótulo</label>
-              <input type="text" id="nfSubLabel" value="LIMPA • PROTEGE • SEM RESÍDUOS" />
-            </div>
-            <div class="nf-field">
-              <label for="nfCorLabel">Cor do Rótulo</label>
-              <select id="nfCorLabel">
-                <option value="#1d4ed8">Azul</option>
-                <option value="#0f766e">Verde-azulado</option>
-                <option value="#15803d">Verde</option>
-                <option value="#0369a1">Azul Celeste</option>
-                <option value="#7c3aed">Roxo</option>
-                <option value="#b45309">Âmbar</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="nf-box">
-            <div class="nf-box-top">
-              <strong>1. Formulação do Líquido (Base 1.000 mL)</strong>
-              <button type="button" class="btn" id="btnAddLinhaFormula">+ Adicionar Formulação</button>
-            </div>
-            <div class="nf-row-f" style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px;">
-              <div>Matéria-Prima / Insumo</div>
-              <div style="text-align:right;">Base 1.000 mL</div>
-              <div style="text-align:right;">Custo Unit. (R$)</div>
-              <div style="text-align:right;">Custo / L (R$)</div>
-              <div style="text-align:right;">Ação</div>
-            </div>
-            <div id="nfListaFormula"></div>
-          </div>
-
-          <div class="nf-box">
-            <div class="nf-box-top">
-              <strong>2. Componentes do Kit (Frasco / Recipiente, Válvula, Flanela, Rótulo, Display)</strong>
-              <button type="button" class="btn" id="btnAddLinhaComp">+ Adicionar Componente</button>
-            </div>
-            <div class="nf-row-c" style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px;">
-              <div>Componente</div>
-              <div>Unid.</div>
-              <div style="text-align:right;">Qtd / Kit</div>
-              <div style="text-align:right;">Custo Unit. (R$)</div>
-              <div style="text-align:right;">Custo / Kit</div>
-              <div style="text-align:right;">Ação</div>
-            </div>
-            <div id="nfListaComp"></div>
-          </div>
-
-          <div class="nf-totais" id="nfResumoTotais">
-            <span>Líquido / L: <strong>R$ 0,00</strong></span>
-            <span>Líquido / un: <strong>R$ 0,0000</strong></span>
-            <span>Componentes / kit: <strong>R$ 0,0000</strong></span>
-            <span>Total Unitário Estimado: <strong>R$ 0,0000</strong></span>
-          </div>
-
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
-            <button type="submit" class="btn btn-primary">Gravar Novo Produto e Ficha no Banco</button>
-            <button type="button" class="btn" id="btnLimparNovoProduto">Limpar Campos</button>
-            <span id="nfStatusMsg"></span>
-          </div>
-        </form>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="sec-banner">
-        <span>QUADRO OPCIONAL — DEFINIÇÃO DE PARÂMETROS E VALIDAÇÃO TÉCNICA DAS FORMULAÇÕES PELO QUÍMICO (RT)</span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Código</th>
-              <th>Produto</th>
-              <th>Enquadramento Regulatório</th>
-              <th>Faixa pH Aceitação</th>
-              <th>Densidade / Aspecto</th>
-              <th>Classificação Perigo (FDS)</th>
-              <th>Validade Definida</th>
-              <th>Status Validação Químico</th>
-              <th>Químico Responsável (CRQ)</th>
-              <th>Data Validação</th>
-              <th>Observações / Condicionantes Técnicas</th>
-            </tr>
-          </thead>
-          <tbody id="tbodyRt"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="sec-banner-dark">
-        <span>GUIA DE PREENCHIMENTO — FICHAS TÉCNICAS E SIMULADOR DE FORMULAÇÃO</span>
-      </div>
-      <div class="guia-box">
-        <div class="guia-item"><strong>1. Gravação no Banco:</strong> Use o botão <em>Gravar Ficha no Banco</em> em cada ficha (ou <em>Gravar Todas as Fichas no Banco</em>) para criar/atualizar o produto em <code>pcp_produtos</code> e gravar a composição em <code>pcp_fichas_tecnicas</code>.</div>
-        <div class="guia-item"><strong>2. Simulador de Lote:</strong> Altere o volume desejado em mL (ex.: 1000, 2000, 5000) para calcular instantaneamente a quantidade exata do lote teórico e o custo líquido.</div>
-        <div class="guia-item"><strong>3. Composição e Custos Automáticos:</strong> Busca o custo unitário em <code>pcp_custos_compras</code> quando o insumo já estiver lá e cruza com os itens gravados em <code>pcp_fichas_tecnicas</code>.</div>
-        <div class="guia-item">
-          <strong>4. Critérios utilizados para conferir os cálculos:</strong><br />
-          1 - Display: o custo de papel Triplex e BOPP é dividido por 10 kits nos produtos de 5 mL e por 6 kits nos produtos de 30 mL.<br />
-          2 - Rótulos principais: 24 rótulos por folha A4 nos frascos de 5 mL e 9 nos de 30 mL, usando vinil e BOPP.<br />
-          3 - Etiqueta auxiliar: 10 etiquetas por folha A4, com custo provisório de R$ 0,113612 por folha de papel offset, ou R$ 0,011361 por etiqueta.<br />
-          4 - Lauril: densidade estimada de 1,04 g/mL para converter o preço de R$ 37,89/kg em custo por mL (estimativa técnica).<br />
-          5 - Valores não incluídos: tinta de impressão, desgaste da impressora, perdas, mão de obra, envase, fabricação pela parceira, frete, tributos e despesas operacionais.
+      <form id="pcpUnlockForm">
+        <div class="form-group">
+          <label for="sbUrl">URL do Projeto Supabase</label>
+          <input type="text" id="sbUrl" value="https://rtgcghxajmgqyvnlcarr.supabase.co" placeholder="https://xxxx.supabase.co" required />
         </div>
+
+        <div class="form-group">
+          <label for="sbAnonKey">Anon / Publishable Key do Supabase</label>
+          <input type="text" id="sbAnonKey" value="sb_publishable_n7ZAcxaJkmK0kH6hgMH6Rw_Bvy96jyG" placeholder="sb_publishable_..." required />
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="sbEmail">E-mail de Usuário Autenticado</label>
+            <input type="email" id="sbEmail" autocomplete="username" placeholder="usuario@dominio.com" required />
+          </div>
+
+          <div class="form-group">
+            <label for="sbPassword">Senha da Conta Supabase</label>
+            <input type="password" id="sbPassword" autocomplete="current-password" placeholder="••••••••" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="pcpAccessPassword">Senha Própria do PCP</label>
+          <input type="password" id="pcpAccessPassword" placeholder="Digite a senha exclusiva do PCP" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 11px;">
+          Verificar Segurança e Entrar nas Fichas Técnicas
+        </button>
+
+        <div id="lockMsg" class="msg"></div>
+      </form>
+    </section>
+
+    <!-- CONTEÚDO PROTEGIDO DAS FICHAS TÉCNICAS -->
+    <section id="ftContent" class="hidden">
+      <div class="legenda-bar">
+        <span class="leg-pill"><span class="box-auto"></span> Automático (Banco / Fórmula)</span>
+        <span class="leg-pill"><span class="box-manual"></span> Obrigatório / Simulação</span>
+        <button type="button" class="btn btn-success" id="btnSalvarTodas">Gravar Todas as Fichas no Banco</button>
+        <button type="button" class="btn" id="btnAtualizarBanco">Atualizar do Banco</button>
+        <button type="button" class="btn" id="btnResetVol" style="margin-left:auto;">Resetar volume para 1.000 mL</button>
       </div>
+
+      <div class="sim-bar">
+        <label for="simVolumeMl">SIMULADOR DE LOTE — VOLUME DESEJADO (mL):</label>
+        <input type="number" id="simVolumeMl" min="100" step="100" value="1000" />
+        <span id="statusBancoResumo" style="font-size:12px;color:var(--muted);">Altere o volume (ex.: 1000, 2000, 5000 mL) para recalcular o lote teórico e o custo líquido.</span>
+      </div>
+
+      <div id="listaFichas"></div>
+
+      <section class="novo-ficha-card" id="secaoNovoProduto">
+        <div class="sec-banner">
+          <span>+ NOVO PRODUTO / NOVA FICHA TÉCNICA (EXPANSÃO DA LINHA EM CARD DINÂMICO)</span>
+          <span style="font-weight:500;">Monte formulação e componentes e grave direto em pcp_produtos + pcp_fichas_tecnicas</span>
+        </div>
+        <div class="novo-ficha-body">
+          <form id="formNovoProduto">
+            <div class="nf-grid">
+              <div class="nf-field">
+                <label for="nfSku">Código SKU</label>
+                <input type="text" id="nfSku" placeholder="Ex.: ISOPRO-005" required />
+              </div>
+              <div class="nf-field">
+                <label for="nfCodigoFt">Ficha / Cód.</label>
+                <input type="text" id="nfCodigoFt" placeholder="Ex.: FT-005 / ISOPRO-005" required />
+              </div>
+              <div class="nf-field">
+                <label for="nfProduto">Produto</label>
+                <input type="text" id="nfProduto" placeholder="Ex.: ISOPRO SPRAY TELAS" required />
+              </div>
+              <div class="nf-field">
+                <label for="nfCategoria">Categoria</label>
+                <input type="text" id="nfCategoria" value="Eletrônico" required />
+              </div>
+              <div class="nf-field">
+                <label for="nfFrascoMl">Frasco / Recipiente (mL)</label>
+                <input type="number" id="nfFrascoMl" min="0.5" step="0.5" value="30" required />
+              </div>
+              <div class="nf-field">
+                <label for="nfSubLabel">Texto do Rótulo</label>
+                <input type="text" id="nfSubLabel" value="LIMPA • PROTEGE • SEM RESÍDUOS" />
+              </div>
+              <div class="nf-field">
+                <label for="nfCorLabel">Cor do Rótulo</label>
+                <select id="nfCorLabel">
+                  <option value="#1d4ed8">Azul</option>
+                  <option value="#0f766e">Verde-azulado</option>
+                  <option value="#15803d">Verde</option>
+                  <option value="#0369a1">Azul Celeste</option>
+                  <option value="#7c3aed">Roxo</option>
+                  <option value="#b45309">Âmbar</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="nf-box">
+              <div class="nf-box-top">
+                <strong>1. Formulação do Líquido (Base 1.000 mL)</strong>
+                <button type="button" class="btn" id="btnAddLinhaFormula">+ Adicionar Formulação</button>
+              </div>
+              <div class="nf-row-f" style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px;">
+                <div>Matéria-Prima / Insumo</div>
+                <div style="text-align:right;">Base 1.000 mL</div>
+                <div style="text-align:right;">Custo Unit. (R$)</div>
+                <div style="text-align:right;">Custo / L (R$)</div>
+                <div style="text-align:right;">Ação</div>
+              </div>
+              <div id="nfListaFormula"></div>
+            </div>
+
+            <div class="nf-box">
+              <div class="nf-box-top">
+                <strong>2. Componentes do Kit (Frasco / Recipiente, Válvula, Flanela, Rótulo, Display)</strong>
+                <button type="button" class="btn" id="btnAddLinhaComp">+ Adicionar Componente</button>
+              </div>
+              <div class="nf-row-c" style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px;">
+                <div>Componente</div>
+                <div>Unid.</div>
+                <div style="text-align:right;">Qtd / Kit</div>
+                <div style="text-align:right;">Custo Unit. (R$)</div>
+                <div style="text-align:right;">Custo / Kit</div>
+                <div style="text-align:right;">Ação</div>
+              </div>
+              <div id="nfListaComp"></div>
+            </div>
+
+            <div class="nf-totais" id="nfResumoTotais">
+              <span>Líquido / L: <strong>R$ 0,00</strong></span>
+              <span>Líquido / un: <strong>R$ 0,0000</strong></span>
+              <span>Componentes / kit: <strong>R$ 0,0000</strong></span>
+              <span>Total Unitário Estimado: <strong>R$ 0,0000</strong></span>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+              <button type="submit" class="btn btn-primary">Gravar Novo Produto e Ficha no Banco</button>
+              <button type="button" class="btn" id="btnLimparNovoProduto">Limpar Campos</button>
+              <span id="nfStatusMsg"></span>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="sec-banner">
+          <span>QUADRO OPCIONAL — DEFINIÇÃO DE PARÂMETROS E VALIDAÇÃO TÉCNICA DAS FORMULAÇÕES PELO QUÍMICO (RT)</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Produto</th>
+                <th>Enquadramento Regulatório</th>
+                <th>Faixa pH Aceitação</th>
+                <th>Densidade / Aspecto</th>
+                <th>Classificação Perigo (FDS)</th>
+                <th>Validade Definida</th>
+                <th>Status Validação Químico</th>
+                <th>Químico Responsável (CRQ)</th>
+                <th>Data Validação</th>
+                <th>Observações / Condicionantes Técnicas</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyRt"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="sec-banner-dark">
+          <span>GUIA DE PREENCHIMENTO — FICHAS TÉCNICAS E SIMULADOR DE FORMULAÇÃO</span>
+        </div>
+        <div class="guia-box">
+          <div class="guia-item"><strong>1. Gravação no Banco:</strong> Use o botão <em>Gravar Ficha no Banco</em> em cada ficha (ou <em>Gravar Todas as Fichas no Banco</em>) para criar/atualizar o produto em <code>pcp_produtos</code> e gravar a composição em <code>pcp_fichas_tecnicas</code>.</div>
+          <div class="guia-item"><strong>2. Simulador de Lote:</strong> Altere o volume desejado em mL (ex.: 1000, 2000, 5000) para calcular instantaneamente a quantidade exata do lote teórico e o custo líquido.</div>
+          <div class="guia-item"><strong>3. Composição e Custos Automáticos:</strong> Busca o custo unitário em <code>pcp_custos_compras</code> quando o insumo já estiver lá e cruza com os itens gravados em <code>pcp_fichas_tecnicas</code>.</div>
+          <div class="guia-item">
+            <strong>4. Critérios utilizados para conferir os cálculos:</strong><br />
+            1 - Display: o custo de papel Triplex e BOPP é dividido por 10 kits nos produtos de 5 mL e por 6 kits nos produtos de 30 mL.<br />
+            2 - Rótulos principais: 24 rótulos por folha A4 nos frascos de 5 mL e 9 nos de 30 mL, usando vinil e BOPP.<br />
+            3 - Etiqueta auxiliar: 10 etiquetas por folha A4, com custo provisório de R$ 0,113612 por folha de papel offset, ou R$ 0,011361 por etiqueta.<br />
+            4 - Lauril: densidade estimada de 1,04 g/mL para converter o preço de R$ 37,89/kg em custo por mL (estimativa técnica).<br />
+            5 - Valores não incluídos: tinta de impressão, desgaste da impressora, perdas, mão de obra, envase, fabricação pela parceira, frete, tributos e despesas operacionais.
+          </div>
+        </div>
+      </section>
     </section>
   </main>
 
   <script>
     (function () {
-      const core = window.SupraversoPCP;
-      const sessaoAtiva = core.exigirAcessoPcp("index.html");
-      if (!sessaoAtiva) return;
+      const DEFAULT_SB_URL = "https://rtgcghxajmgqyvnlcarr.supabase.co";
+      const DEFAULT_SB_KEY = "sb_publishable_n7ZAcxaJkmK0kH6hgMH6Rw_Bvy96jyG";
+
+      const TEMA_KEY = "supraverso_pcp_tema";
+      const FORM_CACHE_KEY = "supraverso_pcp_form_cache_v1";
+      const core = window.SupraversoPCP || {};
 
       const els = {
         btnTema: document.getElementById("btnTema"),
         btnBloquear: document.getElementById("btnBloquear"),
+        lockScreen: document.getElementById("pcpLockScreen"),
+        ftContent: document.getElementById("ftContent"),
+        unlockForm: document.getElementById("pcpUnlockForm"),
+        sbUrl: document.getElementById("sbUrl"),
+        sbAnonKey: document.getElementById("sbAnonKey"),
+        sbEmail: document.getElementById("sbEmail"),
+        sbPassword: document.getElementById("sbPassword"),
+        pcpAccessPassword: document.getElementById("pcpAccessPassword"),
+        lockMsg: document.getElementById("lockMsg"),
         btnSalvarTodas: document.getElementById("btnSalvarTodas"),
         btnAtualizarBanco: document.getElementById("btnAtualizarBanco"),
         btnResetVol: document.getElementById("btnResetVol"),
@@ -740,6 +863,97 @@
         listaFichas: document.getElementById("listaFichas"),
         tbodyRt: document.getElementById("tbodyRt")
       };
+
+      function lerTema() {
+        try {
+          const val = localStorage.getItem(TEMA_KEY);
+          if (val === "light" || val === "dark") return val;
+        } catch (_) {}
+        return "dark";
+      }
+
+      function aplicarTema(tema) {
+        const claro = tema === "light";
+        document.body.classList.toggle("light-theme", claro);
+        document.documentElement.dataset.theme = claro ? "light" : "dark";
+        if (els.btnTema) els.btnTema.textContent = claro ? "Tema: Claro" : "Tema: Escuro";
+        try { localStorage.setItem(TEMA_KEY, claro ? "light" : "dark"); } catch (_) {}
+      }
+
+      aplicarTema(lerTema());
+      document.addEventListener("DOMContentLoaded", () => aplicarTema(lerTema()));
+      window.addEventListener("load", () => aplicarTema(lerTema()));
+
+      if (els.btnTema) {
+        els.btnTema.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          aplicarTema(document.body.classList.contains("light-theme") ? "dark" : "light");
+        });
+      }
+
+      function esc(v) {
+        if (typeof core.escaparHtml === "function") return core.escaparHtml(v);
+        return String(v ?? "").replace(/[&<>"']/g, (m) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[m]));
+      }
+
+      function salvarCacheCampos(url, anonKey, email) {
+        const finalUrl = (url || "").trim() || DEFAULT_SB_URL;
+        const finalKey = (anonKey || "").trim() || DEFAULT_SB_KEY;
+        const finalEmail = (email || "").trim();
+        try {
+          localStorage.setItem(FORM_CACHE_KEY, JSON.stringify({
+            url: finalUrl,
+            anonKey: finalKey,
+            email: finalEmail
+          }));
+        } catch (_) {}
+        if (typeof core.salvarConfig === "function") {
+          core.salvarConfig(finalUrl, finalKey, finalEmail);
+        }
+      }
+
+      function lerCacheCampos() {
+        const globalCfg = window.SUPRAVERSO_PCP_CONFIG || {};
+        const salvoCore = typeof core.lerConfigSalva === "function" ? core.lerConfigSalva() : {};
+        let salvoLocal = {};
+        try {
+          salvoLocal = JSON.parse(localStorage.getItem(FORM_CACHE_KEY) || "{}") || {};
+        } catch (_) {}
+
+        return {
+          url: (salvoLocal.url || salvoCore.url || globalCfg.url || globalCfg.supabaseUrl || DEFAULT_SB_URL).trim(),
+          anonKey: (salvoLocal.anonKey || salvoCore.anonKey || globalCfg.anonKey || globalCfg.supabaseAnonKey || DEFAULT_SB_KEY).trim(),
+          email: (salvoLocal.email || salvoCore.email || globalCfg.email || "").trim()
+        };
+      }
+
+      function preencherEPersistirConexao() {
+        const inicial = lerCacheCampos();
+        const urlFinal = inicial.url || DEFAULT_SB_URL;
+        const keyFinal = inicial.anonKey || DEFAULT_SB_KEY;
+
+        if (els.sbUrl) {
+          els.sbUrl.value = urlFinal;
+          els.sbUrl.defaultValue = urlFinal;
+        }
+        if (els.sbAnonKey) {
+          els.sbAnonKey.value = keyFinal;
+          els.sbAnonKey.defaultValue = keyFinal;
+        }
+        if (els.sbEmail && inicial.email) {
+          els.sbEmail.value = inicial.email;
+        }
+        salvarCacheCampos(urlFinal, keyFinal, inicial.email);
+      }
+
+      function verificarSegurancaPagina() {
+        if (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
+          return { segura: false, motivo: "Conexão não HTTPS detectada. Utilize HTTPS para acessar o PCP." };
+        }
+        return { segura: true, motivo: "HTTPS / Ambiente Seguro" };
+      }
 
       const fichasBase = [
         {
@@ -845,14 +1059,31 @@
         { codigo: "ISOPRO-004", produto: "ISOPRO ECO MATERIAIS & DISPLAYS", enq: "Limpador Superfícies Plásticas", ph: "6,5 – 7,5", dens: "1,00 g/cm³ | Límpido", fds: "Não inflamável", val: "6 meses", status: "Pendente Avaliação RT", ok: false, crq: "A definir", data: "", obs: "Aguardando recebimento da glicerina vegetal para teste final." }
       ];
 
+      let sessaoAtiva = null;
       let produtosDb = [];
       let fichasDb = [];
       let comprasDb = [];
       const statusPorSku = {};
 
-      function bloquear() {
-        core.marcarDesbloqueado(false);
-        window.location.replace("index.html");
+      function bloquearSessaoLocal() {
+        sessaoAtiva = null;
+        if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
+        if (typeof core.limparSessaoSupabase === "function") core.limparSessaoSupabase();
+        if (els.pcpAccessPassword) els.pcpAccessPassword.value = "";
+        if (els.sbPassword) els.sbPassword.value = "";
+        if (els.ftContent) els.ftContent.classList.add("hidden");
+        if (els.btnBloquear) els.btnBloquear.classList.add("hidden");
+        if (els.lockScreen) els.lockScreen.classList.remove("hidden");
+        preencherEPersistirConexao();
+        if (els.pcpSessaoInfo) els.pcpSessaoInfo.textContent = "Sessão bloqueada — acesso restrito";
+        if (els.lockMsg) {
+          els.lockMsg.textContent = "Sessão do PCP bloqueada com segurança.";
+          els.lockMsg.className = "msg";
+        }
+      }
+
+      if (els.btnBloquear) {
+        els.btnBloquear.addEventListener("click", bloquearSessaoLocal);
       }
 
       function fmtBrl(v, dec = 2) {
@@ -994,6 +1225,7 @@
       }
 
       async function gravarFichaNoBanco(sku) {
+        if (!sessaoAtiva) return;
         const fichas = construirFichasDinamicas();
         const ficha = fichas.find((f) => f.sku === sku);
         if (!ficha) return;
@@ -1076,10 +1308,11 @@
       }
 
       function renderFichas() {
-        const volDesejado = Math.max(1, Number(els.simVolumeMl.value || 1000));
+        const volDesejado = Math.max(1, Number(els.simVolumeMl ? els.simVolumeMl.value : 1000));
         const fatorVol = volDesejado / 1000;
         const fichas = construirFichasDinamicas();
 
+        if (!els.listaFichas) return;
         els.listaFichas.innerHTML = fichas.map((f) => {
           const totalBase = f.formula.reduce((s, x) => s + x.base1000, 0);
           const custoLitro = f.formula.reduce((s, x) => s + x.base1000 * x.custoUnit, 0);
@@ -1098,7 +1331,7 @@
                 <td></td>
                 <td></td>
                 <td>Formulação e custo do líquido</td>
-                <td><strong>${core.escaparHtml(item.mp)}</strong></td>
+                <td><strong>${esc(item.mp)}</strong></td>
                 <td class="num">${fmtNum(item.base1000, 1)}</td>
                 <td class="num auto-col">${fmtNum(prop, 1)}%</td>
                 <td class="num">${fmtBrl(item.custoUnit, 4)}</td>
@@ -1119,7 +1352,7 @@
                 <td></td>
                 <td></td>
                 <td>Componentes do kit</td>
-                <td>${core.escaparHtml(c.mp)}</td>
+                <td>${esc(c.mp)}</td>
                 <td class="num">${fmtNum(c.qtd, c.qtd < 1 ? 2 : 0)}</td>
                 <td class="num auto-col">—</td>
                 <td class="num">${fmtBrl(c.custoUnit, 4)}</td>
@@ -1138,10 +1371,10 @@
                   <span class="badge ${f.salvoNoBanco ? "badge-ok" : "badge-warn"}">
                     ${f.salvoNoBanco ? "Gravada no Banco" : "Rascunho Local (Não gravada no banco)"}
                   </span>
-                  ${st ? `<span class="${st.tipo === "err" ? "msg-err" : "msg-ok"}">${core.escaparHtml(st.texto)}</span>` : ""}
+                  ${st ? `<span class="${st.tipo === "err" ? "msg-err" : "msg-ok"}">${esc(st.texto)}</span>` : ""}
                 </div>
-                <button type="button" class="btn btn-primary" data-gravar="${core.escaparHtml(f.sku)}">
-                  Gravar Ficha no Banco (${core.escaparHtml(f.sku)})
+                <button type="button" class="btn btn-primary" data-gravar="${esc(f.sku)}">
+                  Gravar Ficha no Banco (${esc(f.sku)})
                 </button>
               </div>
 
@@ -1159,8 +1392,8 @@
               </div>
 
               <div class="ficha-resumo-row">
-                <div><strong>${core.escaparHtml(f.ft)}</strong></div>
-                <div><strong>TOTAL — ${core.escaparHtml(f.produto)}</strong></div>
+                <div><strong>${esc(f.ft)}</strong></div>
+                <div><strong>TOTAL — ${esc(f.produto)}</strong></div>
                 <div><strong>${fmtNum(f.frascoMl, 0)}</strong></div>
                 <div><em>${fmtNum(kitsTeoricos, 0)} kits teóricos no lote</em></div>
                 <div class="auto-col">Custo Líquido / L e Custo Kit:</div>
@@ -1175,10 +1408,10 @@
                 <div class="label-box">
                   <div class="label-mock" style="background:${f.corLabel};">
                     <div class="lm-brand">ISOPRO SPRAY</div>
-                    <div class="lm-line">${core.escaparHtml(f.subLabel)}</div>
+                    <div class="lm-line">${esc(f.subLabel)}</div>
                     <div class="lm-vol">${fmtNum(f.frascoMl, 0)} mL</div>
                   </div>
-                  <span style="font-size:10.5px;color:var(--muted);text-align:center;">Identificação visual ${core.escaparHtml(f.ft)}</span>
+                  <span style="font-size:10.5px;color:var(--muted);text-align:center;">Identificação visual ${esc(f.ft)}</span>
                 </div>
 
                 <div class="table-wrap">
@@ -1206,25 +1439,28 @@
       }
 
       function renderRt() {
+        if (!els.tbodyRt) return;
         els.tbodyRt.innerHTML = validacaoRtData.map((r) => `
           <tr>
-            <td><strong>${core.escaparHtml(r.codigo)}</strong></td>
-            <td><strong>${core.escaparHtml(r.produto)}</strong></td>
-            <td>${core.escaparHtml(r.enq)}</td>
-            <td>${core.escaparHtml(r.ph)}</td>
-            <td>${core.escaparHtml(r.dens)}</td>
-            <td>${core.escaparHtml(r.fds)}</td>
-            <td>${core.escaparHtml(r.val)}</td>
-            <td><span class="badge ${r.ok ? "badge-ok" : "badge-warn"}">${core.escaparHtml(r.status)}</span></td>
-            <td>${core.escaparHtml(r.crq)}</td>
-            <td>${core.escaparHtml(r.data || "—")}</td>
-            <td>${core.escaparHtml(r.obs)}</td>
+            <td><strong>${esc(r.codigo)}</strong></td>
+            <td><strong>${esc(r.produto)}</strong></td>
+            <td>${esc(r.enq)}</td>
+            <td>${esc(r.ph)}</td>
+            <td>${esc(r.dens)}</td>
+            <td>${esc(r.fds)}</td>
+            <td>${esc(r.val)}</td>
+            <td><span class="badge ${r.ok ? "badge-ok" : "badge-warn"}">${esc(r.status)}</span></td>
+            <td>${esc(r.crq)}</td>
+            <td>${esc(r.data || "—")}</td>
+            <td>${esc(r.obs)}</td>
           </tr>
         `).join("");
       }
 
       async function carregarDadosBanco(atualizarStatus = true) {
-        if (atualizarStatus) {
+        if (!sessaoAtiva || typeof core.buscarTabelaPcp !== "function") return;
+        const seg = verificarSegurancaPagina();
+        if (atualizarStatus && els.statusBancoResumo) {
           els.statusBancoResumo.textContent = "Sincronizando fichas e custos com o Supabase...";
         }
         try {
@@ -1237,29 +1473,20 @@
           fichasDb = Array.isArray(fichas) ? fichas : [];
           comprasDb = Array.isArray(compras) ? compras : [];
 
-          els.statusBancoResumo.textContent =
-            `Banco: ${produtosDb.length} produtos • ${fichasDb.length} linhas de ficha técnica • ${comprasDb.length} registros de compras/custos.`;
+          if (els.statusBancoResumo) {
+            els.statusBancoResumo.textContent =
+              `Banco: ${produtosDb.length} produtos • ${fichasDb.length} linhas de ficha técnica • ${comprasDb.length} registros de compras/custos.`;
+          }
+          if (els.pcpSessaoInfo) {
+            els.pcpSessaoInfo.textContent = `${seg.motivo} • Usuário: ${sessaoAtiva.email || "Ativo"} • Conectado a pcp_produtos, pcp_fichas_tecnicas e pcp_custos_compras`;
+          }
         } catch (err) {
-          els.statusBancoResumo.innerHTML = `<span class="msg-err">Aviso: base local ativa (${core.escaparHtml(err.message)})</span>`;
+          if (els.statusBancoResumo) {
+            els.statusBancoResumo.innerHTML = `<span class="msg-err">Aviso: base local ativa (${esc(err.message)})</span>`;
+          }
         }
         renderFichas();
       }
-
-      els.listaFichas.addEventListener("click", (e) => {
-        const btn = e.target.closest("button[data-gravar]");
-        if (!btn) return;
-        gravarFichaNoBanco(btn.dataset.gravar);
-      });
-
-      els.btnSalvarTodas.addEventListener("click", gravarTodasAsFichas);
-      els.simVolumeMl.addEventListener("input", renderFichas);
-      els.btnResetVol.addEventListener("click", () => {
-        els.simVolumeMl.value = "1000";
-        renderFichas();
-      });
-      els.btnAtualizarBanco.addEventListener("click", () => carregarDadosBanco(true));
-      els.btnTema.addEventListener("click", () => core.alternarTema(els.btnTema));
-      els.btnBloquear.addEventListener("click", bloquear);
 
       const nfListaFormula = document.getElementById("nfListaFormula");
       const nfListaComp = document.getElementById("nfListaComp");
@@ -1313,6 +1540,7 @@
       }
 
       function atualizarTotaisNovaFicha() {
+        if (!nfListaFormula || !nfListaComp || !nfResumoTotais) return;
         const d = lerNovaFichaForm();
         nfListaFormula.querySelectorAll(".nf-item-f").forEach((row) => {
           const base = Number(row.querySelector(".nf-f-base").value || 0);
@@ -1341,7 +1569,7 @@
         const custo = item.custoUnit ?? (mp ? obterCustoBancoPorNome(mp, 0) : 0);
 
         row.innerHTML = `
-          <input type="text" class="nf-f-mp" placeholder="Ex.: Álcool isopropílico 99,8%" value="${core.escaparHtml(mp)}" />
+          <input type="text" class="nf-f-mp" placeholder="Ex.: Álcool isopropílico 99,8%" value="${esc(mp)}" />
           <input type="number" class="nf-f-base" min="0" step="0.1" value="${base}" />
           <input type="number" class="nf-f-custo" min="0" step="0.000001" value="${custo}" />
           <input type="text" class="nf-f-subtotal" readonly style="background:var(--auto-bg);border-color:var(--auto-border);text-align:right;font-weight:700;" value="R$ 0,00" />
@@ -1375,7 +1603,7 @@
         const custo = comp.custoUnit ?? (mp ? obterCustoBancoPorNome(mp, 0) : 0);
 
         row.innerHTML = `
-          <input type="text" class="nf-c-mp" placeholder="Ex.: Frasco spray PET 30 mL + válvula" value="${core.escaparHtml(mp)}" />
+          <input type="text" class="nf-c-mp" placeholder="Ex.: Frasco spray PET 30 mL + válvula" value="${esc(mp)}" />
           <select class="nf-c-unid">
             <option value="un" ${unid === "un" ? "selected" : ""}>un</option>
             <option value="mL" ${unid === "mL" ? "selected" : ""}>mL</option>
@@ -1407,6 +1635,7 @@
       }
 
       function limparNovoProduto() {
+        if (!formNovoProduto || !nfListaFormula || !nfListaComp) return;
         formNovoProduto.reset();
         document.getElementById("nfCategoria").value = "Eletrônico";
         document.getElementById("nfFrascoMl").value = "30";
@@ -1420,105 +1649,210 @@
         atualizarTotaisNovaFicha();
       }
 
-      formNovoProduto.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        nfStatusMsg.textContent = "Gravando produto e ficha técnica no Supabase...";
-        nfStatusMsg.className = "";
+      if (formNovoProduto) {
+        formNovoProduto.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          if (!sessaoAtiva) return;
+          nfStatusMsg.textContent = "Gravando produto e ficha técnica no Supabase...";
+          nfStatusMsg.className = "";
 
-        const d = lerNovaFichaForm();
-        if (!d.sku || !d.produto) {
-          nfStatusMsg.textContent = "Preencha Código SKU e Produto.";
-          nfStatusMsg.className = "msg-err";
-          return;
+          const d = lerNovaFichaForm();
+          if (!d.sku || !d.produto) {
+            nfStatusMsg.textContent = "Preencha Código SKU e Produto.";
+            nfStatusMsg.className = "msg-err";
+            return;
+          }
+          if (!d.formula.length && !d.componentes.length) {
+            nfStatusMsg.textContent = "Adicione pelo menos uma formulação ou componente.";
+            nfStatusMsg.className = "msg-err";
+            return;
+          }
+
+          try {
+            const obsMeta = `Ficha: ${d.ft} | Cor: ${d.corLabel} | Rotulo: ${d.subLabel}`;
+            const prodExistente = produtosDb.find((p) => (p.sku || "").trim().toUpperCase() === d.sku);
+            let produtoId = prodExistente?.id || null;
+
+            if (!produtoId) {
+              const criados = await core.inserirRegistroPcp(sessaoAtiva, "pcp_produtos", {
+                sku: d.sku,
+                nome: d.produto,
+                categoria: d.categoria,
+                volume_ml: d.frascoMl,
+                custo_unitario_estimado: d.totalUnitario,
+                ativo: true,
+                observacoes: obsMeta
+              });
+              produtoId = Array.isArray(criados) ? criados[0]?.id : criados?.id;
+            } else {
+              await core.atualizarRegistroPcp(sessaoAtiva, "pcp_produtos", produtoId, {
+                nome: d.produto,
+                categoria: d.categoria,
+                volume_ml: d.frascoMl,
+                custo_unitario_estimado: d.totalUnitario,
+                ativo: true,
+                observacoes: obsMeta
+              });
+            }
+
+            if (!produtoId) {
+              throw new Error("Não foi possível obter o ID do produto em pcp_produtos.");
+            }
+
+            const itensExistentes = fichasDb.filter((x) => x.produto_id === produtoId);
+            for (const antigo of itensExistentes) {
+              await core.excluirRegistroPcp(sessaoAtiva, "pcp_fichas_tecnicas", antigo.id);
+            }
+
+            const linhasDb = [
+              ...d.formula.map((item, idx) => ({
+                produto_id: produtoId,
+                etapa: "Preparacao",
+                insumo_nome: item.mp,
+                quantidade_por_unidade: Number(((item.base1000 / 1000) * d.frascoMl).toFixed(6)),
+                unidade: item.unidade || "mL",
+                custo_unitario: Number(item.custoUnit || 0),
+                ordem: idx + 1,
+                observacoes: `Base 1.000 mL: ${item.base1000} mL (${d.ft})`
+              })),
+              ...d.componentes.map((comp, idx) => ({
+                produto_id: produtoId,
+                etapa: "Fracionamento/Embalagem",
+                insumo_nome: comp.mp,
+                quantidade_por_unidade: Number(comp.qtd.toFixed(6)),
+                unidade: comp.unidade || "un",
+                custo_unitario: Number(comp.custoUnit || 0),
+                ordem: d.formula.length + idx + 1,
+                observacoes: `Componente do kit (${d.ft})`
+              }))
+            ];
+
+            for (const linha of linhasDb) {
+              await core.inserirRegistroPcp(sessaoAtiva, "pcp_fichas_tecnicas", linha);
+            }
+
+            statusPorSku[d.sku] = { tipo: "ok", texto: `Gravado no banco (${linhasDb.length} itens).` };
+            nfStatusMsg.textContent = `Produto ${d.sku} gravado e montado como card de ficha técnica!`;
+            nfStatusMsg.className = "msg-ok";
+            await carregarDadosBanco(false);
+          } catch (err) {
+            nfStatusMsg.textContent = `Erro ao gravar: ${err.message}`;
+            nfStatusMsg.className = "msg-err";
+          }
+        });
+      }
+
+      if (btnAddLinhaFormula) btnAddLinhaFormula.addEventListener("click", () => criarLinhaFormula());
+      if (btnAddLinhaComp) btnAddLinhaComp.addEventListener("click", () => criarLinhaComp());
+      if (btnLimparNovoProduto) btnLimparNovoProduto.addEventListener("click", limparNovoProduto);
+
+      if (els.listaFichas) {
+        els.listaFichas.addEventListener("click", (e) => {
+          const btn = e.target.closest("button[data-gravar]");
+          if (!btn) return;
+          gravarFichaNoBanco(btn.dataset.gravar);
+        });
+      }
+
+      if (els.btnSalvarTodas) els.btnSalvarTodas.addEventListener("click", gravarTodasAsFichas);
+      if (els.simVolumeMl) els.simVolumeMl.addEventListener("input", renderFichas);
+      if (els.btnResetVol) {
+        els.btnResetVol.addEventListener("click", () => {
+          els.simVolumeMl.value = "1000";
+          renderFichas();
+        });
+      }
+      if (els.btnAtualizarBanco) els.btnAtualizarBanco.addEventListener("click", () => carregarDadosBanco(true));
+
+      function liberarConteudoFt(cfg) {
+        sessaoAtiva = cfg;
+        const seg = verificarSegurancaPagina();
+        if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(true);
+        if (els.lockScreen) els.lockScreen.classList.add("hidden");
+        if (els.ftContent) els.ftContent.classList.remove("hidden");
+        if (els.btnBloquear) els.btnBloquear.classList.remove("hidden");
+        if (els.pcpSessaoInfo) {
+          els.pcpSessaoInfo.textContent = `${seg.motivo} • Usuário: ${cfg.email || "Ativo"} • Conectado a pcp_produtos, pcp_fichas_tecnicas e pcp_custos_compras`;
         }
-        if (!d.formula.length && !d.componentes.length) {
-          nfStatusMsg.textContent = "Adicione pelo menos uma formulação ou componente.";
-          nfStatusMsg.className = "msg-err";
-          return;
+        limparNovoProduto();
+        renderRt();
+        renderFichas();
+        carregarDadosBanco(true);
+      }
+
+      if (els.sbUrl) els.sbUrl.addEventListener("change", () => salvarCacheCampos(els.sbUrl.value, els.sbAnonKey ? els.sbAnonKey.value : "", els.sbEmail ? els.sbEmail.value : ""));
+      if (els.sbAnonKey) els.sbAnonKey.addEventListener("change", () => salvarCacheCampos(els.sbUrl ? els.sbUrl.value : "", els.sbAnonKey.value, els.sbEmail ? els.sbEmail.value : ""));
+      if (els.sbEmail) els.sbEmail.addEventListener("change", () => salvarCacheCampos(els.sbUrl ? els.sbUrl.value : "", els.sbAnonKey ? els.sbAnonKey.value : "", els.sbEmail.value));
+
+      if (els.unlockForm) {
+        els.unlockForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const seg = verificarSegurancaPagina();
+          if (!seg.segura) {
+            if (els.lockMsg) {
+              els.lockMsg.textContent = seg.motivo;
+              els.lockMsg.className = "msg msg-err";
+            }
+            return;
+          }
+
+          if (els.lockMsg) {
+            els.lockMsg.textContent = "Verificando segurança, autenticação e senha do PCP...";
+            els.lockMsg.className = "msg";
+          }
+
+          if (els.sbUrl && !els.sbUrl.value.trim()) els.sbUrl.value = DEFAULT_SB_URL;
+          if (els.sbAnonKey && !els.sbAnonKey.value.trim()) els.sbAnonKey.value = DEFAULT_SB_KEY;
+
+          const url = els.sbUrl ? els.sbUrl.value.trim() : DEFAULT_SB_URL;
+          const anonKey = els.sbAnonKey ? els.sbAnonKey.value.trim() : DEFAULT_SB_KEY;
+          const email = els.sbEmail ? els.sbEmail.value.trim() : "";
+          const password = els.sbPassword ? els.sbPassword.value : "";
+          const senhaPcp = els.pcpAccessPassword ? els.pcpAccessPassword.value : "";
+
+          salvarCacheCampos(url, anonKey, email);
+
+          try {
+            if (typeof core.autenticarSupabase !== "function" || typeof core.chamarRpcPcp !== "function") {
+              throw new Error("Módulo pcp-core.js não carregado.");
+            }
+            const authCfg = await core.autenticarSupabase(url, anonKey, email, password);
+            const senhaValida = await core.chamarRpcPcp(authCfg, "pcp_validar_senha", { p_senha: senhaPcp });
+
+            if (!senhaValida) {
+              throw new Error("Senha exclusiva do PCP inválida.");
+            }
+
+            if (els.lockMsg) els.lockMsg.textContent = "";
+            liberarConteudoFt(authCfg);
+          } catch (err) {
+            if (els.lockMsg) {
+              els.lockMsg.textContent = err.message || "Não foi possível liberar as Fichas Técnicas.";
+              els.lockMsg.className = "msg msg-err";
+            }
+          }
+        });
+      }
+
+      preencherEPersistirConexao();
+      const segInicial = verificarSegurancaPagina();
+      if (!segInicial.segura && els.lockMsg) {
+        els.lockMsg.textContent = segInicial.motivo;
+        els.lockMsg.className = "msg msg-err";
+      }
+
+      const sessaoSalva = typeof core.lerSessaoSupabaseSalva === "function" ? core.lerSessaoSupabaseSalva() : null;
+      const desbloqueadoSalvo = typeof core.estaDesbloqueado === "function" ? core.estaDesbloqueado() : false;
+
+      if (segInicial.segura && desbloqueadoSalvo && sessaoSalva) {
+        liberarConteudoFt(sessaoSalva);
+      } else {
+        if (els.ftContent) els.ftContent.classList.add("hidden");
+        if (els.lockScreen) els.lockScreen.classList.remove("hidden");
+        if (els.pcpSessaoInfo) {
+          els.pcpSessaoInfo.textContent = `${segInicial.motivo} • Acesso restrito pendente de validação`;
         }
-
-        try {
-          const obsMeta = `Ficha: ${d.ft} | Cor: ${d.corLabel} | Rotulo: ${d.subLabel}`;
-          const prodExistente = produtosDb.find((p) => (p.sku || "").trim().toUpperCase() === d.sku);
-          let produtoId = prodExistente?.id || null;
-
-          if (!produtoId) {
-            const criados = await core.inserirRegistroPcp(sessaoAtiva, "pcp_produtos", {
-              sku: d.sku,
-              nome: d.produto,
-              categoria: d.categoria,
-              volume_ml: d.frascoMl,
-              custo_unitario_estimado: d.totalUnitario,
-              ativo: true,
-              observacoes: obsMeta
-            });
-            produtoId = Array.isArray(criados) ? criados[0]?.id : criados?.id;
-          } else {
-            await core.atualizarRegistroPcp(sessaoAtiva, "pcp_produtos", produtoId, {
-              nome: d.produto,
-              categoria: d.categoria,
-              volume_ml: d.frascoMl,
-              custo_unitario_estimado: d.totalUnitario,
-              ativo: true,
-              observacoes: obsMeta
-            });
-          }
-
-          if (!produtoId) {
-            throw new Error("Não foi possível obter o ID do produto em pcp_produtos.");
-          }
-
-          const itensExistentes = fichasDb.filter((x) => x.produto_id === produtoId);
-          for (const antigo of itensExistentes) {
-            await core.excluirRegistroPcp(sessaoAtiva, "pcp_fichas_tecnicas", antigo.id);
-          }
-
-          const linhasDb = [
-            ...d.formula.map((item, idx) => ({
-              produto_id: produtoId,
-              etapa: "Preparacao",
-              insumo_nome: item.mp,
-              quantidade_por_unidade: Number(((item.base1000 / 1000) * d.frascoMl).toFixed(6)),
-              unidade: item.unidade || "mL",
-              custo_unitario: Number(item.custoUnit || 0),
-              ordem: idx + 1,
-              observacoes: `Base 1.000 mL: ${item.base1000} mL (${d.ft})`
-            })),
-            ...d.componentes.map((comp, idx) => ({
-              produto_id: produtoId,
-              etapa: "Fracionamento/Embalagem",
-              insumo_nome: comp.mp,
-              quantidade_por_unidade: Number(comp.qtd.toFixed(6)),
-              unidade: comp.unidade || "un",
-              custo_unitario: Number(comp.custoUnit || 0),
-              ordem: d.formula.length + idx + 1,
-              observacoes: `Componente do kit (${d.ft})`
-            }))
-          ];
-
-          for (const linha of linhasDb) {
-            await core.inserirRegistroPcp(sessaoAtiva, "pcp_fichas_tecnicas", linha);
-          }
-
-          statusPorSku[d.sku] = { tipo: "ok", texto: `Gravado no banco (${linhasDb.length} itens).` };
-          nfStatusMsg.textContent = `Produto ${d.sku} gravado e montado como card de ficha técnica!`;
-          nfStatusMsg.className = "msg-ok";
-          await carregarDadosBanco(false);
-        } catch (err) {
-          nfStatusMsg.textContent = `Erro ao gravar: ${err.message}`;
-          nfStatusMsg.className = "msg-err";
-        }
-      });
-
-      btnAddLinhaFormula.addEventListener("click", () => criarLinhaFormula());
-      btnAddLinhaComp.addEventListener("click", () => criarLinhaComp());
-      btnLimparNovoProduto.addEventListener("click", limparNovoProduto);
-
-      core.aplicarTemaSalvo(els.btnTema);
-      els.pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email} • Conectado a pcp_produtos, pcp_fichas_tecnicas e pcp_custos_compras`;
-      limparNovoProduto();
-      renderRt();
-      carregarDadosBanco(true);
+      }
     })();
   </script>
 </body>
