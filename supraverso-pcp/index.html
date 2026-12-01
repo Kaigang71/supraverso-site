@@ -468,6 +468,7 @@
       <a href="reg-007.html" class="nav-link">REG-007 RT</a>
       <a href="custos-compras-fin-001.html" class="nav-link">FIN-001 Custos</a>
       <a href="ambi-001.html" class="nav-link">AMBI-001 Reversa</a>
+      <button type="button" class="btn btn-primary" id="btnBackup">Backup</button>
       <button type="button" class="btn" id="btnTema" aria-label="Alternar tema claro e escuro">Tema: Escuro</button>
       <button type="button" class="btn btn-danger hidden" id="btnBloquear">Bloquear PCP</button>
     </nav>
@@ -721,6 +722,7 @@
       const pcp = window.SupraversoPCP || {};
 
       const els = {
+        btnBackup: document.getElementById("btnBackup"),
         btnTema: document.getElementById("btnTema"),
         btnBloquear: document.getElementById("btnBloquear"),
         lockScreen: document.getElementById("pcpLockScreen"),
@@ -1121,6 +1123,27 @@
         }
       }
 
+      function fazerBackup() {
+        const payload = {
+          sistema: "Supraverso PCP",
+          data_backup: new Date().toISOString(),
+          localStorage: {}
+        };
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k) payload.localStorage[k] = localStorage.getItem(k);
+          }
+        } catch (_) {}
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `backup-pcp-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 500);
+      }
+
       els.unlockForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         els.lockMsg.textContent = "Validando acesso ao banco e senha do PCP...";
@@ -1184,6 +1207,10 @@
 
       aplicarTema(lerTema());
       window.addEventListener("load", () => aplicarTema(lerTema()));
+
+      if (els.btnBackup) {
+        els.btnBackup.addEventListener("click", fazerBackup);
+      }
 
       if (els.btnTema) {
         els.btnTema.onclick = function () {
