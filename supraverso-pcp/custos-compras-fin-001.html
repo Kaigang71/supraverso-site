@@ -55,6 +55,7 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
+    /* Cabeçalho estático (não fixo / sem position: sticky) */
     .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
@@ -64,9 +65,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      position: sticky;
-      top: 0;
-      z-index: 20;
+      position: static;
     }
 
     .brand {
@@ -142,6 +141,38 @@
       max-width: 1460px;
       margin: 0 auto;
       padding: 18px 20px 36px;
+    }
+
+    /* Tela de bloqueio / verificação de acesso */
+    .lock-wrapper {
+      max-width: 520px;
+      margin: 34px auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    body.light-theme .lock-wrapper {
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    .lock-wrapper h2 {
+      font-size: 20px;
+      margin-bottom: 6px;
+    }
+
+    .lock-wrapper p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
     }
 
     .legenda-bar {
@@ -244,6 +275,14 @@
       grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
       gap: 10px;
       margin-bottom: 12px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-grid .form-group {
+      margin-bottom: 0;
     }
 
     .form-group label {
@@ -364,6 +403,10 @@
     body.light-theme .msg-err { color: #dc2626; }
     body.light-theme .msg-ok { color: #16a34a; }
 
+    .hidden {
+      display: none !important;
+    }
+
     @media (max-width: 720px) {
       .guia-row {
         grid-template-columns: 1fr;
@@ -372,7 +415,7 @@
     }
   </style>
 </head>
-<body>
+<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/">
   <script src="config.js" onerror="void(0)"></script>
   <script src="pcp-core.js" onerror="void(0)"></script>
 
@@ -381,7 +424,7 @@
       <span class="brand-badge">FIN-001</span>
       <div>
         <div class="brand-title">SUPRAVERSO — ISOPRO SPRAY | COMPRAS DE INSUMOS, CUSTOS UNITÁRIOS &amp; CUSTO BASE DOS KITS</div>
-        <div class="brand-sub" id="pcpSessaoInfo">Base unificada de aquisição de matérias-primas/equipamentos e custos unitários de referência dos produtos</div>
+        <div class="brand-sub" id="pcpSessaoInfo">Verificando segurança e sessão do PCP...</div>
       </div>
     </div>
 
@@ -402,229 +445,290 @@
       <a href="custos-compras-fin-001.html" class="nav-link active">FIN-001 Custos</a>
       <a href="ambi-001.html" class="nav-link">AMBI-001 Reversa</a>
       <button type="button" class="btn" id="btnTema">Tema: Escuro</button>
-      <button type="button" class="btn btn-danger" id="btnBloquear">Bloquear PCP</button>
+      <button type="button" class="btn btn-danger hidden" id="btnBloquear">Bloquear PCP</button>
     </nav>
   </header>
 
   <main class="container">
-    <div class="legenda-bar">
-      <span class="leg-pill"><span class="box-auto"></span> Automático / Banco</span>
-      <span class="leg-pill"><span class="box-manual"></span> Obrigatório / Cadastro</span>
-      <span class="leg-pill"><span class="box-pendente"></span> Pendente Ficha Técnica / Vínculo / Display</span>
-      <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="btn" id="btnAtualizarBanco">Atualizar do Banco</button>
-        <button type="button" class="btn" id="btnRestaurarDados">Restaurar dados de referência</button>
-      </div>
-    </div>
+    <!-- VERIFICAÇÃO DE ACESSO E SEGURANÇA DA PÁGINA -->
+    <section class="lock-wrapper" id="pcpLockScreen">
+      <h2>Acesso Restrito — Custos &amp; Compras (FIN-001)</h2>
+      <p>
+        Verificação de segurança ativa. Informe suas credenciais ou a <strong>senha exclusiva do PCP</strong>
+        para liberar a página com segurança (URL e chave pública pré-preenchidas e persistidas).
+      </p>
 
-    <!-- 1. TABELA DE COMPRAS E CUSTO UNITÁRIO -->
-    <section class="card">
-      <div class="sec-banner">
-        <span>1. TABELA DE COMPRAS E CUSTO UNITÁRIO DOS INSUMOS / EQUIPAMENTOS (CARREGAMENTO DINÂMICO — REG-001)</span>
-        <span style="font-weight:500;">Maior custo unitário vigente por insumo</span>
-      </div>
-      <div class="card-body">
-        <form id="formCompraInsumo" class="form-grid">
-          <div class="form-group">
-            <label for="cmpInsumo">Insumo / Material Base</label>
-            <input type="text" id="cmpInsumo" placeholder="Ex.: Álcool isopropílico 99,8%" required />
-          </div>
-          <div class="form-group">
-            <label for="cmpQtd">Qtd. Estoque Atual</label>
-            <input type="number" id="cmpQtd" min="0" step="0.001" value="0" />
-          </div>
-          <div class="form-group">
-            <label for="cmpUnid">Unidade</label>
-            <select id="cmpUnid">
-              <option value="mL">mL</option>
-              <option value="un" selected>un</option>
-              <option value="fl">fl</option>
-              <option value="L">L</option>
-              <option value="g">g</option>
-              <option value="kg">kg</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="cmpTotalInv">Total Investido (R$)</label>
-            <input type="number" id="cmpTotalInv" min="0" step="0.01" value="0.00" required />
-          </div>
-          <div class="form-group">
-            <label for="cmpCustoVig">Maior Custo Unit. Vigente (R$)</label>
-            <input type="number" id="cmpCustoVig" min="0" step="0.00001" value="0.00" required />
-          </div>
-          <div class="form-group">
-            <label for="cmpCustoPrev">Custo Unit. Calculado (Auto)</label>
-            <input type="text" id="cmpCustoPrev" class="campo-auto" readonly />
-          </div>
-          <div class="form-group">
-            <label for="cmpCategoria">Categoria</label>
-            <select id="cmpCategoria">
-              <option value="Matéria-Prima">Matéria-Prima</option>
-              <option value="Embalagem">Embalagem</option>
-              <option value="Componente Kit">Componente Kit</option>
-              <option value="Componentes">Componentes</option>
-              <option value="Display">Display</option>
-              <option value="rotulagem">rotulagem</option>
-              <option value="Equipamento">Equipamento</option>
-              <option value="Outro Insumo">Outro Insumo</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="cmpObs">Observação</label>
-            <input type="text" id="cmpObs" value="Formulação" />
-          </div>
-        </form>
-        <button type="submit" form="formCompraInsumo" class="btn btn-primary">Adicionar / Atualizar Insumo</button>
-        <div id="msgCmp" class="msg"></div>
+      <form id="pcpUnlockForm">
+        <div class="form-group">
+          <label for="sbUrl">URL do Projeto Supabase</label>
+          <input type="text" id="sbUrl" value="https://rtgcghxajmgqyvnlcarr.supabase.co" placeholder="https://xxxx.supabase.co" required />
+        </div>
 
-        <div class="table-wrap" style="margin-top:12px;">
+        <div class="form-group">
+          <label for="sbAnonKey">Anon / Publishable Key do Supabase</label>
+          <input type="text" id="sbAnonKey" value="sb_publishable_n7ZAcxaJkmK0kH6hgMH6Rw_Bvy96jyG" placeholder="sb_publishable_..." required />
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="sbEmail">E-mail de Usuário Autenticado</label>
+            <input type="email" id="sbEmail" autocomplete="username" placeholder="usuario@dominio.com" required />
+          </div>
+
+          <div class="form-group">
+            <label for="sbPassword">Senha da Conta Supabase</label>
+            <input type="password" id="sbPassword" autocomplete="current-password" placeholder="••••••••" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="pcpAccessPassword">Senha Própria do PCP</label>
+          <input type="password" id="pcpAccessPassword" placeholder="Digite a senha exclusiva do PCP" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 11px;">
+          Verificar Segurança e Entrar no FIN-001
+        </button>
+
+        <div id="lockMsg" class="msg"></div>
+      </form>
+    </section>
+
+    <!-- CONTEÚDO PROTEGIDO DO FIN-001 -->
+    <section id="finContent" class="hidden">
+      <div class="legenda-bar">
+        <span class="leg-pill"><span class="box-auto"></span> Automático / Banco</span>
+        <span class="leg-pill"><span class="box-manual"></span> Obrigatório / Cadastro</span>
+        <span class="leg-pill"><span class="box-pendente"></span> Pendente Ficha Técnica / Vínculo / Display</span>
+        <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn" id="btnAtualizarBanco">Atualizar do Banco</button>
+          <button type="button" class="btn" id="btnRestaurarDados">Restaurar dados de referência</button>
+        </div>
+      </div>
+
+      <!-- 1. TABELA DE COMPRAS E CUSTO UNITÁRIO -->
+      <section class="card">
+        <div class="sec-banner">
+          <span>1. TABELA DE COMPRAS E CUSTO UNITÁRIO DOS INSUMOS / EQUIPAMENTOS (CARREGAMENTO DINÂMICO — REG-001)</span>
+          <span style="font-weight:500;">Maior custo unitário vigente por insumo</span>
+        </div>
+        <div class="card-body">
+          <form id="formCompraInsumo" class="form-grid">
+            <div class="form-group">
+              <label for="cmpInsumo">Insumo / Material Base</label>
+              <input type="text" id="cmpInsumo" placeholder="Ex.: Álcool isopropílico 99,8%" required />
+            </div>
+            <div class="form-group">
+              <label for="cmpQtd">Qtd. Estoque Atual</label>
+              <input type="number" id="cmpQtd" min="0" step="0.001" value="0" />
+            </div>
+            <div class="form-group">
+              <label for="cmpUnid">Unidade</label>
+              <select id="cmpUnid">
+                <option value="mL">mL</option>
+                <option value="un" selected>un</option>
+                <option value="fl">fl</option>
+                <option value="L">L</option>
+                <option value="g">g</option>
+                <option value="kg">kg</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="cmpTotalInv">Total Investido (R$)</label>
+              <input type="number" id="cmpTotalInv" min="0" step="0.01" value="0.00" required />
+            </div>
+            <div class="form-group">
+              <label for="cmpCustoVig">Maior Custo Unit. Vigente (R$)</label>
+              <input type="number" id="cmpCustoVig" min="0" step="0.00001" value="0.00" required />
+            </div>
+            <div class="form-group">
+              <label for="cmpCustoPrev">Custo Unit. Calculado (Auto)</label>
+              <input type="text" id="cmpCustoPrev" class="campo-auto" readonly />
+            </div>
+            <div class="form-group">
+              <label for="cmpCategoria">Categoria</label>
+              <select id="cmpCategoria">
+                <option value="Matéria-Prima">Matéria-Prima</option>
+                <option value="Embalagem">Embalagem</option>
+                <option value="Componente Kit">Componente Kit</option>
+                <option value="Componentes">Componentes</option>
+                <option value="Display">Display</option>
+                <option value="rotulagem">rotulagem</option>
+                <option value="Equipamento">Equipamento</option>
+                <option value="Outro Insumo">Outro Insumo</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="cmpObs">Observação</label>
+              <input type="text" id="cmpObs" value="Formulação" />
+            </div>
+          </form>
+          <button type="submit" form="formCompraInsumo" class="btn btn-primary">Adicionar / Atualizar Insumo</button>
+          <div id="msgCmp" class="msg"></div>
+
+          <div class="table-wrap" style="margin-top:12px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Insumo / Material Base</th>
+                  <th class="num">Qtd. Estoque Atual</th>
+                  <th>Unidade</th>
+                  <th class="num">Total Investido (R$)</th>
+                  <th class="num">Maior Custo Unit. Vigente (R$)</th>
+                  <th>Categoria</th>
+                  <th>Observação</th>
+                  <th>Ação</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyCompras"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. CUSTOS UNITÁRIOS DE REFERÊNCIA POR PRODUTO E DISPLAY -->
+      <section class="card">
+        <div class="sec-banner">
+          <span>2. CUSTOS UNITÁRIOS DE REFERÊNCIA POR PRODUTO E DISPLAY (FICHAS TÉCNICAS / PRODUTOS + MAIOR CUSTO)</span>
+          <span style="font-weight:500;">Itens de vínculo e Display A4 em amarelo até ficha técnica</span>
+        </div>
+        <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Insumo / Material Base</th>
-                <th class="num">Qtd. Estoque Atual</th>
-                <th>Unidade</th>
-                <th class="num">Total Investido (R$)</th>
-                <th class="num">Maior Custo Unit. Vigente (R$)</th>
-                <th>Categoria</th>
-                <th>Observação</th>
-                <th>Ação</th>
+                <th>Produto / Item Comercial</th>
+                <th class="num">Custo Unit. Direto (R$)</th>
+                <th class="num">Custo c/ Deprec. (R$)</th>
+                <th class="num">Impacto Deprec. (%)</th>
+                <th>Volume / Apresentação</th>
+                <th>Inclui Display?</th>
+                <th>Base / Regra de Cálculo</th>
               </tr>
             </thead>
-            <tbody id="tbodyCompras"></tbody>
+            <tbody id="tbodyReferencia"></tbody>
           </table>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- 2. CUSTOS UNITÁRIOS DE REFERÊNCIA POR PRODUTO E DISPLAY -->
-    <section class="card">
-      <div class="sec-banner">
-        <span>2. CUSTOS UNITÁRIOS DE REFERÊNCIA POR PRODUTO E DISPLAY (FICHAS TÉCNICAS / PRODUTOS + MAIOR CUSTO)</span>
-        <span style="font-weight:500;">Itens de vínculo e Display A4 em amarelo até ficha técnica</span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Produto / Item Comercial</th>
-              <th class="num">Custo Unit. Direto (R$)</th>
-              <th class="num">Custo c/ Deprec. (R$)</th>
-              <th class="num">Impacto Deprec. (%)</th>
-              <th>Volume / Apresentação</th>
-              <th>Inclui Display?</th>
-              <th>Base / Regra de Cálculo</th>
-            </tr>
-          </thead>
-          <tbody id="tbodyReferencia"></tbody>
-        </table>
-      </div>
-    </section>
+      <!-- 3. ATIVOS IMOBILIZADOS / EQUIPAMENTOS PASSIVOS & RATEIO DE DEPRECIAÇÃO -->
+      <section class="card">
+        <div class="sec-banner-navy">
+          <span>3. ATIVOS IMOBILIZADOS / EQUIPAMENTOS PASSIVOS &amp; RATEIO DE DEPRECIAÇÃO (DINÂMICO — pcp_ativos_passivos)</span>
+          <span style="font-weight:500;">Inclui Equipamentos, Contador e RT</span>
+        </div>
+        <div class="card-body">
+          <div class="cap-bar">
+            <label for="capMensalKits">Capacidade Mensal (Kits):</label>
+            <input type="number" id="capMensalKits" min="1" step="1" value="600" />
+            <span style="font-size:12px;color:var(--muted);">Rateio por kit = Depreciação Mensal ÷ Capacidade Mensal</span>
+          </div>
 
-    <!-- 3. ATIVOS IMOBILIZADOS / EQUIPAMENTOS PASSIVOS & RATEIO DE DEPRECIAÇÃO -->
-    <section class="card">
-      <div class="sec-banner-navy">
-        <span>3. ATIVOS IMOBILIZADOS / EQUIPAMENTOS PASSIVOS &amp; RATEIO DE DEPRECIAÇÃO (DINÂMICO — pcp_ativos_passivos)</span>
-        <span style="font-weight:500;">Inclui Equipamentos, Contador e RT</span>
-      </div>
-      <div class="card-body">
-        <div class="cap-bar">
-          <label for="capMensalKits">Capacidade Mensal (Kits):</label>
-          <input type="number" id="capMensalKits" min="1" step="1" value="600" />
-          <span style="font-size:12px;color:var(--muted);">Rateio por kit = Depreciação Mensal ÷ Capacidade Mensal</span>
-        </div>
+          <form id="formAtivo" class="form-grid">
+            <div class="form-group">
+              <label for="atvNome">Equipamento / Ativo Passivo (RT / Contador / Equip.)</label>
+              <input type="text" id="atvNome" placeholder="Ex.: Seladora / Contador / RT" required />
+            </div>
+            <div class="form-group">
+              <label for="atvData">Data Aquisição</label>
+              <input type="text" id="atvData" value="01/12/2026" />
+            </div>
+            <div class="form-group">
+              <label for="atvNf">NF / Doc.</label>
+              <input type="text" id="atvNf" placeholder="NF-0000" />
+            </div>
+            <div class="form-group">
+              <label for="atvFornecedor">Fornecedor / Responsável</label>
+              <input type="text" id="atvFornecedor" required />
+            </div>
+            <div class="form-group">
+              <label for="atvValor">Valor Aquisição / Mensal (R$)</label>
+              <input type="number" id="atvValor" min="0" step="0.01" value="0.00" required />
+            </div>
+            <div class="form-group">
+              <label for="atvVida">Vida Útil (Meses)</label>
+              <input type="number" id="atvVida" min="1" step="1" value="12" required />
+            </div>
+            <div class="form-group">
+              <label for="atvDepMensal">Depreciação Mensal (Auto)</label>
+              <input type="text" id="atvDepMensal" class="campo-auto" readonly />
+            </div>
+            <div class="form-group">
+              <label for="atvUso">Uso / Processo Produtivo</label>
+              <input type="text" id="atvUso" required />
+            </div>
+          </form>
+          <button type="submit" form="formAtivo" class="btn btn-primary">Adicionar Ativo / Passivo no Banco</button>
+          <div id="msgAtv" class="msg"></div>
 
-        <form id="formAtivo" class="form-grid">
-          <div class="form-group">
-            <label for="atvNome">Equipamento / Ativo Passivo (RT / Contador / Equip.)</label>
-            <input type="text" id="atvNome" placeholder="Ex.: Seladora / Contador / RT" required />
+          <div class="table-wrap" style="margin-top:12px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Equipamento / Ativo Passivo</th>
+                  <th>Data Aquisição</th>
+                  <th>NF / Doc.</th>
+                  <th>Fornecedor</th>
+                  <th class="num">Valor Aquisição (R$)</th>
+                  <th class="num">Vida Útil (Meses)</th>
+                  <th class="num">Depreciação Mensal (R$)</th>
+                  <th class="num">Capacidade Mensal (Kits)</th>
+                  <th>Uso / Processo Produtivo</th>
+                  <th class="num">Rateio Deprec. / Kit (R$)</th>
+                  <th>Ação</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyAtivos"></tbody>
+            </table>
           </div>
-          <div class="form-group">
-            <label for="atvData">Data Aquisição</label>
-            <input type="text" id="atvData" value="01/12/2026" />
-          </div>
-          <div class="form-group">
-            <label for="atvNf">NF / Doc.</label>
-            <input type="text" id="atvNf" placeholder="NF-0000" />
-          </div>
-          <div class="form-group">
-            <label for="atvFornecedor">Fornecedor / Responsável</label>
-            <input type="text" id="atvFornecedor" required />
-          </div>
-          <div class="form-group">
-            <label for="atvValor">Valor Aquisição / Mensal (R$)</label>
-            <input type="number" id="atvValor" min="0" step="0.01" value="0.00" required />
-          </div>
-          <div class="form-group">
-            <label for="atvVida">Vida Útil (Meses)</label>
-            <input type="number" id="atvVida" min="1" step="1" value="12" required />
-          </div>
-          <div class="form-group">
-            <label for="atvDepMensal">Depreciação Mensal (Auto)</label>
-            <input type="text" id="atvDepMensal" class="campo-auto" readonly />
-          </div>
-          <div class="form-group">
-            <label for="atvUso">Uso / Processo Produtivo</label>
-            <input type="text" id="atvUso" required />
-          </div>
-        </form>
-        <button type="submit" form="formAtivo" class="btn btn-primary">Adicionar Ativo / Passivo no Banco</button>
-        <div id="msgAtv" class="msg"></div>
+        </div>
+      </section>
 
-        <div class="table-wrap" style="margin-top:12px;">
-          <table>
-            <thead>
-              <tr>
-                <th>Equipamento / Ativo Passivo</th>
-                <th>Data Aquisição</th>
-                <th>NF / Doc.</th>
-                <th>Fornecedor</th>
-                <th class="num">Valor Aquisição (R$)</th>
-                <th class="num">Vida Útil (Meses)</th>
-                <th class="num">Depreciação Mensal (R$)</th>
-                <th class="num">Capacidade Mensal (Kits)</th>
-                <th>Uso / Processo Produtivo</th>
-                <th class="num">Rateio Deprec. / Kit (R$)</th>
-                <th>Ação</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyAtivos"></tbody>
-          </table>
+      <!-- GUIA DE PREENCHIMENTO -->
+      <section class="card">
+        <div class="sec-banner-navy">
+          <span>GUIA DE PREENCHIMENTO — CUSTOS, REGRA DO MAIOR VALOR E ATIVOS DEPRECIÁVEIS</span>
         </div>
-      </div>
-    </section>
-
-    <!-- GUIA DE PREENCHIMENTO -->
-    <section class="card">
-      <div class="sec-banner-navy">
-        <span>GUIA DE PREENCHIMENTO — CUSTOS, REGRA DO MAIOR VALOR E ATIVOS DEPRECIÁVEIS</span>
-      </div>
-      <div class="card-body guia-grid">
-        <div class="guia-row">
-          <strong>1. Regra do Maior Custo Histórico:</strong>
-          <div>Entradas em <code>REG-001</code> (<code>pcp_insumos_mov</code>) alimentam o maior custo unitário vigente de cada insumo para proteger o orçamento contra alta de preços.</div>
+        <div class="card-body guia-grid">
+          <div class="guia-row">
+            <strong>1. Regra do Maior Custo Histórico:</strong>
+            <div>Entradas em <code>REG-001</code> (<code>pcp_insumos_mov</code>) alimentam o maior custo unitário vigente de cada insumo para proteger o orçamento contra alta de preços.</div>
+          </div>
+          <div class="guia-row">
+            <strong>2. Kits de Vínculo e Display A4:</strong>
+            <div>Os itens de vínculo e o Display A4 ficam destacados em amarelo até que sejam cadastrados e fechados nas fichas técnicas/produtos.</div>
+          </div>
+          <div class="guia-row">
+            <strong>3. Ativos Passivos (Equipamentos, Contador e RT):</strong>
+            <div>Registrados em <code>pcp_ativos_passivos</code>, calculam depreciação mensal (Valor ÷ Vida Útil) e rateio por kit (Depreciação Mensal ÷ Capacidade Mensal).</div>
+          </div>
         </div>
-        <div class="guia-row">
-          <strong>2. Kits de Vínculo e Display A4:</strong>
-          <div>Os itens de vínculo e o Display A4 ficam destacados em amarelo até que sejam cadastrados e fechados nas fichas técnicas/produtos.</div>
-        </div>
-        <div class="guia-row">
-          <strong>3. Ativos Passivos (Equipamentos, Contador e RT):</strong>
-          <div>Registrados em <code>pcp_ativos_passivos</code>, calculam depreciação mensal (Valor ÷ Vida Útil) e rateio por kit (Depreciação Mensal ÷ Capacidade Mensal).</div>
-        </div>
-      </div>
+      </section>
     </section>
   </main>
 
   <script>
     (function () {
+      const DEFAULT_SB_URL = "https://rtgcghxajmgqyvnlcarr.supabase.co";
+      const DEFAULT_SB_KEY = "sb_publishable_n7ZAcxaJkmK0kH6hgMH6Rw_Bvy96jyG";
+
       const TEMA_KEY = "supraverso_pcp_tema";
+      const FORM_CACHE_KEY = "supraverso_pcp_form_cache_v1";
       const STORAGE_KEY = "supraverso_pcp_fin001_v2";
       const TABELA_ATIVOS = "pcp_ativos_passivos";
       const core = window.SupraversoPCP || {};
 
       const btnTema = document.getElementById("btnTema");
       const btnBloquear = document.getElementById("btnBloquear");
+      const lockScreen = document.getElementById("pcpLockScreen");
+      const finContent = document.getElementById("finContent");
+      const unlockForm = document.getElementById("pcpUnlockForm");
+      const sbUrl = document.getElementById("sbUrl");
+      const sbAnonKey = document.getElementById("sbAnonKey");
+      const sbEmail = document.getElementById("sbEmail");
+      const sbPassword = document.getElementById("sbPassword");
+      const pcpAccessPassword = document.getElementById("pcpAccessPassword");
+      const lockMsg = document.getElementById("lockMsg");
+
       const btnAtualizarBanco = document.getElementById("btnAtualizarBanco");
       const btnRestaurarDados = document.getElementById("btnRestaurarDados");
       const pcpSessaoInfo = document.getElementById("pcpSessaoInfo");
@@ -658,16 +762,85 @@
         });
       }
 
-      if (btnBloquear) {
-        btnBloquear.addEventListener("click", () => {
-          if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
-          window.location.replace("index.html");
-        });
+      function salvarCacheCampos(url, anonKey, email) {
+        const finalUrl = (url || "").trim() || DEFAULT_SB_URL;
+        const finalKey = (anonKey || "").trim() || DEFAULT_SB_KEY;
+        const finalEmail = (email || "").trim();
+        try {
+          localStorage.setItem(FORM_CACHE_KEY, JSON.stringify({
+            url: finalUrl,
+            anonKey: finalKey,
+            email: finalEmail
+          }));
+        } catch (_) {}
+        if (typeof core.salvarConfig === "function") {
+          core.salvarConfig(finalUrl, finalKey, finalEmail);
+        }
       }
 
-      const sessaoAtiva = typeof core.exigirAcessoPcp === "function"
-        ? core.exigirAcessoPcp("index.html")
-        : null;
+      function lerCacheCampos() {
+        const globalCfg = window.SUPRAVERSO_PCP_CONFIG || {};
+        const salvoCore = typeof core.lerConfigSalva === "function" ? core.lerConfigSalva() : {};
+        let salvoLocal = {};
+        try {
+          salvoLocal = JSON.parse(localStorage.getItem(FORM_CACHE_KEY) || "{}") || {};
+        } catch (_) {}
+
+        return {
+          url: (salvoLocal.url || salvoCore.url || globalCfg.url || globalCfg.supabaseUrl || DEFAULT_SB_URL).trim(),
+          anonKey: (salvoLocal.anonKey || salvoCore.anonKey || globalCfg.anonKey || globalCfg.supabaseAnonKey || DEFAULT_SB_KEY).trim(),
+          email: (salvoLocal.email || salvoCore.email || globalCfg.email || "").trim()
+        };
+      }
+
+      function preencherEPersistirConexao() {
+        const inicial = lerCacheCampos();
+        const urlFinal = inicial.url || DEFAULT_SB_URL;
+        const keyFinal = inicial.anonKey || DEFAULT_SB_KEY;
+
+        if (sbUrl) {
+          sbUrl.value = urlFinal;
+          sbUrl.defaultValue = urlFinal;
+        }
+        if (sbAnonKey) {
+          sbAnonKey.value = keyFinal;
+          sbAnonKey.defaultValue = keyFinal;
+        }
+        if (sbEmail && inicial.email) {
+          sbEmail.value = inicial.email;
+        }
+        salvarCacheCampos(urlFinal, keyFinal, inicial.email);
+      }
+
+      function verificarSegurancaPagina() {
+        if (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
+          return { segura: false, motivo: "Conexão não HTTPS detectada. Utilize HTTPS para acessar o PCP." };
+        }
+        return { segura: true, motivo: "HTTPS / Ambiente Seguro" };
+      }
+
+      let sessaoAtiva = null;
+
+      function bloquearSessaoLocal() {
+        sessaoAtiva = null;
+        if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
+        if (typeof core.limparSessaoSupabase === "function") core.limparSessaoSupabase();
+        if (pcpAccessPassword) pcpAccessPassword.value = "";
+        if (sbPassword) sbPassword.value = "";
+        if (finContent) finContent.classList.add("hidden");
+        if (btnBloquear) btnBloquear.classList.add("hidden");
+        if (lockScreen) lockScreen.classList.remove("hidden");
+        preencherEPersistirConexao();
+        if (pcpSessaoInfo) pcpSessaoInfo.textContent = "Sessão bloqueada — acesso restrito";
+        if (lockMsg) {
+          lockMsg.textContent = "Sessão do PCP bloqueada com segurança.";
+          lockMsg.className = "msg";
+        }
+      }
+
+      if (btnBloquear) {
+        btnBloquear.addEventListener("click", bloquearSessaoLocal);
+      }
 
       const dadosPadrao = {
         capacidadeMensal: 600,
@@ -762,6 +935,7 @@
       const atvDepMensal = document.getElementById("atvDepMensal");
 
       function syncPrevias() {
+        if (!cmpQtd || !cmpTotalInv || !cmpCustoPrev || !atvValor || !atvVida || !atvDepMensal) return;
         const qtd = Number(cmpQtd.value || 0);
         const tot = Number(cmpTotalInv.value || 0);
         cmpCustoPrev.value = qtd > 0 ? fmtBrl(tot / qtd, 4) : "—";
@@ -771,10 +945,12 @@
         atvDepMensal.value = fmtBrl(val / vida, 2);
       }
 
-      [cmpTotalInv, cmpQtd, atvValor, atvVida].forEach((el) => el.addEventListener("input", syncPrevias));
+      [cmpTotalInv, cmpQtd, atvValor, atvVida].forEach((el) => {
+        if (el) el.addEventListener("input", syncPrevias);
+      });
 
       function calcularAtivos() {
-        const cap = Math.max(1, Number(capMensalKits.value || 600));
+        const cap = Math.max(1, Number(capMensalKits ? capMensalKits.value : 600));
         estado.capacidadeMensal = cap;
 
         let totalAquisicao = 0;
@@ -826,68 +1002,76 @@
             <td colspan="2">Maior custo unitário vigente protege o orçamento</td>
           </tr>
         `;
-        document.getElementById("tbodyCompras").innerHTML = linhasCompras + linhaResumoCompras;
+        const tbodyCmp = document.getElementById("tbodyCompras");
+        if (tbodyCmp) tbodyCmp.innerHTML = linhasCompras + linhaResumoCompras;
 
         // 3. Ativos e rateio
         const atvCalc = calcularAtivos();
-        document.getElementById("tbodyAtivos").innerHTML = atvCalc.linhas.map((a) => `
-          <tr>
-            <td><strong>${esc(a.nome)}</strong></td>
-            <td>${esc(a.data)}</td>
-            <td>${esc(a.nf || "")}</td>
-            <td>${esc(a.fornecedor)}</td>
-            <td class="num">${fmtBrl(a.valor, 2)}</td>
-            <td class="num">${a.vida}</td>
-            <td class="num auto-col">${fmtBrl(a.depMensal, 2)}</td>
-            <td class="num">${a.cap}</td>
-            <td>${esc(a.uso)}</td>
-            <td class="num auto-col">${fmtBrl(a.rateioKit, 4)}</td>
-            <td><button type="button" class="btn btn-danger" data-del-atv="${esc(a.id)}">Remover</button></td>
-          </tr>
-        `).join("") + `
-          <tr class="total-row">
-            <td>TOTAL ATIVOS IMOBILIZADOS / PASSIVOS &amp; DEPRECIAÇÃO UNITÁRIA POR KIT</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td class="num">${fmtBrl(atvCalc.totalAquisicao, 2)}</td>
-            <td></td>
-            <td class="num">${fmtBrl(atvCalc.totalDepMensal, 2)}</td>
-            <td></td>
-            <td></td>
-            <td class="num">${fmtBrl(atvCalc.totalRateioKit, 4)}</td>
-            <td></td>
-          </tr>
-        `;
-
-        // 2. Custos unitários de referência por produto, vínculo e display
-        document.getElementById("tbodyReferencia").innerHTML = estado.referencia.map((r) => {
-          const isPendente = Boolean(r.pendente || r.vinculo);
-          const custoComDep = r.nome === "Display A4" ? r.direto : r.direto + atvCalc.totalRateioKit;
-          const impactoPct = r.direto > 0 ? ((custoComDep - r.direto) / r.direto) * 100 : 0;
-          const clsPend = isPendente ? "pendente-amarelo" : "auto-col";
-
-          return `
-            <tr class="${isPendente ? "vinculo-row" : ""}">
-              <td class="${isPendente ? "pendente-amarelo" : ""}">
-                <strong>${esc(r.nome)}</strong>
-                ${isPendente ? `<span class="badge-amarelo" style="margin-left:6px;">Ficha técnica / Vínculo</span>` : ""}
-              </td>
-              <td class="num ${clsPend}">${fmtBrl(r.direto, 2)}</td>
-              <td class="num ${clsPend}">${fmtBrl(custoComDep, 2)}</td>
-              <td class="num ${clsPend}">${fmtPct(impactoPct)}</td>
-              <td class="${isPendente ? "pendente-amarelo" : ""}">${esc(r.apres)}</td>
-              <td class="${isPendente ? "pendente-amarelo" : ""}">${esc(r.display)}</td>
-              <td class="${isPendente ? "pendente-amarelo" : ""}">${esc(r.regra)}</td>
+        const tbodyAtv = document.getElementById("tbodyAtivos");
+        if (tbodyAtv) {
+          tbodyAtv.innerHTML = atvCalc.linhas.map((a) => `
+            <tr>
+              <td><strong>${esc(a.nome)}</strong></td>
+              <td>${esc(a.data)}</td>
+              <td>${esc(a.nf || "")}</td>
+              <td>${esc(a.fornecedor)}</td>
+              <td class="num">${fmtBrl(a.valor, 2)}</td>
+              <td class="num">${a.vida}</td>
+              <td class="num auto-col">${fmtBrl(a.depMensal, 2)}</td>
+              <td class="num">${a.cap}</td>
+              <td>${esc(a.uso)}</td>
+              <td class="num auto-col">${fmtBrl(a.rateioKit, 4)}</td>
+              <td><button type="button" class="btn btn-danger" data-del-atv="${esc(a.id)}">Remover</button></td>
+            </tr>
+          `).join("") + `
+            <tr class="total-row">
+              <td>TOTAL ATIVOS IMOBILIZADOS / PASSIVOS &amp; DEPRECIAÇÃO UNITÁRIA POR KIT</td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td class="num">${fmtBrl(atvCalc.totalAquisicao, 2)}</td>
+              <td></td>
+              <td class="num">${fmtBrl(atvCalc.totalDepMensal, 2)}</td>
+              <td></td>
+              <td></td>
+              <td class="num">${fmtBrl(atvCalc.totalRateioKit, 4)}</td>
+              <td></td>
             </tr>
           `;
-        }).join("");
+        }
+
+        // 2. Custos unitários de referência por produto, vínculo e display
+        const tbodyRef = document.getElementById("tbodyReferencia");
+        if (tbodyRef) {
+          tbodyRef.innerHTML = estado.referencia.map((r) => {
+            const isPendente = Boolean(r.pendente || r.vinculo);
+            const custoComDep = r.nome === "Display A4" ? r.direto : r.direto + atvCalc.totalRateioKit;
+            const impactoPct = r.direto > 0 ? ((custoComDep - r.direto) / r.direto) * 100 : 0;
+            const clsPend = isPendente ? "pendente-amarelo" : "auto-col";
+
+            return `
+              <tr class="${isPendente ? "vinculo-row" : ""}">
+                <td class="${isPendente ? "pendente-amarelo" : ""}">
+                  <strong>${esc(r.nome)}</strong>
+                  ${isPendente ? `<span class="badge-amarelo" style="margin-left:6px;">Ficha técnica / Vínculo</span>` : ""}
+                </td>
+                <td class="num ${clsPend}">${fmtBrl(r.direto, 2)}</td>
+                <td class="num ${clsPend}">${fmtBrl(custoComDep, 2)}</td>
+                <td class="num ${clsPend}">${fmtPct(impactoPct)}</td>
+                <td class="${isPendente ? "pendente-amarelo" : ""}">${esc(r.apres)}</td>
+                <td class="${isPendente ? "pendente-amarelo" : ""}">${esc(r.display)}</td>
+                <td class="${isPendente ? "pendente-amarelo" : ""}">${esc(r.regra)}</td>
+              </tr>
+            `;
+          }).join("");
+        }
 
         salvarLocal();
       }
 
       async function carregarDadosBanco() {
         if (!sessaoAtiva || typeof core.buscarTabelaPcp !== "function") return;
+        const seg = verificarSegurancaPagina();
         try {
           const [insumosMov, atvRows, prodsRows, fichasRows] = await Promise.all([
             core.buscarTabelaPcp(sessaoAtiva, "pcp_insumos_mov", "limit=500").catch(() => []),
@@ -896,7 +1080,6 @@
             core.buscarTabelaPcp(sessaoAtiva, "pcp_fichas_tecnicas", "order=codigo.asc&limit=300").catch(() => [])
           ]);
 
-          // Atualiza maior custo unitário vigente a partir de pcp_insumos_mov (entradas)
           if (Array.isArray(insumosMov) && insumosMov.length) {
             const maiorPorNome = {};
             insumosMov.forEach((m) => {
@@ -920,7 +1103,6 @@
             });
           }
 
-          // Atualiza ativos/passivos se houver registros no banco
           if (Array.isArray(atvRows) && atvRows.length) {
             estado.ativos = atvRows.map((a) => ({
               id: a.id,
@@ -934,7 +1116,6 @@
             }));
           }
 
-          // Se houver fichas técnicas / produtos cadastrados com custo unitário, atualiza os itens base correspondentes
           const fichasArr = Array.isArray(fichasRows) ? fichasRows : [];
           if (fichasArr.length) {
             estado.referencia = estado.referencia.map((refItem) => {
@@ -956,76 +1137,151 @@
 
           render();
           if (pcpSessaoInfo) {
-            pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email || "Ativo"} • ${estado.compras.length} insumo(s) • ${estado.ativos.length} ativo(s)/passivo(s) • ${(prodsRows || []).length} produto(s)`;
+            pcpSessaoInfo.textContent = `${seg.motivo} • Usuário: ${sessaoAtiva.email || "Ativo"} • ${estado.compras.length} insumo(s) • ${estado.ativos.length} ativo(s)/passivo(s) • ${(prodsRows || []).length} produto(s)`;
           }
         } catch (_) {}
       }
 
-      document.getElementById("formCompraInsumo").addEventListener("submit", (e) => {
-        e.preventDefault();
-        const rawQtd = document.getElementById("cmpQtd").value;
-        estado.compras.push({
-          id: "c-" + Date.now(),
-          insumo: document.getElementById("cmpInsumo").value.trim(),
-          qtd: rawQtd === "" ? null : Number(rawQtd),
-          unid: document.getElementById("cmpUnid").value,
-          totalInv: Number(document.getElementById("cmpTotalInv").value || 0),
-          custoVig: Number(document.getElementById("cmpCustoVig").value || 0),
-          categoria: document.getElementById("cmpCategoria").value,
-          obs: document.getElementById("cmpObs").value.trim()
-        });
-        document.getElementById("cmpInsumo").value = "";
-        render();
-        if (msgCmp) {
-          msgCmp.textContent = "Insumo adicionado/atualizado na tabela de custos.";
-          msgCmp.className = "msg msg-ok";
+      function liberarConteudoFin(cfg) {
+        sessaoAtiva = cfg;
+        const seg = verificarSegurancaPagina();
+        if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(true);
+        if (lockScreen) lockScreen.classList.add("hidden");
+        if (finContent) finContent.classList.remove("hidden");
+        if (btnBloquear) btnBloquear.classList.remove("hidden");
+        if (pcpSessaoInfo) {
+          pcpSessaoInfo.textContent = `${seg.motivo} • Usuário: ${cfg.email || "Ativo"}`;
         }
-      });
+        if (capMensalKits) capMensalKits.value = String(estado.capacidadeMensal);
+        render();
+        carregarDadosBanco();
+      }
 
-      document.getElementById("formAtivo").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const novoAtivo = {
-          id: "a-" + Date.now(),
-          nome: document.getElementById("atvNome").value.trim(),
-          data: document.getElementById("atvData").value.trim(),
-          nf: document.getElementById("atvNf").value.trim(),
-          fornecedor: document.getElementById("atvFornecedor").value.trim(),
-          valor: Number(document.getElementById("atvValor").value || 0),
-          vida: Math.max(1, Number(document.getElementById("atvVida").value || 1)),
-          uso: document.getElementById("atvUso").value.trim()
-        };
+      if (sbUrl) sbUrl.addEventListener("change", () => salvarCacheCampos(sbUrl.value, sbAnonKey ? sbAnonKey.value : "", sbEmail ? sbEmail.value : ""));
+      if (sbAnonKey) sbAnonKey.addEventListener("change", () => salvarCacheCampos(sbUrl ? sbUrl.value : "", sbAnonKey.value, sbEmail ? sbEmail.value : ""));
+      if (sbEmail) sbEmail.addEventListener("change", () => salvarCacheCampos(sbUrl ? sbUrl.value : "", sbAnonKey ? sbAnonKey.value : "", sbEmail.value));
 
-        if (sessaoAtiva && typeof core.inserirRegistroPcp === "function") {
-          msgAtv.textContent = "Gravando ativo/passivo no Supabase...";
-          msgAtv.className = "msg";
-          try {
-            const inserido = await core.inserirRegistroPcp(sessaoAtiva, TABELA_ATIVOS, {
-              nome: novoAtivo.nome,
-              data_aquisicao: novoAtivo.data,
-              nf_doc: novoAtivo.nf,
-              fornecedor: novoAtivo.fornecedor,
-              valor_aquisicao: novoAtivo.valor,
-              vida_util_meses: novoAtivo.vida,
-              uso_processo: novoAtivo.uso
-            });
-            if (Array.isArray(inserido) && inserido[0] && inserido[0].id) {
-              novoAtivo.id = inserido[0].id;
+      if (unlockForm) {
+        unlockForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const seg = verificarSegurancaPagina();
+          if (!seg.segura) {
+            if (lockMsg) {
+              lockMsg.textContent = seg.motivo;
+              lockMsg.className = "msg msg-err";
             }
-            msgAtv.textContent = `Ativo/passivo "${novoAtivo.nome}" salvo em ${TABELA_ATIVOS}.`;
-            msgAtv.className = "msg msg-ok";
-          } catch (err) {
-            msgAtv.textContent = `Adicionado na tela; aviso ao gravar no banco: ${err.message}`;
-            msgAtv.className = "msg msg-err";
+            return;
           }
-        }
 
-        estado.ativos.push(novoAtivo);
-        document.getElementById("atvNome").value = "";
-        document.getElementById("atvNf").value = "";
-        document.getElementById("atvFornecedor").value = "";
-        document.getElementById("atvUso").value = "";
-        render();
-      });
+          if (lockMsg) {
+            lockMsg.textContent = "Verificando segurança, autenticação e senha do PCP...";
+            lockMsg.className = "msg";
+          }
+
+          if (sbUrl && !sbUrl.value.trim()) sbUrl.value = DEFAULT_SB_URL;
+          if (sbAnonKey && !sbAnonKey.value.trim()) sbAnonKey.value = DEFAULT_SB_KEY;
+
+          const url = sbUrl ? sbUrl.value.trim() : DEFAULT_SB_URL;
+          const anonKey = sbAnonKey ? sbAnonKey.value.trim() : DEFAULT_SB_KEY;
+          const email = sbEmail ? sbEmail.value.trim() : "";
+          const password = sbPassword ? sbPassword.value : "";
+          const senhaPcp = pcpAccessPassword ? pcpAccessPassword.value : "";
+
+          salvarCacheCampos(url, anonKey, email);
+
+          try {
+            if (typeof core.autenticarSupabase !== "function" || typeof core.chamarRpcPcp !== "function") {
+              throw new Error("Módulo pcp-core.js não carregado.");
+            }
+            const authCfg = await core.autenticarSupabase(url, anonKey, email, password);
+            const senhaValida = await core.chamarRpcPcp(authCfg, "pcp_validar_senha", { p_senha: senhaPcp });
+
+            if (!senhaValida) {
+              throw new Error("Senha exclusiva do PCP inválida.");
+            }
+
+            if (lockMsg) lockMsg.textContent = "";
+            liberarConteudoFin(authCfg);
+          } catch (err) {
+            if (lockMsg) {
+              lockMsg.textContent = err.message || "Não foi possível liberar o FIN-001.";
+              lockMsg.className = "msg msg-err";
+            }
+          }
+        });
+      }
+
+      const formCompraInsumo = document.getElementById("formCompraInsumo");
+      if (formCompraInsumo) {
+        formCompraInsumo.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const rawQtd = document.getElementById("cmpQtd").value;
+          estado.compras.push({
+            id: "c-" + Date.now(),
+            insumo: document.getElementById("cmpInsumo").value.trim(),
+            qtd: rawQtd === "" ? null : Number(rawQtd),
+            unid: document.getElementById("cmpUnid").value,
+            totalInv: Number(document.getElementById("cmpTotalInv").value || 0),
+            custoVig: Number(document.getElementById("cmpCustoVig").value || 0),
+            categoria: document.getElementById("cmpCategoria").value,
+            obs: document.getElementById("cmpObs").value.trim()
+          });
+          document.getElementById("cmpInsumo").value = "";
+          render();
+          if (msgCmp) {
+            msgCmp.textContent = "Insumo adicionado/atualizado na tabela de custos.";
+            msgCmp.className = "msg msg-ok";
+          }
+        });
+      }
+
+      const formAtivo = document.getElementById("formAtivo");
+      if (formAtivo) {
+        formAtivo.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const novoAtivo = {
+            id: "a-" + Date.now(),
+            nome: document.getElementById("atvNome").value.trim(),
+            data: document.getElementById("atvData").value.trim(),
+            nf: document.getElementById("atvNf").value.trim(),
+            fornecedor: document.getElementById("atvFornecedor").value.trim(),
+            valor: Number(document.getElementById("atvValor").value || 0),
+            vida: Math.max(1, Number(document.getElementById("atvVida").value || 1)),
+            uso: document.getElementById("atvUso").value.trim()
+          };
+
+          if (sessaoAtiva && typeof core.inserirRegistroPcp === "function") {
+            msgAtv.textContent = "Gravando ativo/passivo no Supabase...";
+            msgAtv.className = "msg";
+            try {
+              const inserido = await core.inserirRegistroPcp(sessaoAtiva, TABELA_ATIVOS, {
+                nome: novoAtivo.nome,
+                data_aquisicao: novoAtivo.data,
+                nf_doc: novoAtivo.nf,
+                fornecedor: novoAtivo.fornecedor,
+                valor_aquisicao: novoAtivo.valor,
+                vida_util_meses: novoAtivo.vida,
+                uso_processo: novoAtivo.uso
+              });
+              if (Array.isArray(inserido) && inserido[0] && inserido[0].id) {
+                novoAtivo.id = inserido[0].id;
+              }
+              msgAtv.textContent = `Ativo/passivo "${novoAtivo.nome}" salvo em ${TABELA_ATIVOS}.`;
+              msgAtv.className = "msg msg-ok";
+            } catch (err) {
+              msgAtv.textContent = `Adicionado na tela; aviso ao gravar no banco: ${err.message}`;
+              msgAtv.className = "msg msg-err";
+            }
+          }
+
+          estado.ativos.push(novoAtivo);
+          document.getElementById("atvNome").value = "";
+          document.getElementById("atvNf").value = "";
+          document.getElementById("atvFornecedor").value = "";
+          document.getElementById("atvUso").value = "";
+          render();
+        });
+      }
 
       document.addEventListener("click", async (e) => {
         const delCmp = e.target.closest("[data-del-cmp]");
@@ -1045,21 +1301,41 @@
         }
       });
 
-      capMensalKits.addEventListener("input", render);
+      if (capMensalKits) {
+        capMensalKits.addEventListener("input", render);
+      }
 
       if (btnAtualizarBanco) {
         btnAtualizarBanco.addEventListener("click", carregarDadosBanco);
       }
 
-      btnRestaurarDados.addEventListener("click", () => {
-        estado = JSON.parse(JSON.stringify(dadosPadrao));
-        capMensalKits.value = String(estado.capacidadeMensal);
-        render();
-      });
+      if (btnRestaurarDados) {
+        btnRestaurarDados.addEventListener("click", () => {
+          estado = JSON.parse(JSON.stringify(dadosPadrao));
+          if (capMensalKits) capMensalKits.value = String(estado.capacidadeMensal);
+          render();
+        });
+      }
 
-      capMensalKits.value = String(estado.capacidadeMensal);
-      render();
-      carregarDadosBanco();
+      preencherEPersistirConexao();
+      const segInicial = verificarSegurancaPagina();
+      if (!segInicial.segura && lockMsg) {
+        lockMsg.textContent = segInicial.motivo;
+        lockMsg.className = "msg msg-err";
+      }
+
+      const sessaoSalva = typeof core.lerSessaoSupabaseSalva === "function" ? core.lerSessaoSupabaseSalva() : null;
+      const desbloqueadoSalvo = typeof core.estaDesbloqueado === "function" ? core.estaDesbloqueado() : false;
+
+      if (segInicial.segura && desbloqueadoSalvo && sessaoSalva) {
+        liberarConteudoFin(sessaoSalva);
+      } else {
+        if (finContent) finContent.classList.add("hidden");
+        if (lockScreen) lockScreen.classList.remove("hidden");
+        if (pcpSessaoInfo) {
+          pcpSessaoInfo.textContent = `${segInicial.motivo} • Acesso restrito pendente de validação`;
+        }
+      }
     })();
   </script>
 </body>
