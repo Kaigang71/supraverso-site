@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Supraverso PCP — Catálogo da Linha &amp; Preços de Referência</title>
+  <title>Supraverso PCP — Catálogo da Linha, Pedidos NF (Sebrae) &amp; Preços</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -187,11 +187,23 @@
       gap: 12px;
     }
 
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+    }
+
     .form-group {
       margin-bottom: 14px;
     }
 
-    .form-group label {
+    .form-group label, .field-label {
       display: block;
       font-size: 12px;
       font-weight: 600;
@@ -199,15 +211,20 @@
       margin-bottom: 5px;
     }
 
-    .form-group input {
+    .form-group input, .field-input, select.field-input, textarea.field-input {
       width: 100%;
-      padding: 9px 11px;
+      padding: 8px 10px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text);
       font-size: 13px;
       font-family: inherit;
+    }
+
+    textarea.field-input {
+      min-height: 64px;
+      resize: vertical;
     }
 
     .card {
@@ -230,6 +247,22 @@
     .card-title {
       font-size: 15px;
       font-weight: 700;
+    }
+
+    .sub-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 12px;
+    }
+
+    .filtros-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 12px;
     }
 
     table {
@@ -321,6 +354,7 @@
       margin-top: 12px;
       font-size: 13px;
       min-height: 18px;
+      white-space: pre-wrap;
     }
 
     .msg-err { color: #f87171; }
@@ -347,7 +381,7 @@
       <span class="brand-badge">PCP</span>
       <div>
         <div class="brand-title">Supraverso PCP</div>
-        <div class="brand-sub" id="pcpHeaderSub">15 Páginas • Catálogo da Linha &amp; Preços de Referência</div>
+        <div class="brand-sub" id="pcpHeaderSub">15 Páginas • Catálogo da Linha, Pedidos NF (Sebrae) &amp; Preços</div>
       </div>
     </div>
 
@@ -375,10 +409,10 @@
   <main class="container">
     <!-- VERIFICAÇÃO DE ACESSO E SEGURANÇA DA PÁGINA -->
     <section class="lock-wrapper" id="pcpLockScreen">
-      <h2>Acesso Restrito — Catálogo da Linha &amp; Preços</h2>
+      <h2>Acesso Restrito — Catálogo da Linha, Pedidos NF &amp; Preços</h2>
       <p>
         Verificação de segurança ativa. Informe suas credenciais e a <strong>senha exclusiva do PCP</strong>
-        para liberar Produtos e Preços de Referência com segurança (URL e chave pública pré-preenchidas e persistidas).
+        para liberar Produtos, Pedidos de NF (Sebrae) e Preços de Referência com segurança (URL e chave pública pré-preenchidas e persistidas).
       </p>
 
       <form id="pcpUnlockForm">
@@ -417,22 +451,215 @@
       </form>
     </section>
 
-    <!-- CONTEÚDO PROTEGIDO DE PRODUTOS E PREÇOS -->
+    <!-- CONTEÚDO PROTEGIDO DE PEDIDOS NF (SEBRAE), PRODUTOS E PREÇOS -->
     <section id="pcpProdutosApp" class="hidden">
       <div class="card-header" style="margin-bottom: 18px;">
         <div>
-          <h1 style="font-size: 22px;">Produtos da Linha &amp; Preços de Referência por Display</h1>
+          <h1 style="font-size: 22px;">Pedidos de NF (Exportação Sebrae) &amp; Produtos da Linha</h1>
           <p style="font-size: 13px; color: var(--muted);" id="pcpSessaoInfo">
-            Carregando produtos alimentados por Fichas Técnicas (pcp_produtos e pcp_fichas_tecnicas)...
+            Carregando pedidos de NF vindos do CRM e catálogo alimentado por Fichas Técnicas...
           </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <a href="fichas-tecnicas.html" class="btn">Ver Fichas Técnicas</a>
           <button type="button" class="btn btn-success" id="btnSalvarTodosPrecos">Gravar Preços no Banco</button>
-          <button type="button" class="btn" id="btnRecarregarTudo">Atualizar linha</button>
+          <button type="button" class="btn" id="btnRecarregarTudo">Atualizar linha e pedidos</button>
         </div>
       </div>
 
+      <!-- PEDIDOS DE NOTA FISCAL VINDOS DO CRM -> EXPORTAÇÃO PARA EMISSOR NF-E SEBRAE -->
+      <div class="card" id="secPedidosNfSebrae">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Pedidos de Nota Fiscal — Fila para Emissor NF-e do Sebrae</div>
+            <span style="font-size: 12px; color: var(--muted);">
+              Notas a serem feitas ficam visíveis aqui; notas já feitas ficam ocultas por padrão e aparecem ao filtrar por mês ou cliente.
+            </span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" id="btnNovaFichaNfPcp">+ Nova ficha NF</button>
+            <button type="button" class="btn" id="btnAlternarHistoricoNf">Exibir notas já feitas (0)</button>
+          </div>
+        </div>
+
+        <div class="filtros-bar">
+          <div>
+            <label class="field-label" for="filtroClienteNf">Buscar por cliente / CPF-CNPJ / nº pedido</label>
+            <input type="text" id="filtroClienteNf" class="field-input" placeholder="Ex.: João, 00.000.000/0001-00 ou PED-2026" />
+          </div>
+          <div>
+            <label class="field-label" for="filtroMesNf">Filtrar por mês (AAAA-MM)</label>
+            <input type="month" id="filtroMesNf" class="field-input" />
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn" id="btnLimparFiltrosNf">Limpar filtros</button>
+          </div>
+        </div>
+
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Pedido / Data</th>
+                <th>Destinatário / CPF-CNPJ</th>
+                <th>Documento</th>
+                <th>Pagamento / Banco</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Ações (Sebrae / Emitir)</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyNotasPendentes">
+              <tr><td colspan="7" style="color: var(--muted);">Nenhuma nota a ser feita no momento.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- FICHA DE CONFERÊNCIA, NCM E EXPORTAÇÃO PARA SEBRAE -->
+        <div class="sub-box" id="fichaNfDetalheBox">
+          <div class="card-header" style="margin-bottom: 10px;">
+            <div class="card-title" id="fichaNfTitulo">Ficha da NF &amp; Exportação para Emissor Sebrae</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" id="btnCopiarSebrae">Copiar p/ Sebrae</button>
+              <button type="button" class="btn" id="btnExportarCsvSebrae">Baixar CSV Sebrae</button>
+              <button type="button" class="btn" id="btnExportarJsonSebrae">Baixar JSON NF</button>
+              <button type="button" class="btn btn-success" id="btnMarcarComoEmitidaPcp">Marcar como NF Emitida</button>
+            </div>
+          </div>
+
+          <div class="grid-4">
+            <div>
+              <label class="field-label" for="pcpNfNumero">Nº Pedido</label>
+              <input type="text" id="pcpNfNumero" class="field-input" placeholder="PED-2026-001" />
+            </div>
+            <div>
+              <label class="field-label" for="pcpNfData">Data do Pedido</label>
+              <input type="date" id="pcpNfData" class="field-input" />
+            </div>
+            <div>
+              <label class="field-label" for="pcpNfTipoDoc">Tipo Documento</label>
+              <select id="pcpNfTipoDoc" class="field-input">
+                <option value="NF-e (Produto)">NF-e (Produto)</option>
+                <option value="NFC-e (Consumidor)">NFC-e (Consumidor)</option>
+                <option value="NFS-e (Serviço)">NFS-e (Serviço)</option>
+                <option value="Pedido / Pré-Venda">Pedido / Pré-Venda</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="pcpNfStatus">Status da Nota</label>
+              <select id="pcpNfStatus" class="field-input">
+                <option value="Aguardando emissão">Aguardando emissão</option>
+                <option value="Conferido para faturamento">Conferido para faturamento</option>
+                <option value="NF Emitida">NF Emitida</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-top: 10px;">
+            <div>
+              <label class="field-label" for="pcpNfCliente">Destinatário / Razão Social</label>
+              <input type="text" id="pcpNfCliente" class="field-input" placeholder="Nome ou razão social" />
+            </div>
+            <div>
+              <label class="field-label" for="pcpNfCpfCnpj">CPF / CNPJ</label>
+              <input type="text" id="pcpNfCpfCnpj" class="field-input" placeholder="00.000.000/0000-00" />
+            </div>
+            <div>
+              <label class="field-label" for="pcpNfIe">Inscrição Estadual / Isento</label>
+              <input type="text" id="pcpNfIe" class="field-input" placeholder="Isento ou número IE" />
+            </div>
+          </div>
+
+          <div class="grid-4" style="margin-top: 10px;">
+            <div>
+              <label class="field-label" for="pcpNfCep">CEP</label>
+              <input type="text" id="pcpNfCep" class="field-input" placeholder="00000-000" />
+            </div>
+            <div>
+              <label class="field-label" for="pcpNfCidadeUf">Município / UF</label>
+              <input type="text" id="pcpNfCidadeUf" class="field-input" placeholder="Ex.: Imbituba / SC" />
+            </div>
+            <div>
+              <label class="field-label" for="pcpNfContato">E-mail / Telefone XML-DANFE</label>
+              <input type="text" id="pcpNfContato" class="field-input" placeholder="fiscal@empresa.com / (48) 99999-9999" />
+            </div>
+            <div>
+              <label class="field-label" for="pcpNfPagamento">Pagamento / Banco (ex.: PIX InfinitePay)</label>
+              <input type="text" id="pcpNfPagamento" class="field-input" placeholder="Ex.: PIX / InfinitePay / Nubank" />
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-top: 10px;">
+            <div style="grid-column: span 2;">
+              <label class="field-label" for="pcpNfEndereco">Endereço completo</label>
+              <input type="text" id="pcpNfEndereco" class="field-input" placeholder="Rua / Av., número, bairro, complemento" />
+            </div>
+            <div>
+              <label class="field-label" for="pcpNfChaveNumero">Nº NF Emitida / Chave ou Obs. Sebrae</label>
+              <input type="text" id="pcpNfChaveNumero" class="field-input" placeholder="Ex.: NF 000123 ou observação" />
+            </div>
+          </div>
+
+          <div style="overflow-x: auto; margin-top: 12px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item / Produto</th>
+                  <th>Código / SKU</th>
+                  <th>NCM (Sebrae)</th>
+                  <th>Unid.</th>
+                  <th>Qtd.</th>
+                  <th>Vlr. Unit.</th>
+                  <th>Desc.</th>
+                  <th>Total Item</th>
+                </tr>
+              </thead>
+              <tbody id="pcpNfItensBody">
+                <tr><td colspan="8" style="color: var(--muted);">Selecione ou inicie uma ficha de NF.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div style="margin-top: 10px;">
+            <label class="field-label" for="pcpNfObs">Observações complementares para a NF</label>
+            <textarea id="pcpNfObs" class="field-input" placeholder="Observações de frete, vencimento ou informações adicionais para o Sebrae"></textarea>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px;">
+            <strong id="pcpNfTotalResumo">Total Líquido NF: R$ 0,00</strong>
+            <button type="button" class="btn btn-primary" id="btnSalvarFichaNfPcp">Salvar alterações da ficha</button>
+          </div>
+        </div>
+
+        <!-- HISTÓRICO DE NOTAS JÁ FEITAS (OCULTO POR PADRÃO) -->
+        <div class="sub-box hidden" id="secNotasEmitidas">
+          <div class="card-header" style="margin-bottom: 8px;">
+            <div class="card-title">Notas Já Feitas (Emitidas)</div>
+            <span style="font-size: 12px; color: var(--muted);">Filtradas por mês e/ou cliente/pedido</span>
+          </div>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Pedido / Data</th>
+                  <th>Destinatário / CPF-CNPJ</th>
+                  <th>Documento</th>
+                  <th>Total</th>
+                  <th>Ref. NF / Obs.</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyNotasEmitidas">
+                <tr><td colspan="6" style="color: var(--muted);">Nenhuma nota emitida encontrada para o filtro atual.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="msgNotasNf" class="msg"></div>
+      </div>
+
+      <!-- CATÁLOGO DE PRODUTOS E PREÇOS DE REFERÊNCIA (PCP) -->
       <div class="card">
         <div class="card-header">
           <div class="card-title">Catálogo de Produtos &amp; Kits da Linha (pcp_produtos)</div>
@@ -475,12 +702,16 @@
 
       const TEMA_KEY = "supraverso_pcp_tema";
       const FORM_CACHE_KEY = "supraverso_pcp_form_cache_v1";
+      const PEDIDOS_NF_KEY = "supraverso_pedidos_nf_local_v1";
       const core = window.SupraversoPCP || {};
 
       let sessaoAtiva = null;
       let produtosCache = [];
       let fichasCache = [];
       let itensLinhaCache = [];
+      let pedidosNfCache = [];
+      let pedidoNfSelecionadoId = null;
+      let mostrarHistoricoEmitidas = false;
 
       const els = {
         btnTema: document.getElementById("btnTema"),
@@ -499,7 +730,38 @@
         btnSalvarTodosPrecos: document.getElementById("btnSalvarTodosPrecos"),
         btnRecarregarTudo: document.getElementById("btnRecarregarTudo"),
         tbodyProdutos: document.getElementById("tbodyProdutos"),
-        msgProdutos: document.getElementById("msgProdutos")
+        msgProdutos: document.getElementById("msgProdutos"),
+        filtroClienteNf: document.getElementById("filtroClienteNf"),
+        filtroMesNf: document.getElementById("filtroMesNf"),
+        btnLimparFiltrosNf: document.getElementById("btnLimparFiltrosNf"),
+        btnNovaFichaNfPcp: document.getElementById("btnNovaFichaNfPcp"),
+        btnAlternarHistoricoNf: document.getElementById("btnAlternarHistoricoNf"),
+        tbodyNotasPendentes: document.getElementById("tbodyNotasPendentes"),
+        secNotasEmitidas: document.getElementById("secNotasEmitidas"),
+        tbodyNotasEmitidas: document.getElementById("tbodyNotasEmitidas"),
+        msgNotasNf: document.getElementById("msgNotasNf"),
+        fichaNfTitulo: document.getElementById("fichaNfTitulo"),
+        pcpNfNumero: document.getElementById("pcpNfNumero"),
+        pcpNfData: document.getElementById("pcpNfData"),
+        pcpNfTipoDoc: document.getElementById("pcpNfTipoDoc"),
+        pcpNfStatus: document.getElementById("pcpNfStatus"),
+        pcpNfCliente: document.getElementById("pcpNfCliente"),
+        pcpNfCpfCnpj: document.getElementById("pcpNfCpfCnpj"),
+        pcpNfIe: document.getElementById("pcpNfIe"),
+        pcpNfCep: document.getElementById("pcpNfCep"),
+        pcpNfCidadeUf: document.getElementById("pcpNfCidadeUf"),
+        pcpNfContato: document.getElementById("pcpNfContato"),
+        pcpNfPagamento: document.getElementById("pcpNfPagamento"),
+        pcpNfEndereco: document.getElementById("pcpNfEndereco"),
+        pcpNfChaveNumero: document.getElementById("pcpNfChaveNumero"),
+        pcpNfItensBody: document.getElementById("pcpNfItensBody"),
+        pcpNfObs: document.getElementById("pcpNfObs"),
+        pcpNfTotalResumo: document.getElementById("pcpNfTotalResumo"),
+        btnSalvarFichaNfPcp: document.getElementById("btnSalvarFichaNfPcp"),
+        btnCopiarSebrae: document.getElementById("btnCopiarSebrae"),
+        btnExportarCsvSebrae: document.getElementById("btnExportarCsvSebrae"),
+        btnExportarJsonSebrae: document.getElementById("btnExportarJsonSebrae"),
+        btnMarcarComoEmitidaPcp: document.getElementById("btnMarcarComoEmitidaPcp")
       };
 
       function lerTemaSalvo() {
@@ -540,6 +802,12 @@
       function fmtMoeda(v) {
         if (typeof core.formatarMoeda === "function") return core.formatarMoeda(v);
         return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      }
+
+      function setMsg(el, txt, tipo = "") {
+        if (!el) return;
+        el.textContent = txt || "";
+        el.className = "msg" + (tipo ? " " + tipo : "");
       }
 
       function salvarCacheCampos(url, anonKey, email) {
@@ -609,7 +877,7 @@
         if (els.btnBloquear) els.btnBloquear.classList.add("hidden");
         if (els.lockScreen) els.lockScreen.classList.remove("hidden");
         preencherEPersistirConexao();
-        if (els.pcpHeaderSub) els.pcpHeaderSub.textContent = "15 Páginas • Catálogo da Linha & Preços de Referência • Bloqueado";
+        if (els.pcpHeaderSub) els.pcpHeaderSub.textContent = "15 Páginas • Catálogo da Linha, Pedidos NF & Preços • Bloqueado";
         if (els.lockMsg) {
           els.lockMsg.textContent = "Sessão do PCP bloqueada com segurança.";
           els.lockMsg.className = "msg";
@@ -620,6 +888,593 @@
         els.btnBloquear.addEventListener("click", bloquearSessaoLocal);
       }
 
+      // --- LÓGICA DE PEDIDOS DE NF (CRM -> PCP -> EMISSOR SEBRAE) ---
+      function lerPedidosNfLocais() {
+        try {
+          const raw = localStorage.getItem(PEDIDOS_NF_KEY);
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function salvarPedidosNfLocais(arr) {
+        try {
+          localStorage.setItem(PEDIDOS_NF_KEY, JSON.stringify(Array.isArray(arr) ? arr : []));
+        } catch (_) {}
+      }
+
+      function extrairNcmItem(it) {
+        if (!it) return "";
+        if (it.ncm) return String(it.ncm).trim();
+        const match = String(it.cfop_ncm || "").match(/\b\d{8}\b/);
+        return match ? match[0] : String(it.cfop_ncm || "").trim();
+      }
+
+      function normalizarPedidoNf(raw) {
+        const itensRaw = Array.isArray(raw.itens) ? raw.itens : (Array.isArray(raw.itens_json) ? raw.itens_json : []);
+        const itens = itensRaw.map(it => {
+          const qtd = Number(it.qtd || it.quantidade || 1) || 0;
+          const unit = Number(it.valor_unit || it.preco_unitario || 0) || 0;
+          const desc = Number(it.desconto || 0) || 0;
+          return {
+            descricao: it.descricao || it.nome || "Item",
+            sku_pcp: it.sku_pcp || it.codigo || "",
+            ncm: extrairNcmItem(it),
+            unidade: it.unidade || "UN",
+            qtd,
+            valor_unit: unit,
+            desconto: desc
+          };
+        });
+
+        const somaItens = itens.reduce((acc, it) => acc + Math.max(0, it.qtd * it.valor_unit - it.desconto), 0);
+        const frete = Number(raw.frete_valor || 0) || 0;
+        const descGeral = Number(raw.desconto_geral || 0) || 0;
+        const totalCalc = raw.valor_total !== undefined && raw.valor_total !== null
+          ? Number(raw.valor_total) || 0
+          : Math.max(0, somaItens - descGeral + frete);
+
+        const statusRaw = String(raw.status_nf || raw.status || "Aguardando emissão").trim();
+        const emitida = /emitid/i.test(statusRaw);
+
+        return {
+          id: String(raw.id || `nf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`),
+          numero_pedido: raw.numero_pedido || "PED-SEM-NUM",
+          data_pedido: (raw.data_pedido || new Date().toISOString().slice(0, 10)).slice(0, 10),
+          tipo_documento: raw.tipo_documento || "NF-e (Produto)",
+          status_nf: emitida ? "NF Emitida" : (statusRaw || "Aguardando emissão"),
+          emitida,
+          cliente_nome: raw.cliente_nome || "Destinatário não informado",
+          cpf_cnpj: raw.cpf_cnpj || "",
+          inscricao_estadual: raw.inscricao_estadual || "",
+          cep: raw.cep || "",
+          cidade_uf: raw.cidade_uf || "",
+          contato_nf: raw.contato_nf || "",
+          endereco: raw.endereco || "",
+          forma_pagamento: raw.forma_pagamento || "PIX",
+          condicao_pagamento: raw.condicao_pagamento || "",
+          frete_valor: frete,
+          desconto_geral: descGeral,
+          valor_total: totalCalc,
+          chave_nf: raw.chave_nf || "",
+          observacoes: raw.observacoes || "",
+          itens
+        };
+      }
+
+      async function carregarPedidosNf() {
+        const locais = lerPedidosNfLocais().map(normalizarPedidoNf);
+        let remotos = [];
+
+        if (sessaoAtiva && typeof core.buscarTabelaPcp === "function") {
+          try {
+            const dados = await core.buscarTabelaPcp(sessaoAtiva, "pedidos_nf", "order=criado_em.desc&limit=100");
+            if (Array.isArray(dados)) {
+              remotos = dados.map(normalizarPedidoNf);
+            }
+          } catch (_) {
+            // Tabela opcional / não criada ainda: usa base local com segurança
+          }
+        }
+
+        const mapa = new Map();
+        remotos.forEach(p => mapa.set(String(p.numero_pedido || p.id), p));
+        locais.forEach(p => mapa.set(String(p.numero_pedido || p.id), p));
+
+        pedidosNfCache = Array.from(mapa.values());
+        renderizarListasNotasNf();
+
+        if (!pedidoNfSelecionadoId) {
+          const primeiraPendente = pedidosNfCache.find(p => !p.emitida) || pedidosNfCache[0] || null;
+          if (primeiraPendente) {
+            carregarPedidoNaFichaPcp(primeiraPendente.id);
+          } else {
+            prepararNovaFichaNfPcp();
+          }
+        } else {
+          renderizarItensFichaPcp();
+        }
+      }
+
+      function obterPedidosFiltrados() {
+        const termo = (els.filtroClienteNf?.value || "").trim().toLowerCase();
+        const mes = (els.filtroMesNf?.value || "").trim();
+
+        return pedidosNfCache.filter(p => {
+          if (mes && !String(p.data_pedido || "").startsWith(mes)) return false;
+          if (termo) {
+            const alvo = [
+              p.numero_pedido,
+              p.cliente_nome,
+              p.cpf_cnpj,
+              p.cidade_uf,
+              p.tipo_documento,
+              p.forma_pagamento
+            ].join(" ").toLowerCase();
+            if (!alvo.includes(termo)) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderizarListasNotasNf() {
+        const filtrados = obterPedidosFiltrados();
+        const pendentes = filtrados.filter(p => !p.emitida);
+        const emitidas = filtrados.filter(p => p.emitida);
+        const totalEmitidasGeral = pedidosNfCache.filter(p => p.emitida).length;
+
+        if (els.btnAlternarHistoricoNf) {
+          els.btnAlternarHistoricoNf.textContent = mostrarHistoricoEmitidas
+            ? `Ocultar notas já feitas (${totalEmitidasGeral})`
+            : `Exibir notas já feitas (${totalEmitidasGeral})`;
+        }
+
+        if (els.tbodyNotasPendentes) {
+          if (!pendentes.length) {
+            els.tbodyNotasPendentes.innerHTML = `
+              <tr>
+                <td colspan="7" style="color: var(--muted);">
+                  Nenhuma nota a ser feita encontrada para o filtro atual.
+                </td>
+              </tr>
+            `;
+          } else {
+            els.tbodyNotasPendentes.innerHTML = pendentes.map(p => {
+              const pagTxt = [p.forma_pagamento, p.condicao_pagamento].filter(Boolean).join(" • ");
+              return `
+                <tr data-nf-id="${esc(p.id)}">
+                  <td>
+                    <strong>${esc(p.numero_pedido)}</strong><br/>
+                    <span class="sub-valor">${esc(p.data_pedido)}</span>
+                  </td>
+                  <td>
+                    <strong>${esc(p.cliente_nome)}</strong><br/>
+                    <span class="sub-valor">${esc(p.cpf_cnpj || "Sem CPF/CNPJ")}</span>
+                  </td>
+                  <td>${esc(p.tipo_documento)}</td>
+                  <td>${esc(pagTxt || "—")}</td>
+                  <td><strong>${fmtMoeda(p.valor_total)}</strong></td>
+                  <td><span class="badge badge-warn">${esc(p.status_nf)}</span></td>
+                  <td style="white-space: nowrap;">
+                    <button type="button" class="btn" data-nf-acao="abrir" data-id="${esc(p.id)}">Conferir / NCM</button>
+                    <button type="button" class="btn btn-primary" data-nf-acao="sebrae" data-id="${esc(p.id)}">Copiar Sebrae</button>
+                    <button type="button" class="btn btn-success" data-nf-acao="emitir" data-id="${esc(p.id)}">Marcar Emitida</button>
+                  </td>
+                </tr>
+              `;
+            }).join("");
+          }
+        }
+
+        if (els.secNotasEmitidas) {
+          const temFiltroAtivo = Boolean((els.filtroClienteNf?.value || "").trim() || (els.filtroMesNf?.value || "").trim());
+          const deveMostrarEmitidas = mostrarHistoricoEmitidas || temFiltroAtivo;
+          els.secNotasEmitidas.classList.toggle("hidden", !deveMostrarEmitidas);
+
+          if (deveMostrarEmitidas && els.tbodyNotasEmitidas) {
+            if (!emitidas.length) {
+              els.tbodyNotasEmitidas.innerHTML = `
+                <tr>
+                  <td colspan="6" style="color: var(--muted);">
+                    Nenhuma nota já feita corresponde ao filtro selecionado.
+                  </td>
+                </tr>
+              `;
+            } else {
+              els.tbodyNotasEmitidas.innerHTML = emitidas.map(p => `
+                <tr>
+                  <td>
+                    <strong>${esc(p.numero_pedido)}</strong><br/>
+                    <span class="sub-valor">${esc(p.data_pedido)}</span>
+                  </td>
+                  <td>
+                    <strong>${esc(p.cliente_nome)}</strong><br/>
+                    <span class="sub-valor">${esc(p.cpf_cnpj || "Sem CPF/CNPJ")}</span>
+                  </td>
+                  <td>${esc(p.tipo_documento)}</td>
+                  <td><strong>${fmtMoeda(p.valor_total)}</strong></td>
+                  <td>${esc(p.chave_nf || p.observacoes || "Emitida")}</td>
+                  <td style="white-space: nowrap;">
+                    <button type="button" class="btn" data-nf-acao="abrir" data-id="${esc(p.id)}">Ver ficha</button>
+                    <button type="button" class="btn" data-nf-acao="sebrae" data-id="${esc(p.id)}">Copiar Sebrae</button>
+                  </td>
+                </tr>
+              `).join("");
+            }
+          }
+        }
+      }
+
+      function renderizarItensFichaPcp() {
+        if (!els.pcpNfItensBody) return;
+        const ped = pedidosNfCache.find(p => String(p.id) === String(pedidoNfSelecionadoId));
+        const itens = ped && Array.isArray(ped.itens) ? ped.itens : [];
+
+        if (!itens.length) {
+          els.pcpNfItensBody.innerHTML = `
+            <tr><td colspan="8" style="color: var(--muted);">Nenhum item nesta ficha de NF.</td></tr>
+          `;
+          if (els.pcpNfTotalResumo) els.pcpNfTotalResumo.textContent = `Total Líquido NF: ${fmtMoeda(0)}`;
+          return;
+        }
+
+        let somaItens = 0;
+        els.pcpNfItensBody.innerHTML = itens.map((it, idx) => {
+          const qtd = Number(it.qtd || 0);
+          const unit = Number(it.valor_unit || 0);
+          const desc = Number(it.desconto || 0);
+          const sub = Math.max(0, qtd * unit - desc);
+          somaItens += sub;
+
+          return `
+            <tr data-nf-item-idx="${idx}">
+              <td>
+                <input type="text" class="input-inline" style="width:190px;" data-item-campo="descricao" value="${esc(it.descricao)}" />
+              </td>
+              <td>
+                <input type="text" class="input-inline" style="width:96px;" data-item-campo="sku_pcp" value="${esc(it.sku_pcp)}" placeholder="SKU" />
+              </td>
+              <td>
+                <input type="text" class="input-inline" style="width:104px;" data-item-campo="ncm" value="${esc(it.ncm)}" placeholder="Ex.: 33049990" />
+              </td>
+              <td>
+                <input type="text" class="input-inline" style="width:56px;" data-item-campo="unidade" value="${esc(it.unidade || "UN")}" />
+              </td>
+              <td>
+                <input type="number" step="0.01" min="0" class="input-inline" style="width:72px;" data-item-campo="qtd" value="${qtd}" />
+              </td>
+              <td>
+                <input type="number" step="0.01" min="0" class="input-inline" style="width:92px;" data-item-campo="valor_unit" value="${unit.toFixed(2)}" />
+              </td>
+              <td>
+                <input type="number" step="0.01" min="0" class="input-inline" style="width:82px;" data-item-campo="desconto" value="${desc.toFixed(2)}" />
+              </td>
+              <td><strong class="nf-item-sub-cell">${fmtMoeda(sub)}</strong></td>
+            </tr>
+          `;
+        }).join("");
+
+        const totalFinal = ped && Number(ped.valor_total) > 0 ? Number(ped.valor_total) : somaItens;
+        if (els.pcpNfTotalResumo) {
+          els.pcpNfTotalResumo.textContent = `Total Líquido NF: ${fmtMoeda(totalFinal)}`;
+        }
+      }
+
+      function carregarPedidoNaFichaPcp(id) {
+        const ped = pedidosNfCache.find(p => String(p.id) === String(id));
+        if (!ped) return;
+        pedidoNfSelecionadoId = ped.id;
+
+        if (els.fichaNfTitulo) els.fichaNfTitulo.textContent = `Ficha da NF — ${ped.numero_pedido} (${ped.cliente_nome})`;
+        if (els.pcpNfNumero) els.pcpNfNumero.value = ped.numero_pedido || "";
+        if (els.pcpNfData) els.pcpNfData.value = ped.data_pedido || new Date().toISOString().slice(0, 10);
+        if (els.pcpNfTipoDoc) els.pcpNfTipoDoc.value = ped.tipo_documento || "NF-e (Produto)";
+        if (els.pcpNfStatus) els.pcpNfStatus.value = ped.emitida ? "NF Emitida" : (ped.status_nf || "Aguardando emissão");
+        if (els.pcpNfCliente) els.pcpNfCliente.value = ped.cliente_nome || "";
+        if (els.pcpNfCpfCnpj) els.pcpNfCpfCnpj.value = ped.cpf_cnpj || "";
+        if (els.pcpNfIe) els.pcpNfIe.value = ped.inscricao_estadual || "";
+        if (els.pcpNfCep) els.pcpNfCep.value = ped.cep || "";
+        if (els.pcpNfCidadeUf) els.pcpNfCidadeUf.value = ped.cidade_uf || "";
+        if (els.pcpNfContato) els.pcpNfContato.value = ped.contato_nf || "";
+        if (els.pcpNfPagamento) {
+          els.pcpNfPagamento.value = [ped.forma_pagamento, ped.condicao_pagamento].filter(Boolean).join(" - ");
+        }
+        if (els.pcpNfEndereco) els.pcpNfEndereco.value = ped.endereco || "";
+        if (els.pcpNfChaveNumero) els.pcpNfChaveNumero.value = ped.chave_nf || "";
+        if (els.pcpNfObs) els.pcpNfObs.value = ped.observacoes || "";
+
+        renderizarItensFichaPcp();
+      }
+
+      function prepararNovaFichaNfPcp() {
+        const novoId = `loc_nf_${Date.now()}`;
+        const seq = String(pedidosNfCache.length + 1).padStart(3, "0");
+        const ano = new Date().getFullYear();
+        const novo = normalizarPedidoNf({
+          id: novoId,
+          numero_pedido: `PED-${ano}-${seq}`,
+          data_pedido: new Date().toISOString().slice(0, 10),
+          tipo_documento: "NF-e (Produto)",
+          status_nf: "Aguardando emissão",
+          cliente_nome: "",
+          itens: [{ descricao: "", sku_pcp: "", ncm: "", unidade: "UN", qtd: 1, valor_unit: 0, desconto: 0 }]
+        });
+        pedidosNfCache.unshift(novo);
+        salvarPedidosNfLocais(pedidosNfCache);
+        carregarPedidoNaFichaPcp(novo.id);
+        renderizarListasNotasNf();
+        setMsg(els.msgNotasNf, "Nova ficha de NF criada com campos vazios para preenchimento e exportação ao Sebrae.", "msg-ok");
+      }
+
+      function coletarFichaAtualPcp(forcarEmitida = null) {
+        const base = pedidosNfCache.find(p => String(p.id) === String(pedidoNfSelecionadoId)) || normalizarPedidoNf({});
+        const itensColetados = [];
+        let somaBrutaLiquida = 0;
+
+        if (els.pcpNfItensBody) {
+          els.pcpNfItensBody.querySelectorAll("tr[data-nf-item-idx]").forEach(tr => {
+            const desc = tr.querySelector('[data-item-campo="descricao"]')?.value.trim() || "";
+            const sku = tr.querySelector('[data-item-campo="sku_pcp"]')?.value.trim() || "";
+            const ncm = tr.querySelector('[data-item-campo="ncm"]')?.value.trim() || "";
+            const unid = tr.querySelector('[data-item-campo="unidade"]')?.value.trim() || "UN";
+            const qtd = Number(tr.querySelector('[data-item-campo="qtd"]')?.value || 0);
+            const unit = Number(tr.querySelector('[data-item-campo="valor_unit"]')?.value || 0);
+            const desconto = Number(tr.querySelector('[data-item-campo="desconto"]')?.value || 0);
+            const sub = Math.max(0, qtd * unit - desconto);
+
+            if (desc || qtd > 0 || unit > 0 || ncm) {
+              somaBrutaLiquida += sub;
+              itensColetados.push({
+                descricao: desc || "Item",
+                sku_pcp: sku,
+                ncm,
+                unidade: unid,
+                qtd,
+                valor_unit: unit,
+                desconto
+              });
+            }
+          });
+        }
+
+        const statusSelecionado = forcarEmitida === true
+          ? "NF Emitida"
+          : (els.pcpNfStatus?.value || base.status_nf || "Aguardando emissão");
+        const emitida = forcarEmitida === true ? true : /emitid/i.test(statusSelecionado);
+
+        return {
+          ...base,
+          id: base.id || `loc_nf_${Date.now()}`,
+          numero_pedido: (els.pcpNfNumero?.value || "").trim() || base.numero_pedido,
+          data_pedido: (els.pcpNfData?.value || "").trim() || base.data_pedido,
+          tipo_documento: els.pcpNfTipoDoc?.value || base.tipo_documento,
+          status_nf: emitida ? "NF Emitida" : statusSelecionado,
+          emitida,
+          cliente_nome: (els.pcpNfCliente?.value || "").trim(),
+          cpf_cnpj: (els.pcpNfCpfCnpj?.value || "").trim(),
+          inscricao_estadual: (els.pcpNfIe?.value || "").trim(),
+          cep: (els.pcpNfCep?.value || "").trim(),
+          cidade_uf: (els.pcpNfCidadeUf?.value || "").trim(),
+          contato_nf: (els.pcpNfContato?.value || "").trim(),
+          forma_pagamento: (els.pcpNfPagamento?.value || "").trim(),
+          condicao_pagamento: "",
+          endereco: (els.pcpNfEndereco?.value || "").trim(),
+          chave_nf: (els.pcpNfChaveNumero?.value || "").trim(),
+          observacoes: (els.pcpNfObs?.value || "").trim(),
+          itens: itensColetados.length ? itensColetados : base.itens,
+          valor_total: somaBrutaLiquida > 0 ? somaBrutaLiquida : (Number(base.valor_total) || 0)
+        };
+      }
+
+      function persistirPedidoAtualNoCache(pedAtualizado) {
+        const idx = pedidosNfCache.findIndex(p => String(p.id) === String(pedAtualizado.id));
+        if (idx >= 0) {
+          pedidosNfCache[idx] = pedAtualizado;
+        } else {
+          pedidosNfCache.unshift(pedAtualizado);
+        }
+        pedidoNfSelecionadoId = pedAtualizado.id;
+        salvarPedidosNfLocais(pedidosNfCache);
+        renderizarListasNotasNf();
+        carregarPedidoNaFichaPcp(pedAtualizado.id);
+      }
+
+      function montarTextoSebrae(ped) {
+        const linhasItens = (ped.itens || []).map((it, i) => {
+          const sub = Math.max(0, (Number(it.qtd) || 0) * (Number(it.valor_unit) || 0) - (Number(it.desconto) || 0));
+          return [
+            `Item ${i + 1}: ${it.descricao}`,
+            `  SKU/Cód.: ${it.sku_pcp || "—"} | NCM: ${it.ncm || "INFORMAR NCM"} | Unid.: ${it.unidade || "UN"}`,
+            `  Qtd: ${it.qtd} | Vlr Unit: ${fmtMoeda(it.valor_unit)} | Desc: ${fmtMoeda(it.desconto)} | Total Item: ${fmtMoeda(sub)}`
+          ].join("\n");
+        }).join("\n");
+
+        return [
+          `=== DADOS PARA EMISSÃO NF-E (SEBRAE) ===`,
+          `Pedido: ${ped.numero_pedido} | Data: ${ped.data_pedido} | Tipo: ${ped.tipo_documento}`,
+          `--- DESTINATÁRIO ---`,
+          `Nome / Razão Social: ${ped.cliente_nome || "—"}`,
+          `CPF / CNPJ: ${ped.cpf_cnpj || "—"} | IE: ${ped.inscricao_estadual || "—"}`,
+          `Endereço: ${ped.endereco || "—"} | CEP: ${ped.cep || "—"} | Município/UF: ${ped.cidade_uf || "—"}`,
+          `Contato / E-mail XML: ${ped.contato_nf || "—"}`,
+          `--- ITENS ---`,
+          linhasItens || "(Sem itens)",
+          `--- PAGAMENTO & OBSERVAÇÕES ---`,
+          `Pagamento / Banco: ${ped.forma_pagamento || "—"}`,
+          `Total Líquido: ${fmtMoeda(ped.valor_total)}`,
+          ped.chave_nf ? `Ref. NF / Chave: ${ped.chave_nf}` : "",
+          ped.observacoes ? `Observações: ${ped.observacoes}` : ""
+        ].filter(Boolean).join("\n");
+      }
+
+      async function copiarDadosParaSebraePorId(id) {
+        if (id) carregarPedidoNaFichaPcp(id);
+        const ped = coletarFichaAtualPcp();
+        const texto = montarTextoSebrae(ped);
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(texto);
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = texto;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+          }
+          setMsg(els.msgNotasNf, `Dados do pedido ${ped.numero_pedido} copiados no formato de apoio ao Emissor NF-e do Sebrae.`, "msg-ok");
+        } catch (err) {
+          setMsg(els.msgNotasNf, `Falha ao copiar dados para o Sebrae: ${err.message}`, "msg-err");
+        }
+      }
+
+      function exportarCsvSebrae() {
+        const ped = coletarFichaAtualPcp();
+        const cols = [
+          "numero_pedido", "data_pedido", "tipo_documento", "cliente_nome", "cpf_cnpj",
+          "inscricao_estadual", "endereco", "cep", "cidade_uf", "contato_nf",
+          "pagamento", "item_seq", "descricao", "sku", "ncm", "unidade",
+          "quantidade", "valor_unitario", "desconto", "total_item", "total_pedido", "observacoes"
+        ];
+        const escapeCsv = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+        const rows = [cols.map(escapeCsv).join(";")];
+        const itens = ped.itens && ped.itens.length ? ped.itens : [{}];
+
+        itens.forEach((it, i) => {
+          const qtd = Number(it.qtd || 0);
+          const unit = Number(it.valor_unit || 0);
+          const desc = Number(it.desconto || 0);
+          const sub = Math.max(0, qtd * unit - desc);
+          rows.push([
+            ped.numero_pedido, ped.data_pedido, ped.tipo_documento, ped.cliente_nome,
+            ped.cpf_cnpj, ped.inscricao_estadual, ped.endereco, ped.cep, ped.cidade_uf,
+            ped.contato_nf, ped.forma_pagamento, i + 1, it.descricao || "", it.sku_pcp || "",
+            it.ncm || "", it.unidade || "UN", qtd, unit.toFixed(2), desc.toFixed(2),
+            sub.toFixed(2), Number(ped.valor_total || 0).toFixed(2), ped.observacoes
+          ].map(escapeCsv).join(";"));
+        });
+
+        const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `sebrae_nfe_${(ped.numero_pedido || "pedido").replace(/[^a-zA-Z0-9_-]/g, "_")}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        setMsg(els.msgNotasNf, `CSV estruturado para o Sebrae gerado (${ped.numero_pedido}).`, "msg-ok");
+      }
+
+      function exportarJsonSebrae() {
+        const ped = coletarFichaAtualPcp();
+        const blob = new Blob([JSON.stringify(ped, null, 2)], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `sebrae_nfe_${(ped.numero_pedido || "pedido").replace(/[^a-zA-Z0-9_-]/g, "_")}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        setMsg(els.msgNotasNf, `JSON da NF (${ped.numero_pedido}) exportado.`, "msg-ok");
+      }
+
+      if (els.pcpNfItensBody) {
+        els.pcpNfItensBody.addEventListener("input", (e) => {
+          const tr = e.target.closest("tr[data-nf-item-idx]");
+          if (!tr) return;
+          const qtd = Number(tr.querySelector('[data-item-campo="qtd"]')?.value || 0);
+          const unit = Number(tr.querySelector('[data-item-campo="valor_unit"]')?.value || 0);
+          const desc = Number(tr.querySelector('[data-item-campo="desconto"]')?.value || 0);
+          const sub = Math.max(0, qtd * unit - desc);
+          const cell = tr.querySelector(".nf-item-sub-cell");
+          if (cell) cell.textContent = fmtMoeda(sub);
+        });
+      }
+
+      if (els.btnSalvarFichaNfPcp) {
+        els.btnSalvarFichaNfPcp.addEventListener("click", () => {
+          const atualizado = coletarFichaAtualPcp();
+          persistirPedidoAtualNoCache(atualizado);
+          setMsg(els.msgNotasNf, `Ficha ${atualizado.numero_pedido} salva com NCM e dados atualizados.`, "msg-ok");
+        });
+      }
+
+      if (els.btnMarcarComoEmitidaPcp) {
+        els.btnMarcarComoEmitidaPcp.addEventListener("click", () => {
+          const emitida = coletarFichaAtualPcp(true);
+          persistirPedidoAtualNoCache(emitida);
+          setMsg(els.msgNotasNf, `Pedido ${emitida.numero_pedido} marcado como NF Emitida e movido para o histórico (oculto por padrão).`, "msg-ok");
+        });
+      }
+
+      if (els.btnCopiarSebrae) {
+        els.btnCopiarSebrae.addEventListener("click", () => copiarDadosParaSebraePorId(pedidoNfSelecionadoId));
+      }
+
+      if (els.btnExportarCsvSebrae) {
+        els.btnExportarCsvSebrae.addEventListener("click", exportarCsvSebrae);
+      }
+
+      if (els.btnExportarJsonSebrae) {
+        els.btnExportarJsonSebrae.addEventListener("click", exportarJsonSebrae);
+      }
+
+      if (els.btnNovaFichaNfPcp) {
+        els.btnNovaFichaNfPcp.addEventListener("click", prepararNovaFichaNfPcp);
+      }
+
+      if (els.btnAlternarHistoricoNf) {
+        els.btnAlternarHistoricoNf.addEventListener("click", () => {
+          mostrarHistoricoEmitidas = !mostrarHistoricoEmitidas;
+          renderizarListasNotasNf();
+        });
+      }
+
+      [els.filtroClienteNf, els.filtroMesNf].forEach(inp => {
+        if (inp) inp.addEventListener("input", renderizarListasNotasNf);
+        if (inp) inp.addEventListener("change", renderizarListasNotasNf);
+      });
+
+      if (els.btnLimparFiltrosNf) {
+        els.btnLimparFiltrosNf.addEventListener("click", () => {
+          if (els.filtroClienteNf) els.filtroClienteNf.value = "";
+          if (els.filtroMesNf) els.filtroMesNf.value = "";
+          renderizarListasNotasNf();
+        });
+      }
+
+      function tratarAcaoTabelaNf(e) {
+        const btn = e.target.closest("button[data-nf-acao]");
+        if (!btn) return;
+        const acao = btn.getAttribute("data-nf-acao");
+        const id = btn.getAttribute("data-id");
+        if (!id) return;
+
+        if (acao === "abrir") {
+          carregarPedidoNaFichaPcp(id);
+          setMsg(els.msgNotasNf, `Ficha do pedido carregada para conferência e preenchimento de NCM.`, "msg-ok");
+        } else if (acao === "sebrae") {
+          copiarDadosParaSebraePorId(id);
+        } else if (acao === "emitir") {
+          carregarPedidoNaFichaPcp(id);
+          const emitida = coletarFichaAtualPcp(true);
+          persistirPedidoAtualNoCache(emitida);
+          setMsg(els.msgNotasNf, `Pedido ${emitida.numero_pedido} marcado como NF Emitida e ocultado da fila padrão.`, "msg-ok");
+        }
+      }
+
+      if (els.tbodyNotasPendentes) {
+        els.tbodyNotasPendentes.addEventListener("click", tratarAcaoTabelaNf);
+      }
+      if (els.tbodyNotasEmitidas) {
+        els.tbodyNotasEmitidas.addEventListener("click", tratarAcaoTabelaNf);
+      }
+
+      // --- CATÁLOGO DE PRODUTOS E PREÇOS DE REFERÊNCIA (PCP) ---
       function calcularCustoFicha(produtoId) {
         const itens = fichasCache.filter((ft) => ft.produto_id === produtoId);
         if (!itens.length) return null;
@@ -766,10 +1621,9 @@
       async function carregarDados() {
         if (!sessaoAtiva || typeof core.buscarTabelaPcp !== "function") return;
         const seg = verificarSegurancaPagina();
-        if (els.msgProdutos) {
-          els.msgProdutos.textContent = "";
-          els.msgProdutos.className = "msg";
-        }
+        setMsg(els.msgProdutos, "");
+        await carregarPedidosNf();
+
         try {
           const [prods, fichas] = await Promise.all([
             core.buscarTabelaPcp(sessaoAtiva, "pcp_produtos", "order=sku.asc,criado_em.asc&limit=100"),
@@ -781,13 +1635,10 @@
           renderTabela();
           if (els.pcpSessaoInfo) {
             els.pcpSessaoInfo.textContent =
-              `${seg.motivo} • Usuário: ${sessaoAtiva.email || "Ativo"} • ${itensLinhaCache.length} produto(s) carregado(s) da linha (pcp_produtos + pcp_fichas_tecnicas)`;
+              `${seg.motivo} • Usuário: ${sessaoAtiva.email || "Ativo"} • ${itensLinhaCache.length} produto(s) da linha • ${pedidosNfCache.filter(p => !p.emitida).length} nota(s) pendente(s) p/ Sebrae`;
           }
         } catch (err) {
-          if (els.msgProdutos) {
-            els.msgProdutos.textContent = `Erro ao carregar produtos da linha: ${err.message}`;
-            els.msgProdutos.className = "msg msg-err";
-          }
+          setMsg(els.msgProdutos, `Erro ao carregar produtos da linha: ${err.message}`, "msg-err");
           renderTabela();
         }
       }
@@ -829,22 +1680,13 @@
           const btn = e.target.closest('button[data-acao="salvar-linha"]');
           if (!btn) return;
           const id = btn.getAttribute("data-id");
-          if (els.msgProdutos) {
-            els.msgProdutos.textContent = "Gravando preço por display e quantidade de kits no Supabase...";
-            els.msgProdutos.className = "msg";
-          }
+          setMsg(els.msgProdutos, "Gravando preço por display e quantidade de kits no Supabase...");
 
           try {
             await salvarItemLinha(id);
-            if (els.msgProdutos) {
-              els.msgProdutos.textContent = "Preço por display e quantidade de kits gravados em pcp_produtos.";
-              els.msgProdutos.className = "msg msg-ok";
-            }
+            setMsg(els.msgProdutos, "Preço por display e quantidade de kits gravados em pcp_produtos.", "msg-ok");
           } catch (err) {
-            if (els.msgProdutos) {
-              els.msgProdutos.textContent = `Erro ao gravar: ${err.message}`;
-              els.msgProdutos.className = "msg msg-err";
-            }
+            setMsg(els.msgProdutos, `Erro ao gravar: ${err.message}`, "msg-err");
           }
         });
       }
@@ -852,24 +1694,15 @@
       if (els.btnSalvarTodosPrecos) {
         els.btnSalvarTodosPrecos.addEventListener("click", async () => {
           if (!itensLinhaCache.length) return;
-          if (els.msgProdutos) {
-            els.msgProdutos.textContent = "Gravando todos os preços por display no Supabase...";
-            els.msgProdutos.className = "msg";
-          }
+          setMsg(els.msgProdutos, "Gravando todos os preços por display no Supabase...");
 
           try {
             for (const item of itensLinhaCache) {
               await salvarItemLinha(item.id);
             }
-            if (els.msgProdutos) {
-              els.msgProdutos.textContent = "Todos os preços por display e quantidades de kits foram gravados com sucesso.";
-              els.msgProdutos.className = "msg msg-ok";
-            }
+            setMsg(els.msgProdutos, "Todos os preços por display e quantidades de kits foram gravados com sucesso.", "msg-ok");
           } catch (err) {
-            if (els.msgProdutos) {
-              els.msgProdutos.textContent = `Erro ao gravar linha: ${err.message}`;
-              els.msgProdutos.className = "msg msg-err";
-            }
+            setMsg(els.msgProdutos, `Erro ao gravar linha: ${err.message}`, "msg-err");
           }
         });
       }
@@ -886,7 +1719,7 @@
         if (els.produtosApp) els.produtosApp.classList.remove("hidden");
         if (els.btnBloquear) els.btnBloquear.classList.remove("hidden");
         if (els.pcpHeaderSub) {
-          els.pcpHeaderSub.textContent = `15 Páginas • Catálogo da Linha & Preços • ${seg.motivo}`;
+          els.pcpHeaderSub.textContent = `15 Páginas • Catálogo, Pedidos NF & Preços • ${seg.motivo}`;
         }
         carregarDados();
       }
@@ -900,17 +1733,11 @@
           e.preventDefault();
           const seg = verificarSegurancaPagina();
           if (!seg.segura) {
-            if (els.lockMsg) {
-              els.lockMsg.textContent = seg.motivo;
-              els.lockMsg.className = "msg msg-err";
-            }
+            setMsg(els.lockMsg, seg.motivo, "msg-err");
             return;
           }
 
-          if (els.lockMsg) {
-            els.lockMsg.textContent = "Verificando segurança, autenticação e senha do PCP...";
-            els.lockMsg.className = "msg";
-          }
+          setMsg(els.lockMsg, "Verificando segurança, autenticação e senha do PCP...");
 
           if (els.sbUrl && !els.sbUrl.value.trim()) els.sbUrl.value = DEFAULT_SB_URL;
           if (els.sbAnonKey && !els.sbAnonKey.value.trim()) els.sbAnonKey.value = DEFAULT_SB_KEY;
@@ -934,13 +1761,10 @@
               throw new Error("Senha exclusiva do PCP inválida.");
             }
 
-            if (els.lockMsg) els.lockMsg.textContent = "";
+            setMsg(els.lockMsg, "");
             liberarConteudoProdutos(authCfg);
           } catch (err) {
-            if (els.lockMsg) {
-              els.lockMsg.textContent = err.message || "Não foi possível liberar o Catálogo de Produtos.";
-              els.lockMsg.className = "msg msg-err";
-            }
+            setMsg(els.lockMsg, err.message || "Não foi possível liberar o Catálogo de Produtos.", "msg-err");
           }
         });
       }
@@ -948,8 +1772,7 @@
       preencherEPersistirConexao();
       const segInicial = verificarSegurancaPagina();
       if (!segInicial.segura && els.lockMsg) {
-        els.lockMsg.textContent = segInicial.motivo;
-        els.lockMsg.className = "msg msg-err";
+        setMsg(els.lockMsg, segInicial.motivo, "msg-err");
       }
 
       const sessaoSalva = typeof core.lerSessaoSupabaseSalva === "function" ? core.lerSessaoSupabaseSalva() : null;
