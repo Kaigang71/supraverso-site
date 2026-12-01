@@ -124,6 +124,29 @@
       color: #fff;
     }
 
+    .btn-crm {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: #10b981;
+      color: #6ee7b7;
+    }
+
+    .btn-crm:hover {
+      background: #10b981;
+      border-color: #10b981;
+      color: #06281e;
+    }
+
+    body.light-theme .btn-crm {
+      background: rgba(5, 150, 105, 0.12);
+      border-color: #059669;
+      color: #065f46;
+    }
+
+    body.light-theme .btn-crm:hover {
+      background: #059669;
+      color: #ffffff;
+    }
+
     .btn-primary {
       background: var(--primary);
       border-color: var(--primary);
@@ -439,7 +462,7 @@
     }
   </style>
 </head>
-<body>
+<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/">
   <script src="config.js" onerror="void(0)"></script>
   <script src="pcp-core.js" onerror="void(0)"></script>
 
@@ -468,6 +491,7 @@
       <a href="reg-007.html" class="nav-link">REG-007 RT</a>
       <a href="custos-compras-fin-001.html" class="nav-link">FIN-001 Custos</a>
       <a href="ambi-001.html" class="nav-link">AMBI-001 Reversa</a>
+      <a href="https://www.supraverso.com.br/supraverso-crm/" data-pcp-url="https://www.supraverso.com.br/supraverso-pcp/" class="btn btn-crm" title="Ir para o Supraverso CRM">Ir para CRM</a>
       <button type="button" class="btn btn-primary" id="btnBackup">Backup</button>
       <button type="button" class="btn" id="btnTema" aria-label="Alternar tema claro e escuro">Tema: Escuro</button>
       <button type="button" class="btn btn-danger hidden" id="btnBloquear">Bloquear PCP</button>
@@ -527,6 +551,7 @@
           </p>
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <a href="https://www.supraverso.com.br/supraverso-crm/" class="btn btn-crm">Abrir Supraverso CRM</a>
           <button type="button" class="btn" id="btnAtualizarPainel">Atualizar dados</button>
           <button type="button" class="btn" id="btnAlternarTrocaSenha">Alterar senha do PCP</button>
         </div>
@@ -617,7 +642,10 @@
               <h3>3. Estoque, Pedidos &amp; Ordens de Produção</h3>
               <p>Acompanha saldos, pontos de reposição, pedidos vinculados ao CRM e execução das OPs.</p>
             </div>
-            <a href="operacao.html" class="btn">Abrir Operação PCP</a>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <a href="operacao.html" class="btn">Abrir Operação PCP</a>
+              <a href="https://www.supraverso.com.br/supraverso-crm/" class="btn btn-crm">Ir para CRM</a>
+            </div>
           </div>
 
           <div class="module-item pendente-amarelo">
