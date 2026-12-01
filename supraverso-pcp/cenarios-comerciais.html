@@ -55,6 +55,7 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
+    /* Cabeçalho estático (não fixo / sem position: sticky) */
     .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
@@ -64,9 +65,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      position: sticky;
-      top: 0;
-      z-index: 20;
+      position: static;
     }
 
     .brand {
@@ -143,6 +142,72 @@
       margin: 0 auto;
       padding: 18px 20px 36px;
     }
+
+    /* Tela de bloqueio / verificação de acesso */
+    .lock-wrapper {
+      max-width: 520px;
+      margin: 34px auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    body.light-theme .lock-wrapper {
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    .lock-wrapper h2 {
+      font-size: 20px;
+      margin-bottom: 6px;
+    }
+
+    .lock-wrapper p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      font-family: inherit;
+    }
+
+    .msg {
+      margin-top: 10px;
+      font-size: 12px;
+      min-height: 16px;
+    }
+
+    .msg-err { color: #f87171; }
+    .msg-ok { color: #4ade80; }
+    body.light-theme .msg-err { color: #dc2626; }
+    body.light-theme .msg-ok { color: #16a34a; }
 
     .legenda-bar {
       display: flex;
@@ -356,9 +421,13 @@
       border: 1px solid var(--amarelo-border);
       color: var(--text);
     }
+
+    .hidden {
+      display: none !important;
+    }
   </style>
 </head>
-<body>
+<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/">
   <script src="config.js" onerror="void(0)"></script>
   <script src="pcp-core.js" onerror="void(0)"></script>
 
@@ -367,7 +436,7 @@
       <span class="brand-badge">COM-001 • V03</span>
       <div>
         <div class="brand-title">SUPRAVERSO — ISOPRO SPRAY | CENÁRIOS COMERCIAIS, REGRA DE DISPLAY / PERSONALIZADO &amp; CONFERÊNCIA DE MARGENS</div>
-        <div class="brand-sub">15 Páginas • Integração dinâmica com pcp_produtos, pcp_fichas_tecnicas e pcp_custos_compras</div>
+        <div class="brand-sub" id="pcpSessaoInfo">15 Páginas • Verificando segurança e sessão do PCP...</div>
       </div>
     </div>
 
@@ -388,143 +457,205 @@
       <a href="custos-compras-fin-001.html" class="nav-link">FIN-001 Custos</a>
       <a href="ambi-001.html" class="nav-link">AMBI-001 Reversa</a>
       <button type="button" class="btn" id="btnTema">Tema: Escuro</button>
-      <button type="button" class="btn btn-danger" id="btnBloquear">Bloquear PCP</button>
+      <button type="button" class="btn btn-danger hidden" id="btnBloquear">Bloquear PCP</button>
     </nav>
   </header>
 
   <main class="container">
-    <div class="legenda-bar">
-      <span class="leg-pill"><span class="box-auto"></span> Automático (Banco / Fórmula)</span>
-      <span class="leg-pill"><span class="box-manual"></span> Parâmetro / Meta</span>
-      <span class="leg-pill"><span class="box-amarelo"></span> Pendente de Definição / Sem FT no Banco</span>
-      <button type="button" class="btn btn-primary" id="btnSincronizarBanco" style="margin-left:auto;">Sincronizar com Banco</button>
-      <button type="button" class="btn" id="btnRestaurarCom">Restaurar valores da planilha</button>
-    </div>
+    <!-- VERIFICAÇÃO DE ACESSO E SEGURANÇA DA PÁGINA -->
+    <section class="lock-wrapper" id="pcpLockScreen">
+      <h2>Acesso Restrito — Cenários Comerciais (COM-001)</h2>
+      <p>
+        Verificação de segurança ativa. Informe suas credenciais ou a <strong>senha exclusiva do PCP</strong>
+        para liberar a página com segurança (URL e chave pública pré-preenchidas e persistidas).
+      </p>
 
-    <div class="regra-banner">
-      REGRAS COMERCIAIS: (1) Linhas Normais (5 mL e 30 mL) são vendidas em conjunto com 1 Display A4 (Custo Conjunto = Qtd Kits × Custo Unitário + 1 Display). (2) Linha Personalizada / Kit vínculo (rotulagem parcial com marca do cliente) ainda não tem ficha técnica no banco — os itens sem definição/base fechada ficam em amarelo para orientação.
-    </div>
-
-    <div class="status-sync" id="statusSync">Carregando dados comerciais...</div>
-
-    <section class="card">
-      <div class="sec-banner">
-        <span>1. LEVANTAMENTO GERAL</span>
-        <span style="font-weight:500;">Custo de conjunto, preços de atacado e varejo</span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Linha Comercial</th>
-              <th>Modalidade</th>
-              <th class="num">Custo Prod. Unit. Kit (R$)</th>
-              <th class="num">Qtd. Kits / display</th>
-              <th>Alerta Pedido Mín.</th>
-              <th>Inclui Display?</th>
-              <th class="num">Custo Conjunto (R$)</th>
-              <th class="num">Preço Atacado KIT (R$)</th>
-              <th class="num">Preço Atacado Conj. (R$)</th>
-              <th class="num">Preço Varejo Conj. (R$)</th>
-              <th class="num">Varejo / Kit (R$)</th>
-            </tr>
-          </thead>
-          <tbody id="tbodyLevantamento"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="sec-banner">
-        <span>2. CONFERÊNCIA DE MARGENS UNITÁRIAS POR CONJUNTO E POR KIT (AUDITORIA ARITMÉTICA)</span>
-        <span style="font-weight:500;">Margem bruta e % sobre atacado</span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Linha Comercial</th>
-              <th class="num">Custo Conj. Calc. (R$)</th>
-              <th class="num">Atacado Conj. (R$)</th>
-              <th class="num">Margem Bruta Conj. (R$)</th>
-              <th class="num">Margem / Kit Atacado (R$)</th>
-              <th class="num">Margem / Kit Lucro* (%)</th>
-            </tr>
-          </thead>
-          <tbody id="tbodyMargens"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="sec-banner-navy">
-        <span>3. ATIVOS IMOBILIZADOS / EQUIPAMENTOS PASSIVOS &amp; RATEIO DE DEPRECIAÇÃO NA PRODUÇÃO / RT / CONTADOR</span>
-        <span style="font-weight:500;">Depreciação mensal e rateio por kit</span>
-      </div>
-      <div class="card-body">
-        <div class="cap-bar">
-          <label for="capMensal5ml">Capacidade Mensal (Kits) 5ml:</label>
-          <input type="number" id="capMensal5ml" min="1" step="1" value="600" />
-          <span style="font-size:12px;color:var(--muted);">Rateio por kit = Depreciação Mensal ÷ Capacidade Mensal</span>
+      <form id="pcpUnlockForm">
+        <div class="form-group">
+          <label for="sbUrl">URL do Projeto Supabase</label>
+          <input type="text" id="sbUrl" value="https://rtgcghxajmgqyvnlcarr.supabase.co" placeholder="https://xxxx.supabase.co" required />
         </div>
 
+        <div class="form-group">
+          <label for="sbAnonKey">Anon / Publishable Key do Supabase</label>
+          <input type="text" id="sbAnonKey" value="sb_publishable_n7ZAcxaJkmK0kH6hgMH6Rw_Bvy96jyG" placeholder="sb_publishable_..." required />
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="sbEmail">E-mail de Usuário Autenticado</label>
+            <input type="email" id="sbEmail" autocomplete="username" placeholder="usuario@dominio.com" required />
+          </div>
+
+          <div class="form-group">
+            <label for="sbPassword">Senha da Conta Supabase</label>
+            <input type="password" id="sbPassword" autocomplete="current-password" placeholder="••••••••" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="pcpAccessPassword">Senha Própria do PCP</label>
+          <input type="password" id="pcpAccessPassword" placeholder="Digite a senha exclusiva do PCP" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 11px;">
+          Verificar Segurança e Entrar no COM-001
+        </button>
+
+        <div id="lockMsg" class="msg"></div>
+      </form>
+    </section>
+
+    <!-- CONTEÚDO PROTEGIDO DO COM-001 -->
+    <section id="comContent" class="hidden">
+      <div class="legenda-bar">
+        <span class="leg-pill"><span class="box-auto"></span> Automático (Banco / Fórmula)</span>
+        <span class="leg-pill"><span class="box-manual"></span> Parâmetro / Meta</span>
+        <span class="leg-pill"><span class="box-amarelo"></span> Pendente de Definição / Sem FT no Banco</span>
+        <button type="button" class="btn btn-primary" id="btnSincronizarBanco" style="margin-left:auto;">Sincronizar com Banco</button>
+        <button type="button" class="btn" id="btnRestaurarCom">Restaurar valores da planilha</button>
+      </div>
+
+      <div class="regra-banner">
+        REGRAS COMERCIAIS: (1) Linhas Normais (5 mL e 30 mL) são vendidas em conjunto com 1 Display A4 (Custo Conjunto = Qtd Kits × Custo Unitário + 1 Display). (2) Linha Personalizada / Kit vínculo (rotulagem parcial com marca do cliente) ainda não tem ficha técnica no banco — os itens sem definição/base fechada ficam em amarelo para orientação.
+      </div>
+
+      <div class="status-sync" id="statusSync">Carregando dados comerciais...</div>
+
+      <section class="card">
+        <div class="sec-banner">
+          <span>1. LEVANTAMENTO GERAL</span>
+          <span style="font-weight:500;">Custo de conjunto, preços de atacado e varejo</span>
+        </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Equipamento / Ativo Passivo</th>
-                <th>Data Aquisição</th>
-                <th>NF / Doc.</th>
-                <th>Fornecedor</th>
-                <th class="num">Valor Aquisição (R$)</th>
-                <th class="num">Vida Útil (Meses)</th>
-                <th class="num">Depreciação Mensal (R$)</th>
-                <th class="num">Capacidade Mensal (Kits) 5ml</th>
-                <th>Uso / Processo Produtivo</th>
-                <th class="num">Rateio Deprec. / Kit (R$)</th>
+                <th>Linha Comercial</th>
+                <th>Modalidade</th>
+                <th class="num">Custo Prod. Unit. Kit (R$)</th>
+                <th class="num">Qtd. Kits / display</th>
+                <th>Alerta Pedido Mín.</th>
+                <th>Inclui Display?</th>
+                <th class="num">Custo Conjunto (R$)</th>
+                <th class="num">Preço Atacado KIT (R$)</th>
+                <th class="num">Preço Atacado Conj. (R$)</th>
+                <th class="num">Preço Varejo Conj. (R$)</th>
+                <th class="num">Varejo / Kit (R$)</th>
               </tr>
             </thead>
-            <tbody id="tbodyAtivosCom"></tbody>
+            <tbody id="tbodyLevantamento"></tbody>
           </table>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="card">
-      <div class="sec-banner-navy">
-        <span>4. METAS — MÊS 1</span>
-        <span style="font-weight:500;">Simulação de captação, dias e volume mensal de displays e kits</span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Linha Comercial</th>
-              <th class="num">captação p/dia</th>
-              <th class="num">QT DIAS</th>
-              <th class="num">Custo Conj. Calc. (R$)</th>
-              <th class="num">Atacado Conj. (R$)</th>
-              <th class="num">Margem Bruta Conj. (R$)</th>
-              <th class="num">Margem / Kit Atacado (R$)</th>
-              <th class="num">Margem / Kit Lucro* (%)</th>
-              <th class="num">QUANTIDADE DISPLAYS/MÊS</th>
-              <th class="num">QUANTIDADE KITS/MÊS</th>
-            </tr>
-          </thead>
-          <tbody id="tbodyMetas"></tbody>
-        </table>
-      </div>
+      <section class="card">
+        <div class="sec-banner">
+          <span>2. CONFERÊNCIA DE MARGENS UNITÁRIAS POR CONJUNTO E POR KIT (AUDITORIA ARITMÉTICA)</span>
+          <span style="font-weight:500;">Margem bruta e % sobre atacado</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Linha Comercial</th>
+                <th class="num">Custo Conj. Calc. (R$)</th>
+                <th class="num">Atacado Conj. (R$)</th>
+                <th class="num">Margem Bruta Conj. (R$)</th>
+                <th class="num">Margem / Kit Atacado (R$)</th>
+                <th class="num">Margem / Kit Lucro* (%)</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyMargens"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="sec-banner-navy">
+          <span>3. ATIVOS IMOBILIZADOS / EQUIPAMENTOS PASSIVOS &amp; RATEIO DE DEPRECIAÇÃO NA PRODUÇÃO / RT / CONTADOR</span>
+          <span style="font-weight:500;">Depreciação mensal e rateio por kit</span>
+        </div>
+        <div class="card-body">
+          <div class="cap-bar">
+            <label for="capMensal5ml">Capacidade Mensal (Kits) 5ml:</label>
+            <input type="number" id="capMensal5ml" min="1" step="1" value="600" />
+            <span style="font-size:12px;color:var(--muted);">Rateio por kit = Depreciação Mensal ÷ Capacidade Mensal</span>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Equipamento / Ativo Passivo</th>
+                  <th>Data Aquisição</th>
+                  <th>NF / Doc.</th>
+                  <th>Fornecedor</th>
+                  <th class="num">Valor Aquisição (R$)</th>
+                  <th class="num">Vida Útil (Meses)</th>
+                  <th class="num">Depreciação Mensal (R$)</th>
+                  <th class="num">Capacidade Mensal (Kits) 5ml</th>
+                  <th>Uso / Processo Produtivo</th>
+                  <th class="num">Rateio Deprec. / Kit (R$)</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyAtivosCom"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="sec-banner-navy">
+          <span>4. METAS — MÊS 1</span>
+          <span style="font-weight:500;">Simulação de captação, dias e volume mensal de displays e kits</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Linha Comercial</th>
+                <th class="num">captação p/dia</th>
+                <th class="num">QT DIAS</th>
+                <th class="num">Custo Conj. Calc. (R$)</th>
+                <th class="num">Atacado Conj. (R$)</th>
+                <th class="num">Margem Bruta Conj. (R$)</th>
+                <th class="num">Margem / Kit Atacado (R$)</th>
+                <th class="num">Margem / Kit Lucro* (%)</th>
+                <th class="num">QUANTIDADE DISPLAYS/MÊS</th>
+                <th class="num">QUANTIDADE KITS/MÊS</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyMetas"></tbody>
+          </table>
+        </div>
+      </section>
     </section>
   </main>
 
   <script>
     (function () {
+      const DEFAULT_SB_URL = "https://rtgcghxajmgqyvnlcarr.supabase.co";
+      const DEFAULT_SB_KEY = "sb_publishable_n7ZAcxaJkmK0kH6hgMH6Rw_Bvy96jyG";
+
       const TEMA_KEY = "supraverso_pcp_tema";
+      const FORM_CACHE_KEY = "supraverso_pcp_form_cache_v1";
       const STORAGE_KEY = "supraverso_pcp_com001_v3";
       const core = window.SupraversoPCP || {};
 
       const btnTema = document.getElementById("btnTema");
       const btnBloquear = document.getElementById("btnBloquear");
+      const lockScreen = document.getElementById("pcpLockScreen");
+      const comContent = document.getElementById("comContent");
+      const unlockForm = document.getElementById("pcpUnlockForm");
+      const sbUrl = document.getElementById("sbUrl");
+      const sbAnonKey = document.getElementById("sbAnonKey");
+      const sbEmail = document.getElementById("sbEmail");
+      const sbPassword = document.getElementById("sbPassword");
+      const pcpAccessPassword = document.getElementById("pcpAccessPassword");
+      const lockMsg = document.getElementById("lockMsg");
+      const pcpSessaoInfo = document.getElementById("pcpSessaoInfo");
+
       const btnRestaurarCom = document.getElementById("btnRestaurarCom");
       const btnSincronizarBanco = document.getElementById("btnSincronizarBanco");
       const capMensal5ml = document.getElementById("capMensal5ml");
@@ -558,11 +689,84 @@
         });
       }
 
+      function salvarCacheCampos(url, anonKey, email) {
+        const finalUrl = (url || "").trim() || DEFAULT_SB_URL;
+        const finalKey = (anonKey || "").trim() || DEFAULT_SB_KEY;
+        const finalEmail = (email || "").trim();
+        try {
+          localStorage.setItem(FORM_CACHE_KEY, JSON.stringify({
+            url: finalUrl,
+            anonKey: finalKey,
+            email: finalEmail
+          }));
+        } catch (_) {}
+        if (typeof core.salvarConfig === "function") {
+          core.salvarConfig(finalUrl, finalKey, finalEmail);
+        }
+      }
+
+      function lerCacheCampos() {
+        const globalCfg = window.SUPRAVERSO_PCP_CONFIG || {};
+        const salvoCore = typeof core.lerConfigSalva === "function" ? core.lerConfigSalva() : {};
+        let salvoLocal = {};
+        try {
+          salvoLocal = JSON.parse(localStorage.getItem(FORM_CACHE_KEY) || "{}") || {};
+        } catch (_) {}
+
+        return {
+          url: (salvoLocal.url || salvoCore.url || globalCfg.url || globalCfg.supabaseUrl || DEFAULT_SB_URL).trim(),
+          anonKey: (salvoLocal.anonKey || salvoCore.anonKey || globalCfg.anonKey || globalCfg.supabaseAnonKey || DEFAULT_SB_KEY).trim(),
+          email: (salvoLocal.email || salvoCore.email || globalCfg.email || "").trim()
+        };
+      }
+
+      function preencherEPersistirConexao() {
+        const inicial = lerCacheCampos();
+        const urlFinal = inicial.url || DEFAULT_SB_URL;
+        const keyFinal = inicial.anonKey || DEFAULT_SB_KEY;
+
+        if (sbUrl) {
+          sbUrl.value = urlFinal;
+          sbUrl.defaultValue = urlFinal;
+        }
+        if (sbAnonKey) {
+          sbAnonKey.value = keyFinal;
+          sbAnonKey.defaultValue = keyFinal;
+        }
+        if (sbEmail && inicial.email) {
+          sbEmail.value = inicial.email;
+        }
+        salvarCacheCampos(urlFinal, keyFinal, inicial.email);
+      }
+
+      function verificarSegurancaPagina() {
+        if (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
+          return { segura: false, motivo: "Conexão não HTTPS detectada. Utilize HTTPS para acessar o PCP." };
+        }
+        return { segura: true, motivo: "HTTPS / Ambiente Seguro" };
+      }
+
+      let sessaoAtiva = null;
+
+      function bloquearSessaoLocal() {
+        sessaoAtiva = null;
+        if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
+        if (typeof core.limparSessaoSupabase === "function") core.limparSessaoSupabase();
+        if (pcpAccessPassword) pcpAccessPassword.value = "";
+        if (sbPassword) sbPassword.value = "";
+        if (comContent) comContent.classList.add("hidden");
+        if (btnBloquear) btnBloquear.classList.add("hidden");
+        if (lockScreen) lockScreen.classList.remove("hidden");
+        preencherEPersistirConexao();
+        if (pcpSessaoInfo) pcpSessaoInfo.textContent = "15 Páginas • Sessão bloqueada — acesso restrito";
+        if (lockMsg) {
+          lockMsg.textContent = "Sessão do PCP bloqueada com segurança.";
+          lockMsg.className = "msg";
+        }
+      }
+
       if (btnBloquear) {
-        btnBloquear.addEventListener("click", () => {
-          if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
-          window.location.replace("index.html");
-        });
+        btnBloquear.addEventListener("click", bloquearSessaoLocal);
       }
 
       const custoDisplayA4 = 1.71;
@@ -815,25 +1019,17 @@
       }
 
       async function sincronizarComBanco() {
-        if (typeof core.buscarTabelaPcp !== "function") {
-          statusSync.textContent = "Base local ativa (pcp-core.js sem método de leitura). Itens pendentes destacados em amarelo.";
+        if (!sessaoAtiva || typeof core.buscarTabelaPcp !== "function") {
+          if (statusSync) statusSync.textContent = "Base local ativa. Itens pendentes destacados em amarelo.";
           return;
         }
 
-        const sessao = typeof core.exigirAcessoPcp === "function"
-          ? core.exigirAcessoPcp("index.html")
-          : null;
-
-        if (!sessao) {
-          statusSync.textContent = "Sem sessão PCP ativa no navegador — exibindo valores base e destacando em amarelo o que ainda depende de definição/banco.";
-          return;
-        }
-
-        statusSync.textContent = "Sincronizando custos e parâmetros com pcp_produtos e pcp_fichas_tecnicas...";
+        const seg = verificarSegurancaPagina();
+        if (statusSync) statusSync.textContent = "Sincronizando custos e parâmetros com pcp_produtos e pcp_fichas_tecnicas...";
         try {
           const [prods, fichas] = await Promise.all([
-            core.buscarTabelaPcp(sessao, "pcp_produtos", "order=sku.asc,criado_em.asc&limit=100"),
-            core.buscarTabelaPcp(sessao, "pcp_fichas_tecnicas", "order=ordem.asc,criado_em.asc&limit=500")
+            core.buscarTabelaPcp(sessaoAtiva, "pcp_produtos", "order=sku.asc,criado_em.asc&limit=100"),
+            core.buscarTabelaPcp(sessaoAtiva, "pcp_fichas_tecnicas", "order=ordem.asc,criado_em.asc&limit=500")
           ]);
 
           const listaProds = Array.isArray(prods) ? prods : [];
@@ -875,10 +1071,17 @@
 
           salvar();
           render();
-          statusSync.textContent =
-            `Sincronizado com Supabase (${atualizados} produto(s) da linha vinculados a pcp_produtos / pcp_fichas_tecnicas). Kits vínculo sem FT no banco permanecem destacados em amarelo.`;
+          if (statusSync) {
+            statusSync.textContent =
+              `Sincronizado com Supabase (${atualizados} produto(s) da linha vinculados a pcp_produtos / pcp_fichas_tecnicas). Kits vínculo sem FT no banco permanecem destacados em amarelo.`;
+          }
+          if (pcpSessaoInfo) {
+            pcpSessaoInfo.textContent = `15 Páginas • ${seg.motivo} • Usuário: ${sessaoAtiva.email || "Ativo"} • ${atualizados} SKU(s) sincronizado(s)`;
+          }
         } catch (err) {
-          statusSync.textContent = `Aviso na sincronização (${err.message}). Valores locais mantidos e pendências em amarelo.`;
+          if (statusSync) {
+            statusSync.textContent = `Aviso na sincronização (${err.message}). Valores locais mantidos e pendências em amarelo.`;
+          }
         }
       }
 
@@ -896,7 +1099,7 @@
       }
 
       function render() {
-        const cap = Math.max(1, Number(capMensal5ml.value || 600));
+        const cap = Math.max(1, Number(capMensal5ml ? capMensal5ml.value : 600));
         estado.cap5ml = cap;
 
         document.getElementById("tbodyLevantamento").innerHTML = estado.linhas.map((l) => {
@@ -1036,6 +1239,75 @@
         salvar();
       }
 
+      function liberarConteudoCom(cfg) {
+        sessaoAtiva = cfg;
+        const seg = verificarSegurancaPagina();
+        if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(true);
+        if (lockScreen) lockScreen.classList.add("hidden");
+        if (comContent) comContent.classList.remove("hidden");
+        if (btnBloquear) btnBloquear.classList.remove("hidden");
+        if (pcpSessaoInfo) {
+          pcpSessaoInfo.textContent = `15 Páginas • ${seg.motivo} • Usuário: ${cfg.email || "Ativo"}`;
+        }
+        if (capMensal5ml) capMensal5ml.value = String(estado.cap5ml);
+        render();
+        sincronizarComBanco();
+      }
+
+      if (sbUrl) sbUrl.addEventListener("change", () => salvarCacheCampos(sbUrl.value, sbAnonKey ? sbAnonKey.value : "", sbEmail ? sbEmail.value : ""));
+      if (sbAnonKey) sbAnonKey.addEventListener("change", () => salvarCacheCampos(sbUrl ? sbUrl.value : "", sbAnonKey.value, sbEmail ? sbEmail.value : ""));
+      if (sbEmail) sbEmail.addEventListener("change", () => salvarCacheCampos(sbUrl ? sbUrl.value : "", sbAnonKey ? sbAnonKey.value : "", sbEmail.value));
+
+      if (unlockForm) {
+        unlockForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const seg = verificarSegurancaPagina();
+          if (!seg.segura) {
+            if (lockMsg) {
+              lockMsg.textContent = seg.motivo;
+              lockMsg.className = "msg msg-err";
+            }
+            return;
+          }
+
+          if (lockMsg) {
+            lockMsg.textContent = "Verificando segurança, autenticação e senha do PCP...";
+            lockMsg.className = "msg";
+          }
+
+          if (sbUrl && !sbUrl.value.trim()) sbUrl.value = DEFAULT_SB_URL;
+          if (sbAnonKey && !sbAnonKey.value.trim()) sbAnonKey.value = DEFAULT_SB_KEY;
+
+          const url = sbUrl ? sbUrl.value.trim() : DEFAULT_SB_URL;
+          const anonKey = sbAnonKey ? sbAnonKey.value.trim() : DEFAULT_SB_KEY;
+          const email = sbEmail ? sbEmail.value.trim() : "";
+          const password = sbPassword ? sbPassword.value : "";
+          const senhaPcp = pcpAccessPassword ? pcpAccessPassword.value : "";
+
+          salvarCacheCampos(url, anonKey, email);
+
+          try {
+            if (typeof core.autenticarSupabase !== "function" || typeof core.chamarRpcPcp !== "function") {
+              throw new Error("Módulo pcp-core.js não carregado.");
+            }
+            const authCfg = await core.autenticarSupabase(url, anonKey, email, password);
+            const senhaValida = await core.chamarRpcPcp(authCfg, "pcp_validar_senha", { p_senha: senhaPcp });
+
+            if (!senhaValida) {
+              throw new Error("Senha exclusiva do PCP inválida.");
+            }
+
+            if (lockMsg) lockMsg.textContent = "";
+            liberarConteudoCom(authCfg);
+          } catch (err) {
+            if (lockMsg) {
+              lockMsg.textContent = err.message || "Não foi possível liberar o COM-001.";
+              lockMsg.className = "msg msg-err";
+            }
+          }
+        });
+      }
+
       document.addEventListener("input", (e) => {
         const inp = e.target.closest("[data-qtd-linha]");
         if (inp) {
@@ -1051,18 +1323,38 @@
         }
       });
 
-      btnSincronizarBanco.addEventListener("click", sincronizarComBanco);
+      if (btnSincronizarBanco) {
+        btnSincronizarBanco.addEventListener("click", sincronizarComBanco);
+      }
 
-      btnRestaurarCom.addEventListener("click", () => {
-        estado = JSON.parse(JSON.stringify(dadosPadrao));
-        capMensal5ml.value = String(estado.cap5ml);
-        render();
-        sincronizarComBanco();
-      });
+      if (btnRestaurarCom) {
+        btnRestaurarCom.addEventListener("click", () => {
+          estado = JSON.parse(JSON.stringify(dadosPadrao));
+          if (capMensal5ml) capMensal5ml.value = String(estado.cap5ml);
+          render();
+          sincronizarComBanco();
+        });
+      }
 
-      capMensal5ml.value = String(estado.cap5ml);
-      render();
-      sincronizarComBanco();
+      preencherEPersistirConexao();
+      const segInicial = verificarSegurancaPagina();
+      if (!segInicial.segura && lockMsg) {
+        lockMsg.textContent = segInicial.motivo;
+        lockMsg.className = "msg msg-err";
+      }
+
+      const sessaoSalva = typeof core.lerSessaoSupabaseSalva === "function" ? core.lerSessaoSupabaseSalva() : null;
+      const desbloqueadoSalvo = typeof core.estaDesbloqueado === "function" ? core.estaDesbloqueado() : false;
+
+      if (segInicial.segura && desbloqueadoSalvo && sessaoSalva) {
+        liberarConteudoCom(sessaoSalva);
+      } else {
+        if (comContent) comContent.classList.add("hidden");
+        if (lockScreen) lockScreen.classList.remove("hidden");
+        if (pcpSessaoInfo) {
+          pcpSessaoInfo.textContent = `15 Páginas • ${segInicial.motivo} • Acesso restrito pendente de validação`;
+        }
+      }
     })();
   </script>
 </body>
