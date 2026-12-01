@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -20,6 +20,8 @@
       --auto-border: #0284c7;
       --manual-bg: rgba(217, 119, 6, 0.12);
       --manual-border: #d97706;
+      --pendente-bg: rgba(234, 179, 8, 0.18);
+      --pendente-border: #eab308;
       --radius: 12px;
     }
 
@@ -34,6 +36,8 @@
       --auto-border: #0284c7;
       --manual-bg: #fef3c7;
       --manual-border: #d97706;
+      --pendente-bg: #fef08a;
+      --pendente-border: #ca8a04;
     }
 
     *, *::before, *::after {
@@ -161,6 +165,7 @@
 
     .box-auto { width: 12px; height: 12px; border-radius: 3px; background: var(--auto-bg); border: 1px solid var(--auto-border); }
     .box-manual { width: 12px; height: 12px; border-radius: 3px; background: var(--manual-bg); border: 1px solid var(--manual-border); }
+    .box-pendente { width: 12px; height: 12px; border-radius: 3px; background: var(--pendente-bg); border: 1px solid var(--pendente-border); }
 
     .sec-banner {
       background: #14532d;
@@ -306,8 +311,30 @@
       border-top: 2px solid var(--border);
     }
 
-    tr.vinculo-row td {
-      background: rgba(59, 130, 246, 0.10);
+    tr.vinculo-row td,
+    td.pendente-amarelo {
+      background: var(--pendente-bg) !important;
+      border-bottom-color: var(--pendente-border);
+    }
+
+    body.light-theme tr.vinculo-row td,
+    body.light-theme td.pendente-amarelo {
+      color: #422006;
+    }
+
+    .badge-amarelo {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--pendente-bg);
+      border: 1px solid var(--pendente-border);
+      color: #fde047;
+    }
+
+    body.light-theme .badge-amarelo {
+      color: #854d0e;
     }
 
     .guia-grid {
@@ -326,6 +353,17 @@
       border-left: 3px solid #2563eb;
     }
 
+    .msg {
+      margin-top: 10px;
+      font-size: 12px;
+      min-height: 16px;
+    }
+
+    .msg-err { color: #f87171; }
+    .msg-ok { color: #4ade80; }
+    body.light-theme .msg-err { color: #dc2626; }
+    body.light-theme .msg-ok { color: #16a34a; }
+
     @media (max-width: 720px) {
       .guia-row {
         grid-template-columns: 1fr;
@@ -336,14 +374,14 @@
 </head>
 <body>
   <script src="config.js" onerror="void(0)"></script>
-  <script src="pcp-core.js"></script>
+  <script src="pcp-core.js" onerror="void(0)"></script>
 
   <header class="topbar">
     <div class="brand">
       <span class="brand-badge">FIN-001</span>
       <div>
         <div class="brand-title">SUPRAVERSO — ISOPRO SPRAY | COMPRAS DE INSUMOS, CUSTOS UNITÁRIOS &amp; CUSTO BASE DOS KITS</div>
-        <div class="brand-sub">Base unificada de aquisição de matérias-primas/equipamentos e custos unitários de referência dos produtos</div>
+        <div class="brand-sub" id="pcpSessaoInfo">Base unificada de aquisição de matérias-primas/equipamentos e custos unitários de referência dos produtos</div>
       </div>
     </div>
 
@@ -370,16 +408,20 @@
 
   <main class="container">
     <div class="legenda-bar">
-      <span class="leg-pill"><span class="box-auto"></span> Automático (Fórmula)</span>
+      <span class="leg-pill"><span class="box-auto"></span> Automático / Banco</span>
       <span class="leg-pill"><span class="box-manual"></span> Obrigatório / Cadastro</span>
-      <button type="button" class="btn" id="btnRestaurarDados" style="margin-left:auto;">Restaurar dados de referência</button>
+      <span class="leg-pill"><span class="box-pendente"></span> Pendente Ficha Técnica / Vínculo / Display</span>
+      <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn" id="btnAtualizarBanco">Atualizar do Banco</button>
+        <button type="button" class="btn" id="btnRestaurarDados">Restaurar dados de referência</button>
+      </div>
     </div>
 
     <!-- 1. TABELA DE COMPRAS E CUSTO UNITÁRIO -->
     <section class="card">
       <div class="sec-banner">
-        <span>1. TABELA DE COMPRAS E CUSTO UNITÁRIO DOS INSUMOS / EQUIPAMENTOS (ALIMENTA TODO O SISTEMA)</span>
-        <span style="font-weight:500;">Recálculo automático do maior custo unitário vigente</span>
+        <span>1. TABELA DE COMPRAS E CUSTO UNITÁRIO DOS INSUMOS / EQUIPAMENTOS (CARREGAMENTO DINÂMICO — REG-001)</span>
+        <span style="font-weight:500;">Maior custo unitário vigente por insumo</span>
       </div>
       <div class="card-body">
         <form id="formCompraInsumo" class="form-grid">
@@ -433,6 +475,7 @@
           </div>
         </form>
         <button type="submit" form="formCompraInsumo" class="btn btn-primary">Adicionar / Atualizar Insumo</button>
+        <div id="msgCmp" class="msg"></div>
 
         <div class="table-wrap" style="margin-top:12px;">
           <table>
@@ -457,8 +500,8 @@
     <!-- 2. CUSTOS UNITÁRIOS DE REFERÊNCIA POR PRODUTO E DISPLAY -->
     <section class="card">
       <div class="sec-banner">
-        <span>2. CUSTOS UNITÁRIOS DE REFERÊNCIA POR PRODUTO E DISPLAY (RECÁLCULO AUTOMÁTICO PELO MAIOR CUSTO)</span>
-        <span style="font-weight:500;">Custo direto + rateio de depreciação por kit</span>
+        <span>2. CUSTOS UNITÁRIOS DE REFERÊNCIA POR PRODUTO E DISPLAY (FICHAS TÉCNICAS / PRODUTOS + MAIOR CUSTO)</span>
+        <span style="font-weight:500;">Itens de vínculo e Display A4 em amarelo até ficha técnica</span>
       </div>
       <div class="table-wrap">
         <table>
@@ -481,8 +524,8 @@
     <!-- 3. ATIVOS IMOBILIZADOS / EQUIPAMENTOS PASSIVOS & RATEIO DE DEPRECIAÇÃO -->
     <section class="card">
       <div class="sec-banner-navy">
-        <span>3. ATIVOS IMOBILIZADOS / EQUIPAMENTOS PASSIVOS &amp; RATEIO DE DEPRECIAÇÃO NA PRODUÇÃO / RT / CONTADOR</span>
-        <span style="font-weight:500;">Depreciação mensal e rateio por kit</span>
+        <span>3. ATIVOS IMOBILIZADOS / EQUIPAMENTOS PASSIVOS &amp; RATEIO DE DEPRECIAÇÃO (DINÂMICO — pcp_ativos_passivos)</span>
+        <span style="font-weight:500;">Inclui Equipamentos, Contador e RT</span>
       </div>
       <div class="card-body">
         <div class="cap-bar">
@@ -493,8 +536,8 @@
 
         <form id="formAtivo" class="form-grid">
           <div class="form-group">
-            <label for="atvNome">Equipamento / Ativo Passivo</label>
-            <input type="text" id="atvNome" placeholder="Ex.: Seladora / Dosadora" required />
+            <label for="atvNome">Equipamento / Ativo Passivo (RT / Contador / Equip.)</label>
+            <input type="text" id="atvNome" placeholder="Ex.: Seladora / Contador / RT" required />
           </div>
           <div class="form-group">
             <label for="atvData">Data Aquisição</label>
@@ -505,11 +548,11 @@
             <input type="text" id="atvNf" placeholder="NF-0000" />
           </div>
           <div class="form-group">
-            <label for="atvFornecedor">Fornecedor</label>
+            <label for="atvFornecedor">Fornecedor / Responsável</label>
             <input type="text" id="atvFornecedor" required />
           </div>
           <div class="form-group">
-            <label for="atvValor">Valor Aquisição (R$)</label>
+            <label for="atvValor">Valor Aquisição / Mensal (R$)</label>
             <input type="number" id="atvValor" min="0" step="0.01" value="0.00" required />
           </div>
           <div class="form-group">
@@ -525,7 +568,8 @@
             <input type="text" id="atvUso" required />
           </div>
         </form>
-        <button type="submit" form="formAtivo" class="btn btn-primary">Adicionar Ativo / Passivo</button>
+        <button type="submit" form="formAtivo" class="btn btn-primary">Adicionar Ativo / Passivo no Banco</button>
+        <div id="msgAtv" class="msg"></div>
 
         <div class="table-wrap" style="margin-top:12px;">
           <table>
@@ -558,15 +602,15 @@
       <div class="card-body guia-grid">
         <div class="guia-row">
           <strong>1. Regra do Maior Custo Histórico:</strong>
-          <div>A entrada de dados em REG-001_Insumos resultará numa consulta do maior valor unitário pago por cada insumo, fazendo com que sejam automaticamente computados os custos básicos de fabrico.</div>
+          <div>Entradas em <code>REG-001</code> (<code>pcp_insumos_mov</code>) alimentam o maior custo unitário vigente de cada insumo para proteger o orçamento contra alta de preços.</div>
         </div>
         <div class="guia-row">
-          <strong>2. Cadastro de Novos Itens:</strong>
-          <div>Para comprar um insumo ou ativo que ainda não exista na lista suspensa, registe-o primeiro em 'Cad_Insumos_Ativos' (para insumos ou para equipamentos).</div>
+          <strong>2. Kits de Vínculo e Display A4:</strong>
+          <div>Os itens de vínculo e o Display A4 ficam destacados em amarelo até que sejam cadastrados e fechados nas fichas técnicas/produtos.</div>
         </div>
         <div class="guia-row">
-          <strong>3. Ativos Passivos / Depreciação:</strong>
-          <div>Máquinas, impressoras, dosadoras manuais e armários entram na Secção 3. O sistema calcula a depreciação mensal (Valor ÷ Vida Útil) e o rateio por kit (Depreciação Mensal ÷ Capacidade Mensal), somando na Coluna C da Tabela 2 sem distorcer o stock de matérias-primas.</div>
+          <strong>3. Ativos Passivos (Equipamentos, Contador e RT):</strong>
+          <div>Registrados em <code>pcp_ativos_passivos</code>, calculam depreciação mensal (Valor ÷ Vida Útil) e rateio por kit (Depreciação Mensal ÷ Capacidade Mensal).</div>
         </div>
       </div>
     </section>
@@ -575,12 +619,17 @@
   <script>
     (function () {
       const TEMA_KEY = "supraverso_pcp_tema";
-      const STORAGE_KEY = "supraverso_pcp_fin001_v1";
+      const STORAGE_KEY = "supraverso_pcp_fin001_v2";
+      const TABELA_ATIVOS = "pcp_ativos_passivos";
       const core = window.SupraversoPCP || {};
 
       const btnTema = document.getElementById("btnTema");
       const btnBloquear = document.getElementById("btnBloquear");
+      const btnAtualizarBanco = document.getElementById("btnAtualizarBanco");
       const btnRestaurarDados = document.getElementById("btnRestaurarDados");
+      const pcpSessaoInfo = document.getElementById("pcpSessaoInfo");
+      const msgCmp = document.getElementById("msgCmp");
+      const msgAtv = document.getElementById("msgAtv");
 
       function lerTema() {
         try {
@@ -599,12 +648,14 @@
       }
 
       aplicarTema(lerTema());
+      document.addEventListener("DOMContentLoaded", () => aplicarTema(lerTema()));
       window.addEventListener("load", () => aplicarTema(lerTema()));
 
       if (btnTema) {
-        btnTema.onclick = function () {
+        btnTema.addEventListener("click", (ev) => {
+          ev.preventDefault();
           aplicarTema(document.body.classList.contains("light-theme") ? "dark" : "light");
-        };
+        });
       }
 
       if (btnBloquear) {
@@ -613,6 +664,10 @@
           window.location.replace("index.html");
         });
       }
+
+      const sessaoAtiva = typeof core.exigirAcessoPcp === "function"
+        ? core.exigirAcessoPcp("index.html")
+        : null;
 
       const dadosPadrao = {
         capacidadeMensal: 600,
@@ -641,15 +696,15 @@
           { id: "c22", insumo: "Vinil Adesivo Matte", qtd: 50, unid: "un", totalInv: 64.90, custoVig: 0.649, categoria: "rotulagem", obs: "Componentes" }
         ],
         referencia: [
-          { nome: "Kit Isopro Eletrônico 5 ml", direto: 1.34, apres: "5 mL (4,5 mL útil)", display: "Sim (10 kits/display)", regra: "Atualizado pelo maior custo vigente (Ficha FT-001)", vinculo: false },
-          { nome: "Kit Isopro Óptico 5 ml", direto: 1.23, apres: "5 mL (4,5 mL útil)", display: "Sim (10 kits/display)", regra: "Atualizado pelo maior custo vigente (Ficha FT-002)", vinculo: false },
-          { nome: "Kit ECO Extreme 3 em 1 – 30 ml", direto: 2.47, apres: "30 mL", display: "Sim (6 kits/display)", regra: "Atualizado pelo maior custo vigente (Ficha FT-003)", vinculo: false },
-          { nome: "Kit ECO Materiais & Displays – 30 ml", direto: 2.39, apres: "30 mL", display: "Sim (6 kits/display)", regra: "Atualizado pelo maior custo vigente (Ficha FT-004)", vinculo: false },
-          { nome: "Kit Vínculo Eletrônico 5 ml", direto: 4.12, apres: "5 mL (Cortesia)", display: "Não (Mínimo 54 kits)", regra: "Personalizado sem display (+R$0,04 rótulo exclusivo)", vinculo: true },
-          { nome: "Kit Vínculo Óptico 5 ml", direto: 4.01, apres: "5 mL (Cortesia)", display: "Não (Mínimo 54 kits)", regra: "Personalizado sem display (+R$0,04 rótulo exclusivo)", vinculo: true },
-          { nome: "Kit Vínculo ECO Extreme 3 em 1 – 30 ml", direto: 5.24, apres: "30 mL", display: "Não (Mínimo 54 kits)", regra: "Atualizado pelo maior custo vigente (Ficha FT-003)", vinculo: true },
-          { nome: "Kit Vínculo ECO Materiais & Displays – 30 ml", direto: 5.17, apres: "30 mL", display: "Não (Mínimo 54 kits)", regra: "Atualizado pelo maior custo vigente (Ficha FT-004)", vinculo: true },
-          { nome: "Display A4", direto: 1.71, apres: "Expositor PDV", display: "Item de conjunto", regra: "Display A4 (2 folhas triplex 250g + corte)", vinculo: true }
+          { nome: "Kit Isopro Eletrônico 5 ml", direto: 1.34, apres: "5 mL (4,5 mL útil)", display: "Sim (10 kits/display)", regra: "Atualizado pelo maior custo vigente (Ficha FT-001)", vinculo: false, pendente: false },
+          { nome: "Kit Isopro Óptico 5 ml", direto: 1.23, apres: "5 mL (4,5 mL útil)", display: "Sim (10 kits/display)", regra: "Atualizado pelo maior custo vigente (Ficha FT-002)", vinculo: false, pendente: false },
+          { nome: "Kit ECO Extreme 3 em 1 – 30 ml", direto: 2.47, apres: "30 mL", display: "Sim (6 kits/display)", regra: "Atualizado pelo maior custo vigente (Ficha FT-003)", vinculo: false, pendente: false },
+          { nome: "Kit ECO Materiais & Displays – 30 ml", direto: 2.39, apres: "30 mL", display: "Sim (6 kits/display)", regra: "Atualizado pelo maior custo vigente (Ficha FT-004)", vinculo: false, pendente: false },
+          { nome: "Kit Vínculo Eletrônico 5 ml", direto: 4.12, apres: "5 mL (Cortesia)", display: "Não (Mínimo 54 kits)", regra: "Pendente ficha técnica/vínculo (+R$0,04 rótulo exclusivo)", vinculo: true, pendente: true },
+          { nome: "Kit Vínculo Óptico 5 ml", direto: 4.01, apres: "5 mL (Cortesia)", display: "Não (Mínimo 54 kits)", regra: "Pendente ficha técnica/vínculo (+R$0,04 rótulo exclusivo)", vinculo: true, pendente: true },
+          { nome: "Kit Vínculo ECO Extreme 3 em 1 – 30 ml", direto: 5.24, apres: "30 mL", display: "Não (Mínimo 54 kits)", regra: "Pendente ficha técnica/vínculo (Ficha FT-003)", vinculo: true, pendente: true },
+          { nome: "Kit Vínculo ECO Materiais & Displays – 30 ml", direto: 5.17, apres: "30 mL", display: "Não (Mínimo 54 kits)", regra: "Pendente ficha técnica/vínculo (Ficha FT-004)", vinculo: true, pendente: true },
+          { nome: "Display A4", direto: 1.71, apres: "Expositor PDV", display: "Item de conjunto", regra: "Pendente ficha técnica Display A4 (2 folhas triplex 250g + corte)", vinculo: true, pendente: true }
         ],
         ativos: [
           { id: "a1", nome: "Impressora Epson L3250 (Ativo)", data: "05/11/2026", nf: "NF-9001", fornecedor: "Loja Informática", valor: 1116.00, vida: 60, uso: "Impressão de rótulos BOPP, etiquetas e displays" },
@@ -664,12 +719,19 @@
         if (salvo) {
           const parsed = JSON.parse(salvo);
           if (parsed && Array.isArray(parsed.compras) && Array.isArray(parsed.ativos)) {
-            estado = parsed;
+            estado = { ...dadosPadrao, ...parsed };
           }
         }
       } catch (_) {}
 
-      function salvar() {
+      function esc(v) {
+        if (typeof core.escaparHtml === "function") return core.escaparHtml(v);
+        return String(v ?? "").replace(/[&<>"']/g, (m) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[m]));
+      }
+
+      function salvarLocal() {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(estado)); } catch (_) {}
       }
 
@@ -738,18 +800,18 @@
       function render() {
         syncPrevias();
 
-        // 1. Compras
+        // 1. Compras (maior custo unitário vigente)
         const totalInvestidoCompras = estado.compras.reduce((s, c) => s + Number(c.totalInv || 0), 0);
         const linhasCompras = estado.compras.map((c) => `
           <tr>
-            <td><strong>${c.insumo}</strong></td>
+            <td><strong>${esc(c.insumo)}</strong></td>
             <td class="num">${fmtQtd(c.qtd)}</td>
-            <td><em>${c.unid}</em></td>
+            <td><em>${esc(c.unid)}</em></td>
             <td class="num">${fmtBrl(c.totalInv, 2)}</td>
             <td class="num auto-col">${fmtBrl(c.custoVig, 3)}</td>
-            <td>${c.categoria}</td>
-            <td>${c.obs}</td>
-            <td><button type="button" class="btn btn-danger" data-del-cmp="${c.id}">Remover</button></td>
+            <td>${esc(c.categoria)}</td>
+            <td>${esc(c.obs)}</td>
+            <td><button type="button" class="btn btn-danger" data-del-cmp="${esc(c.id)}">Remover</button></td>
           </tr>
         `).join("");
 
@@ -760,8 +822,8 @@
             <td>-</td>
             <td class="num">${fmtBrl(totalInvestidoCompras, 2)}</td>
             <td class="num">-</td>
-            <td>Inclui Capex + Glicerina</td>
-            <td colspan="2">Base unificada de custos de insumos e ativos</td>
+            <td>Inclui Capex + Insumos</td>
+            <td colspan="2">Maior custo unitário vigente protege o orçamento</td>
           </tr>
         `;
         document.getElementById("tbodyCompras").innerHTML = linhasCompras + linhaResumoCompras;
@@ -770,21 +832,21 @@
         const atvCalc = calcularAtivos();
         document.getElementById("tbodyAtivos").innerHTML = atvCalc.linhas.map((a) => `
           <tr>
-            <td><strong>${a.nome}</strong></td>
-            <td>${a.data}</td>
-            <td>${a.nf || ""}</td>
-            <td>${a.fornecedor}</td>
+            <td><strong>${esc(a.nome)}</strong></td>
+            <td>${esc(a.data)}</td>
+            <td>${esc(a.nf || "")}</td>
+            <td>${esc(a.fornecedor)}</td>
             <td class="num">${fmtBrl(a.valor, 2)}</td>
             <td class="num">${a.vida}</td>
             <td class="num auto-col">${fmtBrl(a.depMensal, 2)}</td>
             <td class="num">${a.cap}</td>
-            <td>${a.uso}</td>
+            <td>${esc(a.uso)}</td>
             <td class="num auto-col">${fmtBrl(a.rateioKit, 4)}</td>
-            <td><button type="button" class="btn btn-danger" data-del-atv="${a.id}">Remover</button></td>
+            <td><button type="button" class="btn btn-danger" data-del-atv="${esc(a.id)}">Remover</button></td>
           </tr>
         `).join("") + `
           <tr class="total-row">
-            <td>TOTAL ATIVOS IMOBILIZADOS &amp; DEPRECIAÇÃO UNITÁRIA POR KIT</td>
+            <td>TOTAL ATIVOS IMOBILIZADOS / PASSIVOS &amp; DEPRECIAÇÃO UNITÁRIA POR KIT</td>
             <td></td>
             <td></td>
             <td></td>
@@ -798,24 +860,105 @@
           </tr>
         `;
 
-        // 2. Custos unitários de referência por produto e display
+        // 2. Custos unitários de referência por produto, vínculo e display
         document.getElementById("tbodyReferencia").innerHTML = estado.referencia.map((r) => {
+          const isPendente = Boolean(r.pendente || r.vinculo);
           const custoComDep = r.nome === "Display A4" ? r.direto : r.direto + atvCalc.totalRateioKit;
           const impactoPct = r.direto > 0 ? ((custoComDep - r.direto) / r.direto) * 100 : 0;
+          const clsPend = isPendente ? "pendente-amarelo" : "auto-col";
+
           return `
-            <tr class="${r.vinculo ? "vinculo-row" : ""}">
-              <td><strong>${r.nome}</strong></td>
-              <td class="num auto-col">${fmtBrl(r.direto, 2)}</td>
-              <td class="num auto-col">${fmtBrl(custoComDep, 2)}</td>
-              <td class="num auto-col">${fmtPct(impactoPct)}</td>
-              <td>${r.apres}</td>
-              <td>${r.display}</td>
-              <td>${r.regra}</td>
+            <tr class="${isPendente ? "vinculo-row" : ""}">
+              <td class="${isPendente ? "pendente-amarelo" : ""}">
+                <strong>${esc(r.nome)}</strong>
+                ${isPendente ? `<span class="badge-amarelo" style="margin-left:6px;">Ficha técnica / Vínculo</span>` : ""}
+              </td>
+              <td class="num ${clsPend}">${fmtBrl(r.direto, 2)}</td>
+              <td class="num ${clsPend}">${fmtBrl(custoComDep, 2)}</td>
+              <td class="num ${clsPend}">${fmtPct(impactoPct)}</td>
+              <td class="${isPendente ? "pendente-amarelo" : ""}">${esc(r.apres)}</td>
+              <td class="${isPendente ? "pendente-amarelo" : ""}">${esc(r.display)}</td>
+              <td class="${isPendente ? "pendente-amarelo" : ""}">${esc(r.regra)}</td>
             </tr>
           `;
         }).join("");
 
-        salvar();
+        salvarLocal();
+      }
+
+      async function carregarDadosBanco() {
+        if (!sessaoAtiva || typeof core.buscarTabelaPcp !== "function") return;
+        try {
+          const [insumosMov, atvRows, prodsRows, fichasRows] = await Promise.all([
+            core.buscarTabelaPcp(sessaoAtiva, "pcp_insumos_mov", "limit=500").catch(() => []),
+            core.buscarTabelaPcp(sessaoAtiva, TABELA_ATIVOS, "order=criado_em.asc&limit=200").catch(() => []),
+            core.buscarTabelaPcp(sessaoAtiva, "pcp_produtos", "order=sku.asc&limit=300").catch(() => []),
+            core.buscarTabelaPcp(sessaoAtiva, "pcp_fichas_tecnicas", "order=codigo.asc&limit=300").catch(() => [])
+          ]);
+
+          // Atualiza maior custo unitário vigente a partir de pcp_insumos_mov (entradas)
+          if (Array.isArray(insumosMov) && insumosMov.length) {
+            const maiorPorNome = {};
+            insumosMov.forEach((m) => {
+              const nome = String(m.insumo_nome || m.nome_insumo || m.insumo || "").trim();
+              if (!nome) return;
+              const custoUnit = Number(m.custo_unitario ?? m.custo_unit ?? 0);
+              if (custoUnit > 0) {
+                const chave = nome.toLowerCase();
+                if (!maiorPorNome[chave] || custoUnit > maiorPorNome[chave]) {
+                  maiorPorNome[chave] = custoUnit;
+                }
+              }
+            });
+
+            estado.compras = estado.compras.map((c) => {
+              const maiorDb = maiorPorNome[String(c.insumo || "").trim().toLowerCase()];
+              if (maiorDb && maiorDb > Number(c.custoVig || 0)) {
+                return { ...c, custoVig: maiorDb };
+              }
+              return c;
+            });
+          }
+
+          // Atualiza ativos/passivos se houver registros no banco
+          if (Array.isArray(atvRows) && atvRows.length) {
+            estado.ativos = atvRows.map((a) => ({
+              id: a.id,
+              nome: a.nome || "",
+              data: a.data_aquisicao || "",
+              nf: a.nf_doc || "",
+              fornecedor: a.fornecedor || "",
+              valor: Number(a.valor_aquisicao || 0),
+              vida: Math.max(1, Number(a.vida_util_meses || 1)),
+              uso: a.uso_processo || ""
+            }));
+          }
+
+          // Se houver fichas técnicas / produtos cadastrados com custo unitário, atualiza os itens base correspondentes
+          const fichasArr = Array.isArray(fichasRows) ? fichasRows : [];
+          if (fichasArr.length) {
+            estado.referencia = estado.referencia.map((refItem) => {
+              const match = fichasArr.find((f) => {
+                const fnome = String(f.nome || f.descricao || f.codigo || "").toLowerCase();
+                return fnome && refItem.nome.toLowerCase().includes(fnome);
+              });
+              if (match && Number(match.custo_unitario || match.custo_unit || 0) > 0) {
+                return {
+                  ...refItem,
+                  direto: Number(match.custo_unitario || match.custo_unit),
+                  pendente: false,
+                  regra: `Atualizado pela ficha técnica (${match.codigo || "FT"}) e maior custo vigente`
+                };
+              }
+              return refItem;
+            });
+          }
+
+          render();
+          if (pcpSessaoInfo) {
+            pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email || "Ativo"} • ${estado.compras.length} insumo(s) • ${estado.ativos.length} ativo(s)/passivo(s) • ${(prodsRows || []).length} produto(s)`;
+          }
+        } catch (_) {}
       }
 
       document.getElementById("formCompraInsumo").addEventListener("submit", (e) => {
@@ -833,11 +976,15 @@
         });
         document.getElementById("cmpInsumo").value = "";
         render();
+        if (msgCmp) {
+          msgCmp.textContent = "Insumo adicionado/atualizado na tabela de custos.";
+          msgCmp.className = "msg msg-ok";
+        }
       });
 
-      document.getElementById("formAtivo").addEventListener("submit", (e) => {
+      document.getElementById("formAtivo").addEventListener("submit", async (e) => {
         e.preventDefault();
-        estado.ativos.push({
+        const novoAtivo = {
           id: "a-" + Date.now(),
           nome: document.getElementById("atvNome").value.trim(),
           data: document.getElementById("atvData").value.trim(),
@@ -846,7 +993,33 @@
           valor: Number(document.getElementById("atvValor").value || 0),
           vida: Math.max(1, Number(document.getElementById("atvVida").value || 1)),
           uso: document.getElementById("atvUso").value.trim()
-        });
+        };
+
+        if (sessaoAtiva && typeof core.inserirRegistroPcp === "function") {
+          msgAtv.textContent = "Gravando ativo/passivo no Supabase...";
+          msgAtv.className = "msg";
+          try {
+            const inserido = await core.inserirRegistroPcp(sessaoAtiva, TABELA_ATIVOS, {
+              nome: novoAtivo.nome,
+              data_aquisicao: novoAtivo.data,
+              nf_doc: novoAtivo.nf,
+              fornecedor: novoAtivo.fornecedor,
+              valor_aquisicao: novoAtivo.valor,
+              vida_util_meses: novoAtivo.vida,
+              uso_processo: novoAtivo.uso
+            });
+            if (Array.isArray(inserido) && inserido[0] && inserido[0].id) {
+              novoAtivo.id = inserido[0].id;
+            }
+            msgAtv.textContent = `Ativo/passivo "${novoAtivo.nome}" salvo em ${TABELA_ATIVOS}.`;
+            msgAtv.className = "msg msg-ok";
+          } catch (err) {
+            msgAtv.textContent = `Adicionado na tela; aviso ao gravar no banco: ${err.message}`;
+            msgAtv.className = "msg msg-err";
+          }
+        }
+
+        estado.ativos.push(novoAtivo);
         document.getElementById("atvNome").value = "";
         document.getElementById("atvNf").value = "";
         document.getElementById("atvFornecedor").value = "";
@@ -854,7 +1027,7 @@
         render();
       });
 
-      document.addEventListener("click", (e) => {
+      document.addEventListener("click", async (e) => {
         const delCmp = e.target.closest("[data-del-cmp]");
         if (delCmp) {
           estado.compras = estado.compras.filter((c) => c.id !== delCmp.dataset.delCmp);
@@ -863,12 +1036,20 @@
         }
         const delAtv = e.target.closest("[data-del-atv]");
         if (delAtv) {
-          estado.ativos = estado.ativos.filter((a) => a.id !== delAtv.dataset.delAtv);
+          const id = delAtv.dataset.delAtv;
+          estado.ativos = estado.ativos.filter((a) => a.id !== id);
           render();
+          if (sessaoAtiva && typeof core.excluirRegistroPcp === "function" && id && !id.startsWith("a-")) {
+            try { await core.excluirRegistroPcp(sessaoAtiva, TABELA_ATIVOS, id); } catch (_) {}
+          }
         }
       });
 
       capMensalKits.addEventListener("input", render);
+
+      if (btnAtualizarBanco) {
+        btnAtualizarBanco.addEventListener("click", carregarDadosBanco);
+      }
 
       btnRestaurarDados.addEventListener("click", () => {
         estado = JSON.parse(JSON.stringify(dadosPadrao));
@@ -878,10 +1059,8 @@
 
       capMensalKits.value = String(estado.capacidadeMensal);
       render();
+      carregarDadosBanco();
     })();
   </script>
 </body>
 </html>
-```[cite: 11]
-
-Manda a próxima!
