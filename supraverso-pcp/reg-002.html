@@ -44,6 +44,7 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
+    /* Cabeçalho estático (não fixo / sem position: sticky) */
     .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
@@ -53,9 +54,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      position: sticky;
-      top: 0;
-      z-index: 20;
+      position: static;
     }
 
     .brand {
@@ -130,6 +129,38 @@
       max-width: 1340px;
       margin: 0 auto;
       padding: 20px;
+    }
+
+    /* Tela de bloqueio / verificação de acesso */
+    .lock-wrapper {
+      max-width: 520px;
+      margin: 34px auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    body.light-theme .lock-wrapper {
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    .lock-wrapper h2 {
+      font-size: 20px;
+      margin-bottom: 6px;
+    }
+
+    .lock-wrapper p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
     }
 
     .legenda {
@@ -214,6 +245,10 @@
       grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
       gap: 11px;
       margin-bottom: 12px;
+    }
+
+    .form-group {
+      margin-bottom: 8px;
     }
 
     .form-group label {
@@ -305,9 +340,13 @@
     .msg-ok { color: #4ade80; }
     body.light-theme .msg-err { color: #dc2626; }
     body.light-theme .msg-ok { color: #16a34a; }
+
+    .hidden {
+      display: none !important;
+    }
   </style>
 </head>
-<body>
+<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/">
   <script src="config.js" onerror="void(0)"></script>
   <script src="pcp-core.js" onerror="void(0)"></script>
 
@@ -337,442 +376,170 @@
       <a href="custos-compras-fin-001.html" class="nav-link">FIN-001 Custos</a>
       <a href="ambi-001.html" class="nav-link">AMBI-001 Reversa</a>
       <button type="button" class="btn" id="btnTema">Tema: Escuro</button>
-      <button type="button" class="btn btn-danger" id="btnBloquear">Bloquear PCP</button>
+      <button type="button" class="btn btn-danger hidden" id="btnBloquear">Bloquear PCP</button>
     </nav>
   </header>
 
   <main class="container">
-    <div class="legenda">
-      <span class="leg-item"><span class="dot-auto"></span> Dinâmico / Automático</span>
-      <span class="leg-item"><span class="dot-select"></span> Seleção / Lista</span>
-      <span class="leg-item"><span class="dot-manual"></span> Preenchimento Manual</span>
-      <button type="button" class="btn" id="btnAtualizarBanco" style="margin-left:auto;">Atualizar do Banco</button>
-    </div>
+    <!-- VERIFICAÇÃO DE ACESSO E SEGURANÇA DA PÁGINA -->
+    <section class="lock-wrapper" id="pcpLockScreen">
+      <h2>Acesso Restrito — Preparação de Lotes / OPs (REG-002)</h2>
+      <p>
+        Verificação de segurança ativa. Informe suas credenciais e a <strong>senha exclusiva do PCP</strong>
+        para liberar a preparação de lotes com segurança (URL e chave pública pré-preenchidas e persistidas).
+      </p>
 
-    <div class="kpi-grid">
-      <div class="kpi-card">
-        <div class="kpi-label">Lotes / OPs Preparados</div>
-        <div class="kpi-value" id="kpiTotalOps">0</div>
-        <div class="kpi-sub">Ordens de produção em pcp_preparacao_lotes</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Volume Total Obtido</div>
-        <div class="kpi-value" id="kpiVolObtido">0 mL</div>
-        <div class="kpi-sub" id="kpiVolPlanejadoSub">Planejado: 0 mL</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Rendimento Médio</div>
-        <div class="kpi-value" id="kpiRendMedio">0,0%</div>
-        <div class="kpi-sub" id="kpiPerdaProcSub">Perda total processo: 0 mL</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Validação Químico / RT</div>
-        <div class="kpi-value" id="kpiValidados">0 / 0</div>
-        <div class="kpi-sub" id="kpiPendentesRtSub">0 pendentes de validação</div>
-      </div>
-    </div>
+      <form id="pcpUnlockForm">
+        <div class="form-group">
+          <label for="sbUrl">URL do Projeto Supabase</label>
+          <input type="text" id="sbUrl" value="https://rtgcghxajmgqyvnlcarr.supabase.co" placeholder="https://xxxx.supabase.co" required />
+        </div>
 
-    <section class="card">
-      <div class="card-header">
-        <div class="card-title">Lançamento de Preparação de Lote / OP (REG-002)</div>
-        <span class="badge">POP-002</span>
-      </div>
+        <div class="form-group">
+          <label for="sbAnonKey">Anon / Publishable Key do Supabase</label>
+          <input type="text" id="sbAnonKey" value="sb_publishable_n7ZAcxaJkmK0kH6hgMH6Rw_Bvy96jyG" placeholder="sb_publishable_..." required />
+        </div>
 
-      <form id="formPrep">
-        <div class="grid-form">
+        <div class="grid-2">
           <div class="form-group">
-            <label for="prepOp">Nº OP (Dinâmico)</label>
-            <input type="text" id="prepOp" class="campo-dinamico" readonly />
+            <label for="sbEmail">E-mail de Usuário Autenticado</label>
+            <input type="email" id="sbEmail" autocomplete="username" placeholder="usuario@dominio.com" required />
           </div>
+
           <div class="form-group">
-            <label for="prepData">Data (Manual)</label>
-            <input type="date" id="prepData" required />
-          </div>
-          <div class="form-group">
-            <label for="prepCodProd">Cód. Produto (Dinâmico)</label>
-            <select id="prepCodProd" required>
-              <option value="ISOPRO-001">ISOPRO-001</option>
-              <option value="ISOPRO-002">ISOPRO-002</option>
-              <option value="ISOPRO-003">ISOPRO-003</option>
-              <option value="ISOPRO-004">ISOPRO-004</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="prepVersao">Versão Fórmula (Manual)</label>
-            <input type="text" id="prepVersao" value="v01" required />
-          </div>
-          <div class="form-group">
-            <label for="prepLote">Lote Fabricação (Manual)</label>
-            <input type="text" id="prepLote" placeholder="Ex.: LOTE-ISO01-261110" required />
-          </div>
-          <div class="form-group">
-            <label for="prepVolPlan">Vol. Planejado (mL) (Manual)</label>
-            <input type="number" id="prepVolPlan" min="1" step="1" value="1000" required />
-          </div>
-          <div class="form-group">
-            <label for="prepVolObt">Vol. Obtido (mL) (Manual)</label>
-            <input type="number" id="prepVolObt" min="0" step="1" value="990" required />
-          </div>
-          <div class="form-group">
-            <label for="prepRend">Rendimento Real (%) (Dinâmico)</label>
-            <input type="text" id="prepRend" class="campo-dinamico" readonly />
-          </div>
-          <div class="form-group">
-            <label for="prepPerdaProc">Perda Processo (mL) (Dinâmico)</label>
-            <input type="text" id="prepPerdaProc" class="campo-dinamico" readonly />
-          </div>
-          <div class="form-group">
-            <label for="prepLotesMp">Lotes Matérias-Primas (Manual)</label>
-            <input type="text" id="prepLotesMp" placeholder="Ex.: Água L-901 | Álcool L-884" required />
-          </div>
-          <div class="form-group">
-            <label for="prepEquip">Equipamentos (Manual)</label>
-            <input type="text" id="prepEquip" placeholder="Ex.: Becker Inox 2L + Misturador" required />
-          </div>
-          <div class="form-group">
-            <label for="prepLimpeza">Limpeza Conforme (REG-005)? (Seleção)</label>
-            <select id="prepLimpeza">
-              <option value="Sim" selected>Sim</option>
-              <option value="Não">Não</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="prepAspecto">Aspecto / Cor / Odor (Manual)</label>
-            <input type="text" id="prepAspecto" value="Límpido / Conforme" required />
-          </div>
-          <div class="form-group">
-            <label for="prepPh">pH Medido (Manual)</label>
-            <input type="text" id="prepPh" placeholder="Opcional" />
-          </div>
-          <div class="form-group">
-            <label for="prepStatusRt">Status Validação Químico / RT (Seleção)</label>
-            <select id="prepStatusRt">
-              <option value="Validado pelo Químico">Validado pelo Químico</option>
-              <option value="Aguardando Químico" selected>Aguardando Químico</option>
-              <option value="Não Exigido / Rotina">Não Exigido / Rotina</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="prepOperador">Operador (Manual)</label>
-            <input type="text" id="prepOperador" value="Operador" required />
-          </div>
-          <div class="form-group">
-            <label for="prepObs">Observações (Manual)</label>
-            <input type="text" id="prepObs" placeholder="Observações do lote" />
+            <label for="sbPassword">Senha da Conta Supabase</label>
+            <input type="password" id="sbPassword" autocomplete="current-password" placeholder="••••••••" required />
           </div>
         </div>
-        <button type="submit" class="btn btn-primary" id="btnSalvarPrep">Registrar Preparação / OP no Banco</button>
-        <div id="msgPrep" class="msg"></div>
+
+        <div class="form-group">
+          <label for="pcpAccessPassword">Senha Própria do PCP</label>
+          <input type="password" id="pcpAccessPassword" placeholder="Digite a senha exclusiva do PCP" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 11px;">
+          Verificar Segurança e Entrar no REG-002
+        </button>
+
+        <div id="lockMsg" class="msg"></div>
       </form>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>OP</th>
-              <th>Data</th>
-              <th>Produto</th>
-              <th>Versão</th>
-              <th>Lote</th>
-              <th>Vol. Plan (mL)</th>
-              <th>Vol. Obt (mL)</th>
-              <th>Rend. (%)</th>
-              <th>Perda Proc.</th>
-              <th>Lotes MPs</th>
-              <th>Equipamentos</th>
-              <th>Limpeza</th>
-              <th>Aspecto / pH</th>
-              <th>Status RT</th>
-              <th>Operador</th>
-              <th>Ação</th>
-            </tr>
-          </thead>
-          <tbody id="tbodyPrep">
-            <tr><td colspan="16" style="color:var(--muted);">Carregando OPs do banco...</td></tr>
-          </tbody>
-        </table>
-      </div>
     </section>
-  </main>
 
-  <script>
-    (function () {
-      const TEMA_KEY = "supraverso_pcp_tema";
-      const TABELA_PREP = "pcp_preparacao_lotes";
-      const core = window.SupraversoPCP || {};
+    <!-- CONTEÚDO PROTEGIDO DO REG-002 -->
+    <section id="reg002App" class="hidden">
+      <div class="legenda">
+        <span class="leg-item"><span class="dot-auto"></span> Dinâmico / Automático</span>
+        <span class="leg-item"><span class="dot-select"></span> Seleção / Lista</span>
+        <span class="leg-item"><span class="dot-manual"></span> Preenchimento Manual</span>
+        <button type="button" class="btn" id="btnAtualizarBanco" style="margin-left:auto;">Atualizar do Banco</button>
+      </div>
 
-      const btnTema = document.getElementById("btnTema");
-      const btnBloquear = document.getElementById("btnBloquear");
-      const btnAtualizarBanco = document.getElementById("btnAtualizarBanco");
-      const pcpSessaoInfo = document.getElementById("pcpSessaoInfo");
-      const msgPrep = document.getElementById("msgPrep");
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Lotes / OPs Preparados</div>
+          <div class="kpi-value" id="kpiTotalOps">0</div>
+          <div class="kpi-sub">Ordens de produção em pcp_preparacao_lotes</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Volume Total Obtido</div>
+          <div class="kpi-value" id="kpiVolObtido">0 mL</div>
+          <div class="kpi-sub" id="kpiVolPlanejadoSub">Planejado: 0 mL</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Rendimento Médio</div>
+          <div class="kpi-value" id="kpiRendMedio">0,0%</div>
+          <div class="kpi-sub" id="kpiPerdaProcSub">Perda total processo: 0 mL</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Validação Químico / RT</div>
+          <div class="kpi-value" id="kpiValidados">0 / 0</div>
+          <div class="kpi-sub" id="kpiPendentesRtSub">0 pendentes de validação</div>
+        </div>
+      </div>
 
-      function lerTema() {
-        try {
-          const val = localStorage.getItem(TEMA_KEY);
-          if (val === "light" || val === "dark") return val;
-        } catch (_) {}
-        return "dark";
-      }
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">Lançamento de Preparação de Lote / OP (REG-002)</div>
+          <span class="badge">POP-002</span>
+        </div>
 
-      function aplicarTema(tema) {
-        const claro = tema === "light";
-        document.body.classList.toggle("light-theme", claro);
-        document.documentElement.dataset.theme = claro ? "light" : "dark";
-        if (btnTema) {
-          btnTema.textContent = claro ? "Tema: Claro" : "Tema: Escuro";
-        }
-        try {
-          localStorage.setItem(TEMA_KEY, claro ? "light" : "dark");
-        } catch (_) {}
-      }
-
-      aplicarTema(lerTema());
-      document.addEventListener("DOMContentLoaded", () => aplicarTema(lerTema()));
-      window.addEventListener("load", () => aplicarTema(lerTema()));
-
-      if (btnTema) {
-        btnTema.addEventListener("click", function (ev) {
-          ev.preventDefault();
-          const proximo = document.body.classList.contains("light-theme") ? "dark" : "light";
-          aplicarTema(proximo);
-        });
-      }
-
-      if (btnBloquear) {
-        btnBloquear.addEventListener("click", () => {
-          if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
-          window.location.replace("index.html");
-        });
-      }
-
-      const sessaoAtiva = typeof core.exigirAcessoPcp === "function"
-        ? core.exigirAcessoPcp("index.html")
-        : null;
-
-      let ordens = [];
-
-      const prepOp = document.getElementById("prepOp");
-      const prepCodProd = document.getElementById("prepCodProd");
-      const prepVolPlan = document.getElementById("prepVolPlan");
-      const prepVolObt = document.getElementById("prepVolObt");
-      const prepRend = document.getElementById("prepRend");
-      const prepPerdaProc = document.getElementById("prepPerdaProc");
-
-      function esc(v) {
-        if (typeof core.escaparHtml === "function") return core.escaparHtml(v);
-        return String(v ?? "").replace(/[&<>"']/g, (m) => ({
-          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-        }[m]));
-      }
-
-      function normalizarOp(row) {
-        return {
-          id: row.id,
-          op: row.numero_op || row.op || "",
-          data: row.data_op || row.data || "",
-          cod: row.codigo_produto || row.cod || "",
-          versao: row.versao_formula || row.versao || "v01",
-          lote: row.lote_fabricacao || row.lote || "",
-          volPlan: Number(row.volume_planejado_ml ?? row.volPlan ?? 0),
-          volObt: Number(row.volume_obtido_ml ?? row.volObt ?? 0),
-          lotesMp: row.lotes_mp ?? row.lotesMp ?? "",
-          equip: row.equipamentos ?? row.equip ?? "",
-          limpeza: row.limpeza_conforme ?? row.limpeza ?? "Sim",
-          aspecto: row.aspecto ?? "Límpido / Conforme",
-          ph: row.ph_medido ?? row.ph ?? "—",
-          statusRt: row.status_rt ?? row.statusRt ?? "Aguardando Químico",
-          operador: row.operador ?? "Operador",
-          obs: row.observacoes ?? row.obs ?? ""
-        };
-      }
-
-      function proximoNumeroOp() {
-        let maior = 0;
-        ordens.forEach((o) => {
-          const m = String(o.op || "").match(/(\d+)/);
-          if (m) {
-            const n = Number(m[1]);
-            if (n > maior) maior = n;
-          }
-        });
-        return `OP-${String(maior + 1).padStart(3, "0")}`;
-      }
-
-      function calcularOp(item) {
-        const plan = Number(item.volPlan || 0);
-        const obt = Number(item.volObt || 0);
-        const rendPct = plan > 0 ? (obt / plan) * 100 : 0;
-        const perdaMl = plan - obt;
-        return { rendPct, perdaMl };
-      }
-
-      function sincronizarFormulario() {
-        prepOp.value = proximoNumeroOp();
-        const calc = calcularOp({ volPlan: prepVolPlan.value, volObt: prepVolObt.value });
-        prepRend.value = `${calc.rendPct.toFixed(1).replace(".", ",")}%`;
-        prepPerdaProc.value = `${calc.perdaMl} mL`;
-      }
-
-      [prepVolPlan, prepVolObt].forEach((el) => el.addEventListener("input", sincronizarFormulario));
-
-      function renderTudo() {
-        sincronizarFormulario();
-
-        const totOps = ordens.length;
-        const totPlan = ordens.reduce((acc, o) => acc + Number(o.volPlan || 0), 0);
-        const totObt = ordens.reduce((acc, o) => acc + Number(o.volObt || 0), 0);
-        const totPerda = ordens.reduce((acc, o) => acc + calcularOp(o).perdaMl, 0);
-        const somaRend = ordens.reduce((acc, o) => acc + calcularOp(o).rendPct, 0);
-        const rendMedio = totOps > 0 ? somaRend / totOps : 0;
-
-        const validados = ordens.filter((o) => o.statusRt === "Validado pelo Químico").length;
-        const pendentesRt = ordens.filter((o) => o.statusRt === "Aguardando Químico").length;
-
-        document.getElementById("kpiTotalOps").textContent = String(totOps);
-        document.getElementById("kpiVolObtido").textContent = `${totObt.toLocaleString("pt-BR")} mL`;
-        document.getElementById("kpiVolPlanejadoSub").textContent = `Planejado: ${totPlan.toLocaleString("pt-BR")} mL`;
-        document.getElementById("kpiRendMedio").textContent = `${rendMedio.toFixed(1).replace(".", ",")}%`;
-        document.getElementById("kpiPerdaProcSub").textContent = `Perda total processo: ${totPerda} mL`;
-        document.getElementById("kpiValidados").textContent = `${validados} / ${totOps}`;
-        document.getElementById("kpiPendentesRtSub").textContent = `${pendentesRt} pendentes de validação`;
-
-        document.getElementById("tbodyPrep").innerHTML = ordens.map((o) => {
-          const calc = calcularOp(o);
-          const isValidado = o.statusRt === "Validado pelo Químico";
-          const isPendente = o.statusRt === "Aguardando Químico";
-          const badgeClass = isValidado ? "badge-ok" : (isPendente ? "badge-warn" : "");
-          return `
-            <tr>
-              <td><strong>${esc(o.op)}</strong></td>
-              <td>${esc(o.data)}</td>
-              <td><strong>${esc(o.cod)}</strong></td>
-              <td>${esc(o.versao)}</td>
-              <td>${esc(o.lote)}</td>
-              <td>${Number(o.volPlan).toLocaleString("pt-BR")}</td>
-              <td>${Number(o.volObt).toLocaleString("pt-BR")}</td>
-              <td><strong>${calc.rendPct.toFixed(1).replace(".", ",")}%</strong></td>
-              <td>${calc.perdaMl} mL</td>
-              <td>${esc(o.lotesMp)}</td>
-              <td>${esc(o.equip)}</td>
-              <td><span class="badge ${o.limpeza === "Sim" ? "badge-ok" : "badge-warn"}">${esc(o.limpeza)}</span></td>
-              <td>${esc(o.aspecto)}${o.ph && o.ph !== "—" ? ` | pH ${esc(o.ph)}` : ""}</td>
-              <td><span class="badge ${badgeClass}">${esc(o.statusRt)}</span></td>
-              <td>${esc(o.operador)}</td>
-              <td><button type="button" class="btn btn-danger" data-del-op="${esc(o.id)}">Excluir</button></td>
-            </tr>
-          `;
-        }).join("") || `<tr><td colspan="16" style="color:var(--muted);">Nenhuma OP encontrada em <code>pcp_preparacao_lotes</code>.</td></tr>`;
-      }
-
-      async function carregarProdutosSelect() {
-        if (!sessaoAtiva || typeof core.buscarTabelaPcp !== "function") return;
-        try {
-          const prods = await core.buscarTabelaPcp(sessaoAtiva, "pcp_produtos", "order=sku.asc&limit=100");
-          if (Array.isArray(prods) && prods.length > 0) {
-            const skus = prods.map((p) => (p.sku || "").trim()).filter(Boolean);
-            if (skus.length > 0) {
-              prepCodProd.innerHTML = skus.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
-            }
-          }
-        } catch (_) {}
-      }
-
-      async function carregarOps() {
-        msgPrep.textContent = "";
-        msgPrep.className = "msg";
-
-        if (!sessaoAtiva || typeof core.buscarTabelaPcp !== "function") {
-          ordens = [];
-          renderTudo();
-          msgPrep.textContent = "Sessão PCP não iniciada ou pcp-core.js indisponível.";
-          msgPrep.className = "msg msg-err";
-          return;
-        }
-
-        try {
-          const dados = await core.buscarTabelaPcp(sessaoAtiva, TABELA_PREP, "order=numero_op.asc,criado_em.asc&limit=200");
-          ordens = Array.isArray(dados) ? dados.map(normalizarOp) : [];
-          renderTudo();
-          if (pcpSessaoInfo) {
-            pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email || "Ativo"} • ${ordens.length} OP(s) em ${TABELA_PREP}`;
-          }
-        } catch (err) {
-          ordens = [];
-          renderTudo();
-          msgPrep.textContent = `Erro ao carregar ${TABELA_PREP}: ${err.message}`;
-          msgPrep.className = "msg msg-err";
-        }
-      }
-
-      document.getElementById("formPrep").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        msgPrep.textContent = "Gravando OP no Supabase...";
-        msgPrep.className = "msg";
-
-        const payload = {
-          numero_op: prepOp.value.trim(),
-          data_op: document.getElementById("prepData").value,
-          codigo_produto: prepCodProd.value,
-          versao_formula: document.getElementById("prepVersao").value.trim() || "v01",
-          lote_fabricacao: document.getElementById("prepLote").value.trim(),
-          volume_planejado_ml: Number(prepVolPlan.value || 0),
-          volume_obtido_ml: Number(prepVolObt.value || 0),
-          lotes_mp: document.getElementById("prepLotesMp").value.trim(),
-          equipamentos: document.getElementById("prepEquip").value.trim(),
-          limpeza_conforme: document.getElementById("prepLimpeza").value,
-          aspecto: document.getElementById("prepAspecto").value.trim() || "Límpido / Conforme",
-          ph_medido: document.getElementById("prepPh").value.trim() || "—",
-          status_rt: document.getElementById("prepStatusRt").value,
-          operador: document.getElementById("prepOperador").value.trim() || "Operador",
-          observacoes: document.getElementById("prepObs").value.trim()
-        };
-
-        try {
-          await core.inserirRegistroPcp(sessaoAtiva, TABELA_PREP, payload);
-          document.getElementById("prepLote").value = "";
-          document.getElementById("prepLotesMp").value = "";
-          document.getElementById("prepObs").value = "";
-          await carregarOps();
-          msgPrep.textContent = `OP ${payload.numero_op} gravada com sucesso em ${TABELA_PREP}.`;
-          msgPrep.className = "msg msg-ok";
-        } catch (err) {
-          msgPrep.textContent = `Erro ao gravar OP: ${err.message}`;
-          msgPrep.className = "msg msg-err";
-        }
-      });
-
-      document.addEventListener("click", async (e) => {
-        const btn = e.target.closest("[data-del-op]");
-        if (!btn) return;
-        const id = btn.dataset.delOp;
-        if (!id) return;
-
-        msgPrep.textContent = "Excluindo OP do Supabase...";
-        msgPrep.className = "msg";
-        try {
-          await core.excluirRegistroPcp(sessaoAtiva, TABELA_PREP, id);
-          await carregarOps();
-          msgPrep.textContent = "OP excluída com sucesso.";
-          msgPrep.className = "msg msg-ok";
-        } catch (err) {
-          msgPrep.textContent = `Erro ao excluir OP: ${err.message}`;
-          msgPrep.className = "msg msg-err";
-        }
-      });
-
-      if (btnAtualizarBanco) {
-        btnAtualizarBanco.addEventListener("click", async () => {
-          await carregarProdutosSelect();
-          await carregarOps();
-        });
-      }
-
-      document.getElementById("prepData").value = new Date().toISOString().slice(0, 10);
-      renderTudo();
-      carregarProdutosSelect();
-      carregarOps();
-    })();
-  </script>
-</body>
-</html>
+        <form id="formPrep">
+          <div class="grid-form">
+            <div class="form-group">
+              <label for="prepOp">Nº OP (Dinâmico)</label>
+              <input type="text" id="prepOp" class="campo-dinamico" readonly />
+            </div>
+            <div class="form-group">
+              <label for="prepData">Data (Manual)</label>
+              <input type="date" id="prepData" required />
+            </div>
+            <div class="form-group">
+              <label for="prepCodProd">Cód. Produto (Dinâmico)</label>
+              <select id="prepCodProd" required>
+                <option value="ISOPRO-001">ISOPRO-001</option>
+                <option value="ISOPRO-002">ISOPRO-002</option>
+                <option value="ISOPRO-003">ISOPRO-003</option>
+                <option value="ISOPRO-004">ISOPRO-004</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="prepVersao">Versão Fórmula (Manual)</label>
+              <input type="text" id="prepVersao" value="v01" required />
+            </div>
+            <div class="form-group">
+              <label for="prepLote">Lote Fabricação (Manual)</label>
+              <input type="text" id="prepLote" placeholder="Ex.: LOTE-ISO01-261110" required />
+            </div>
+            <div class="form-group">
+              <label for="prepVolPlan">Vol. Planejado (mL) (Manual)</label>
+              <input type="number" id="prepVolPlan" min="1" step="1" value="1000" required />
+            </div>
+            <div class="form-group">
+              <label for="prepVolObt">Vol. Obtido (mL) (Manual)</label>
+              <input type="number" id="prepVolObt" min="0" step="1" value="990" required />
+            </div>
+            <div class="form-group">
+              <label for="prepRend">Rendimento Real (%) (Dinâmico)</label>
+              <input type="text" id="prepRend" class="campo-dinamico" readonly />
+            </div>
+            <div class="form-group">
+              <label for="prepPerdaProc">Perda Processo (mL) (Dinâmico)</label>
+              <input type="text" id="prepPerdaProc" class="campo-dinamico" readonly />
+            </div>
+            <div class="form-group">
+              <label for="prepLotesMp">Lotes Matérias-Primas (Manual)</label>
+              <input type="text" id="prepLotesMp" placeholder="Ex.: Água L-901 | Álcool L-884" required />
+            </div>
+            <div class="form-group">
+              <label for="prepEquip">Equipamentos (Manual)</label>
+              <input type="text" id="prepEquip" placeholder="Ex.: Becker Inox 2L + Misturador" required />
+            </div>
+            <div class="form-group">
+              <label for="prepLimpeza">Limpeza Conforme (REG-005)? (Seleção)</label>
+              <select id="prepLimpeza">
+                <option value="Sim" selected>Sim</option>
+                <option value="Não">Não</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="prepAspecto">Aspecto / Cor / Odor (Manual)</label>
+              <input type="text" id="prepAspecto" value="Límpido / Conforme" required />
+            </div>
+            <div class="form-group">
+              <label for="prepPh">pH Medido (Manual)</label>
+              <input type="text" id="prepPh" placeholder="Opcional" />
+            </div>
+            <div class="form-group">
+              <label for="prepStatusRt">Status Validação Químico / RT (Seleção)</label>
+              <select id="prepStatusRt">
+                <option value="Validado pelo Químico">Validado pelo Químico</option>
+                <option value="Aguardando Químico" selected>Aguardando Químico</option>
+                <option value="Não Exigido / Rotina">Não Exigido / Rotina</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="prepOperador">Operador (Manual)</label>
+              <input type="text" id="prepOperador" value="Operador" required />
+            </div>
+            <div class="form-group">
+              <label for="prepObs">Observações (Manual)</label>

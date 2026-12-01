@@ -57,7 +57,6 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
-    /* Cabeçalho estático (não fixo / sem position: sticky) */
     .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
@@ -67,7 +66,9 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      position: static;
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
 
     .brand {
@@ -145,38 +146,6 @@
       padding: 18px 20px 36px;
     }
 
-    /* Tela de bloqueio / verificação de acesso */
-    .lock-wrapper {
-      max-width: 520px;
-      margin: 34px auto;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 24px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
-    }
-
-    body.light-theme .lock-wrapper {
-      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
-    }
-
-    .lock-wrapper h2 {
-      font-size: 20px;
-      margin-bottom: 6px;
-    }
-
-    .lock-wrapper p {
-      font-size: 13px;
-      color: var(--muted);
-      margin-bottom: 18px;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
-    }
-
     .legenda-bar {
       display: flex;
       flex-wrap: wrap;
@@ -230,10 +199,6 @@
       grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
       gap: 10px;
       margin-bottom: 12px;
-    }
-
-    .form-group {
-      margin-bottom: 8px;
     }
 
     .form-group label {
@@ -341,15 +306,11 @@
         gap: 4px;
       }
     }
-
-    .hidden {
-      display: none !important;
-    }
   </style>
 </head>
-<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/">
+<body>
   <script src="config.js" onerror="void(0)"></script>
-  <script src="pcp-core.js" onerror="void(0)"></script>
+  <script src="pcp-core.js"></script>
 
   <header class="topbar">
     <div class="brand">
@@ -377,265 +338,205 @@
       <a href="custos-compras-fin-001.html" class="nav-link">FIN-001 Custos</a>
       <a href="ambi-001.html" class="nav-link">AMBI-001 Reversa</a>
       <button type="button" class="btn" id="btnTema">Tema: Escuro</button>
-      <button type="button" class="btn btn-danger hidden" id="btnBloquear">Bloquear PCP</button>
+      <button type="button" class="btn btn-danger" id="btnBloquear">Bloquear PCP</button>
     </nav>
   </header>
 
   <main class="container">
-    <!-- VERIFICAÇÃO DE ACESSO E SEGURANÇA DA PÁGINA -->
-    <section class="lock-wrapper" id="pcpLockScreen">
-      <h2>Acesso Restrito — Controle Contínuo de Insumos (REG-001)</h2>
-      <p>
-        Verificação de segurança ativa. Informe suas credenciais e a <strong>senha exclusiva do PCP</strong>
-        para liberar o Kardex de insumos com segurança (URL e chave pública pré-preenchidas e persistidas).
-      </p>
+    <div class="legenda-bar">
+      <span class="leg-pill"><span class="box-auto"></span> Automático (Banco / Fórmula)</span>
+      <span class="leg-pill"><span class="box-manual"></span> Lançamento / Seleção</span>
+      <span class="leg-pill"><span class="box-pendente"></span> Saída automática pendente de outras etapas</span>
+      <button type="button" class="btn" id="btnAtualizarBanco" style="margin-left:auto;">Atualizar do Banco</button>
+    </div>
 
-      <form id="pcpUnlockForm">
-        <div class="form-group">
-          <label for="sbUrl">URL do Projeto Supabase</label>
-          <input type="text" id="sbUrl" value="https://rtgcghxajmgqyvnlcarr.supabase.co" placeholder="https://xxxx.supabase.co" required />
-        </div>
-
-        <div class="form-group">
-          <label for="sbAnonKey">Anon / Publishable Key do Supabase</label>
-          <input type="text" id="sbAnonKey" value="sb_publishable_n7ZAcxaJkmK0kH6hgMH6Rw_Bvy96jyG" placeholder="sb_publishable_..." required />
-        </div>
-
-        <div class="grid-2">
+    <!-- Cadastro rápido de novo insumo ativo -->
+    <section class="card">
+      <div class="sec-banner">
+        <span>CADASTRO RÁPIDO — INSUMO / COMPRA INICIAL (pcp_custos_compras &amp; pcp_estoque)</span>
+        <span style="font-weight:500;">Grava direto no Supabase para alimentar a lista de insumos</span>
+      </div>
+      <div class="card-body">
+        <form id="formNovoInsumo" class="form-grid" style="margin-bottom:0;">
           <div class="form-group">
-            <label for="sbEmail">E-mail de Usuário Autenticado</label>
-            <input type="email" id="sbEmail" autocomplete="username" placeholder="usuario@dominio.com" required />
+            <label for="cadNome">Novo Material / Insumo</label>
+            <input type="text" id="cadNome" placeholder="Ex.: Álcool Isopropílico 70%" required />
           </div>
-
           <div class="form-group">
-            <label for="sbPassword">Senha da Conta Supabase</label>
-            <input type="password" id="sbPassword" autocomplete="current-password" placeholder="••••••••" required />
+            <label for="cadCodigo">Código (opcional)</label>
+            <input type="text" id="cadCodigo" placeholder="Ex.: INS-023" />
           </div>
-        </div>
-
-        <div class="form-group">
-          <label for="pcpAccessPassword">Senha Própria do PCP</label>
-          <input type="password" id="pcpAccessPassword" placeholder="Digite a senha exclusiva do PCP" required />
-        </div>
-
-        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 11px;">
-          Verificar Segurança e Entrar no REG-001
-        </button>
-
-        <div id="lockMsg" class="msg"></div>
-      </form>
+          <div class="form-group">
+            <label for="cadUnid">Unidade</label>
+            <select id="cadUnid">
+              <option value="un">un</option>
+              <option value="mL">mL</option>
+              <option value="fl">fl</option>
+              <option value="L">L</option>
+              <option value="g">g</option>
+              <option value="kg">kg</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="cadFornecedor">Fornecedor / Lote Padrão</label>
+            <input type="text" id="cadFornecedor" placeholder="Ex.: FORNECEDOR LTDA" required />
+          </div>
+          <div class="form-group">
+            <label for="cadCustoUnit">Custo Unit. Base (R$)</label>
+            <input type="number" id="cadCustoUnit" min="0" step="0.00001" value="0.00" required />
+          </div>
+          <div class="form-group" style="display:flex;align-items:flex-end;">
+            <button type="submit" class="btn btn-primary" style="width:100%;">Cadastrar Insumo</button>
+          </div>
+        </form>
+        <div id="msgCadastro" class="msg"></div>
+      </div>
     </section>
 
-    <!-- CONTEÚDO PROTEGIDO DO REG-001 -->
-    <section id="reg001App" class="hidden">
-      <div class="legenda-bar">
-        <span class="leg-pill"><span class="box-auto"></span> Automático (Banco / Fórmula)</span>
-        <span class="leg-pill"><span class="box-manual"></span> Lançamento / Seleção</span>
-        <span class="leg-pill"><span class="box-pendente"></span> Saída automática pendente de outras etapas</span>
-        <button type="button" class="btn" id="btnAtualizarBanco" style="margin-left:auto;">Atualizar do Banco</button>
+    <!-- Lançamento de movimentação (Kardex REG-001) -->
+    <section class="card">
+      <div class="sec-banner">
+        <span>LANÇAMENTO DE MOVIMENTAÇÃO — REG-001 (KARDEX)</span>
+        <span style="font-weight:500;">Registra na base e atualiza saldo do insumo</span>
       </div>
-
-      <!-- Cadastro rápido de novo insumo ativo -->
-      <section class="card">
-        <div class="sec-banner">
-          <span>CADASTRO RÁPIDO — INSUMO / COMPRA INICIAL (pcp_custos_compras &amp; pcp_estoque)</span>
-          <span style="font-weight:500;">Grava direto no Supabase para alimentar a lista de insumos</span>
-        </div>
-        <div class="card-body">
-          <form id="formNovoInsumo" class="form-grid" style="margin-bottom:0;">
-            <div class="form-group">
-              <label for="cadNome">Novo Material / Insumo</label>
-              <input type="text" id="cadNome" placeholder="Ex.: Álcool Isopropílico 70%" required />
-            </div>
-            <div class="form-group">
-              <label for="cadCodigo">Código (opcional)</label>
-              <input type="text" id="cadCodigo" placeholder="Ex.: INS-023" />
-            </div>
-            <div class="form-group">
-              <label for="cadUnid">Unidade</label>
-              <select id="cadUnid">
-                <option value="un">un</option>
-                <option value="mL">mL</option>
-                <option value="fl">fl</option>
-                <option value="L">L</option>
-                <option value="g">g</option>
-                <option value="kg">kg</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="cadFornecedor">Fornecedor / Lote Padrão</label>
-              <input type="text" id="cadFornecedor" placeholder="Ex.: FORNECEDOR LTDA" required />
-            </div>
-            <div class="form-group">
-              <label for="cadCustoUnit">Custo Unit. Base (R$)</label>
-              <input type="number" id="cadCustoUnit" min="0" step="0.00001" value="0.00" required />
-            </div>
-            <div class="form-group" style="display:flex;align-items:flex-end;">
-              <button type="submit" class="btn btn-primary" style="width:100%;">Cadastrar Insumo</button>
-            </div>
-          </form>
-          <div id="msgCadastro" class="msg"></div>
-        </div>
-      </section>
-
-      <!-- Lançamento de movimentação (Kardex REG-001) -->
-      <section class="card">
-        <div class="sec-banner">
-          <span>LANÇAMENTO DE MOVIMENTAÇÃO — REG-001 (KARDEX)</span>
-          <span style="font-weight:500;">Registra na base e atualiza saldo do insumo</span>
-        </div>
-        <div class="card-body">
-          <form id="formMovInsumo" class="form-grid">
-            <div class="form-group">
-              <label for="movData">Data</label>
-              <input type="date" id="movData" required />
-            </div>
-            <div class="form-group">
-              <label for="movTipo">Tipo de Movimentação</label>
-              <select id="movTipo">
-                <option value="Compra/Recebimento" selected>Compra/Recebimento</option>
-                <option value="Consumo na preparação">Consumo na preparação</option>
-                <option value="Consumo no envase">Consumo no envase</option>
-                <option value="rotulagem">rotulagem</option>
-                <option value="Embalagem">Embalagem</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="movMaterial">Material / Insumo</label>
-              <select id="movMaterial" required></select>
-            </div>
-            <div class="form-group">
-              <label for="movUnid">Unidade (Automático)</label>
-              <input type="text" id="movUnid" class="campo-auto" readonly />
-            </div>
-            <div class="form-group">
-              <label for="movFornecedor">Fornecedor</label>
-              <input type="text" id="movFornecedor" required />
-            </div>
-            <div class="form-group">
-              <label for="movNf">NF / Documento</label>
-              <input type="text" id="movNf" placeholder="Ex.: 000.025.464" />
-            </div>
-            <div class="form-group">
-              <label for="movEntrada">Entrada (+)</label>
-              <input type="number" id="movEntrada" min="0" step="0.001" value="0" required />
-            </div>
-            <div class="form-group">
-              <label for="movSaida">Saída (-) (Etapas futuras)</label>
-              <input type="number" id="movSaida" min="0" step="0.001" value="0" class="campo-pendente" required />
-            </div>
-            <div class="form-group">
-              <label for="movSaldoProj">Saldo Acumulado (Automático)</label>
-              <input type="text" id="movSaldoProj" class="campo-auto" readonly />
-            </div>
-            <div class="form-group">
-              <label for="movCustoUnit">Custo Unit. (R$) (Automático)</label>
-              <input type="text" id="movCustoUnit" class="campo-auto" readonly />
-            </div>
-            <div class="form-group">
-              <label for="movValorMov">Valor Movim. (R$) (Automático)</label>
-              <input type="text" id="movValorMov" class="campo-auto" readonly />
-            </div>
-            <div class="form-group">
-              <label for="movResponsavel">Responsável</label>
-              <input type="text" id="movResponsavel" list="listaResponsaveis" value="Marcos" placeholder="Nome do responsável" required />
-              <datalist id="listaResponsaveis">
-                <option value="Marcos"></option>
-                <option value="Operador"></option>
-              </datalist>
-            </div>
-            <div class="form-group">
-              <label for="movObs">Observações</label>
-              <input type="text" id="movObs" placeholder="Lote, NF, observação..." />
-            </div>
-          </form>
-          <button type="submit" form="formMovInsumo" class="btn btn-primary">Registrar Movimentação</button>
-          <div id="msgMov" class="msg"></div>
-        </div>
-      </section>
-
-      <!-- Tabela principal REG-001 na ordem solicitada -->
-      <section class="card">
-        <div class="sec-banner">
-          <span>MOVIMENTAÇÕES &amp; SALDOS DE INSUMOS — REG-001</span>
-          <span id="resumoContador" style="font-weight:500;">Carregando...</span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Código</th>
-                <th>Data</th>
-                <th>Tipo de Movimentação</th>
-                <th>Material / Insumo</th>
-                <th>Unidade</th>
-                <th>Fornecedor</th>
-                <th>NF / Documento</th>
-                <th class="num">Entrada (+)</th>
-                <th class="num pendente-col">Saída (-)</th>
-                <th class="num">Saldo Acumulado</th>
-                <th class="num">Custo Unit. (R$)</th>
-                <th class="num">Valor Movim. (R$)</th>
-                <th>Responsável</th>
-                <th>Observações</th>
-                <th>Ação</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyMovs">
-              <tr><td colspan="15" style="color: var(--muted);">Carregando dados do banco...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- Guia de preenchimento -->
-      <section class="card">
-        <div class="sec-banner">
-          <span>GUIA DE PREENCHIMENTO — CONTROLE CONTÍNUO DE INSUMOS (REG-001)</span>
-        </div>
-        <div class="card-body guia-grid">
-          <div class="guia-row">
-            <strong>1. Entrada e Cálculos:</strong>
-            <div>Entradas ficam gravadas em <code>pcp_custos_compras</code> e sincronizadas em <code>pcp_estoque</code>. Saldo Acumulado soma entradas menos saídas por insumo, Custo Unitário reflete o custo por unidade e Valor Movim. aplica <code>(Entrada + Saída) × Custo Unit.</code>.</div>
+      <div class="card-body">
+        <form id="formMovInsumo" class="form-grid">
+          <div class="form-group">
+            <label for="movData">Data</label>
+            <input type="date" id="movData" required />
           </div>
-          <div class="guia-row">
-            <strong>2. Saídas Automáticas:</strong>
-            <div>Os campos em amarelo claro indicam o consumo/saída das demais etapas (preparação, fracionamento e OPs), que entrarão automaticamente quando avançarmos para essas telas e fichas técnicas.</div>
+          <div class="form-group">
+            <label for="movTipo">Tipo de Movimentação</label>
+            <select id="movTipo">
+              <option value="Compra/Recebimento" selected>Compra/Recebimento</option>
+              <option value="Consumo na preparação">Consumo na preparação</option>
+              <option value="Consumo no envase">Consumo no envase</option>
+              <option value="rotulagem">rotulagem</option>
+              <option value="Embalagem">Embalagem</option>
+            </select>
           </div>
-          <div class="guia-row">
-            <strong>3. Responsável:</strong>
-            <div>Aceita qualquer nome digitado livremente (com sugestão de <code>Marcos</code> e <code>Operador</code>).</div>
+          <div class="form-group">
+            <label for="movMaterial">Material / Insumo</label>
+            <select id="movMaterial" required></select>
           </div>
+          <div class="form-group">
+            <label for="movUnid">Unidade (Automático)</label>
+            <input type="text" id="movUnid" class="campo-auto" readonly />
+          </div>
+          <div class="form-group">
+            <label for="movFornecedor">Fornecedor</label>
+            <input type="text" id="movFornecedor" required />
+          </div>
+          <div class="form-group">
+            <label for="movNf">NF / Documento</label>
+            <input type="text" id="movNf" placeholder="Ex.: 000.025.464" />
+          </div>
+          <div class="form-group">
+            <label for="movEntrada">Entrada (+)</label>
+            <input type="number" id="movEntrada" min="0" step="0.001" value="0" required />
+          </div>
+          <div class="form-group">
+            <label for="movSaida">Saída (-) (Etapas futuras)</label>
+            <input type="number" id="movSaida" min="0" step="0.001" value="0" class="campo-pendente" required />
+          </div>
+          <div class="form-group">
+            <label for="movSaldoProj">Saldo Acumulado (Automático)</label>
+            <input type="text" id="movSaldoProj" class="campo-auto" readonly />
+          </div>
+          <div class="form-group">
+            <label for="movCustoUnit">Custo Unit. (R$) (Automático)</label>
+            <input type="text" id="movCustoUnit" class="campo-auto" readonly />
+          </div>
+          <div class="form-group">
+            <label for="movValorMov">Valor Movim. (R$) (Automático)</label>
+            <input type="text" id="movValorMov" class="campo-auto" readonly />
+          </div>
+          <div class="form-group">
+            <label for="movResponsavel">Responsável</label>
+            <input type="text" id="movResponsavel" list="listaResponsaveis" value="Marcos" placeholder="Nome do responsável" required />
+            <datalist id="listaResponsaveis">
+              <option value="Marcos"></option>
+              <option value="Operador"></option>
+            </datalist>
+          </div>
+          <div class="form-group">
+            <label for="movObs">Observações</label>
+            <input type="text" id="movObs" placeholder="Lote, NF, observação..." />
+          </div>
+        </form>
+        <button type="submit" form="formMovInsumo" class="btn btn-primary">Registrar Movimentação</button>
+        <div id="msgMov" class="msg"></div>
+      </div>
+    </section>
+
+    <!-- Tabela principal REG-001 na ordem solicitada -->
+    <section class="card">
+      <div class="sec-banner">
+        <span>MOVIMENTAÇÕES &amp; SALDOS DE INSUMOS — REG-001</span>
+        <span id="resumoContador" style="font-weight:500;">Carregando...</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Data</th>
+              <th>Tipo de Movimentação</th>
+              <th>Material / Insumo</th>
+              <th>Unidade</th>
+              <th>Fornecedor</th>
+              <th>NF / Documento</th>
+              <th class="num">Entrada (+)</th>
+              <th class="num pendente-col">Saída (-)</th>
+              <th class="num">Saldo Acumulado</th>
+              <th class="num">Custo Unit. (R$)</th>
+              <th class="num">Valor Movim. (R$)</th>
+              <th>Responsável</th>
+              <th>Observações</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyMovs">
+            <tr><td colspan="15" style="color: var(--muted);">Carregando dados do banco...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Guia de preenchimento -->
+    <section class="card">
+      <div class="sec-banner">
+        <span>GUIA DE PREENCHIMENTO — CONTROLE CONTÍNUO DE INSUMOS (REG-001)</span>
+      </div>
+      <div class="card-body guia-grid">
+        <div class="guia-row">
+          <strong>1. Entrada e Cálculos:</strong>
+          <div>Entradas ficam gravadas em <code>pcp_custos_compras</code> e sincronizadas em <code>pcp_estoque</code>. Saldo Acumulado soma entradas menos saídas por insumo, Custo Unitário reflete o custo por unidade e Valor Movim. aplica <code>(Entrada + Saída) × Custo Unit.</code>.</div>
         </div>
-      </section>
+        <div class="guia-row">
+          <strong>2. Saídas Automáticas:</strong>
+          <div>Os campos em amarelo claro indicam o consumo/saída das demais etapas (preparação, fracionamento e OPs), que entrarão automaticamente quando avançarmos para essas telas e fichas técnicas.</div>
+        </div>
+        <div class="guia-row">
+          <strong>3. Responsável:</strong>
+          <div>Aceita qualquer nome digitado livremente (com sugestão de <code>Marcos</code> e <code>Operador</code>).</div>
+        </div>
+      </div>
     </section>
   </main>
 
   <script>
     (function () {
-      const DEFAULT_SB_URL = "https://rtgcghxajmgqyvnlcarr.supabase.co";
-      const DEFAULT_SB_KEY = "sb_publishable_n7ZAcxaJkmK0kH6hgMH6Rw_Bvy96jyG";
+      const core = window.SupraversoPCP;
+      const sessaoAtiva = core.exigirAcessoPcp("index.html");
+      if (!sessaoAtiva) return;
 
-      const TEMA_KEY = "supraverso_pcp_tema";
-      const FORM_CACHE_KEY = "supraverso_pcp_form_cache_v1";
-      const core = window.SupraversoPCP || {};
-
-      let sessaoAtiva = null;
       let comprasCache = [];
       let estoqueCache = [];
 
       const els = {
         btnTema: document.getElementById("btnTema"),
         btnBloquear: document.getElementById("btnBloquear"),
-        lockScreen: document.getElementById("pcpLockScreen"),
-        reg001App: document.getElementById("reg001App"),
-        unlockForm: document.getElementById("pcpUnlockForm"),
-        sbUrl: document.getElementById("sbUrl"),
-        sbAnonKey: document.getElementById("sbAnonKey"),
-        sbEmail: document.getElementById("sbEmail"),
-        sbPassword: document.getElementById("sbPassword"),
-        pcpAccessPassword: document.getElementById("pcpAccessPassword"),
-        lockMsg: document.getElementById("lockMsg"),
         btnAtualizarBanco: document.getElementById("btnAtualizarBanco"),
         pcpSessaoInfo: document.getElementById("pcpSessaoInfo"),
         formNovoInsumo: document.getElementById("formNovoInsumo"),
@@ -664,121 +565,9 @@
         resumoContador: document.getElementById("resumoContador")
       };
 
-      function esc(v) {
-        if (typeof core.escaparHtml === "function") return core.escaparHtml(v);
-        return String(v ?? "").replace(/[&<>"']/g, (m) => ({
-          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-        }[m]));
-      }
-
-      function lerTema() {
-        try {
-          const val = localStorage.getItem(TEMA_KEY);
-          if (val === "light" || val === "dark") return val;
-        } catch (_) {}
-        return "dark";
-      }
-
-      function aplicarTema(tema) {
-        const claro = tema === "light";
-        document.body.classList.toggle("light-theme", claro);
-        document.documentElement.dataset.theme = claro ? "light" : "dark";
-        if (els.btnTema) {
-          els.btnTema.textContent = claro ? "Tema: Claro" : "Tema: Escuro";
-        }
-        try {
-          localStorage.setItem(TEMA_KEY, claro ? "light" : "dark");
-        } catch (_) {}
-      }
-
-      aplicarTema(lerTema());
-      document.addEventListener("DOMContentLoaded", () => aplicarTema(lerTema()));
-      window.addEventListener("load", () => aplicarTema(lerTema()));
-
-      if (els.btnTema) {
-        els.btnTema.addEventListener("click", function (ev) {
-          ev.preventDefault();
-          const proximo = document.body.classList.contains("light-theme") ? "dark" : "light";
-          aplicarTema(proximo);
-        });
-      }
-
-      function salvarCacheCampos(url, anonKey, email) {
-        const finalUrl = (url || "").trim() || DEFAULT_SB_URL;
-        const finalKey = (anonKey || "").trim() || DEFAULT_SB_KEY;
-        const finalEmail = (email || "").trim();
-        try {
-          localStorage.setItem(FORM_CACHE_KEY, JSON.stringify({
-            url: finalUrl,
-            anonKey: finalKey,
-            email: finalEmail
-          }));
-        } catch (_) {}
-        if (typeof core.salvarConfig === "function") {
-          core.salvarConfig(finalUrl, finalKey, finalEmail);
-        }
-      }
-
-      function lerCacheCampos() {
-        const globalCfg = window.SUPRAVERSO_PCP_CONFIG || {};
-        const salvoCore = typeof core.lerConfigSalva === "function" ? core.lerConfigSalva() : {};
-        let salvoLocal = {};
-        try {
-          salvoLocal = JSON.parse(localStorage.getItem(FORM_CACHE_KEY) || "{}") || {};
-        } catch (_) {}
-
-        return {
-          url: (salvoLocal.url || salvoCore.url || globalCfg.url || globalCfg.supabaseUrl || DEFAULT_SB_URL).trim(),
-          anonKey: (salvoLocal.anonKey || salvoCore.anonKey || globalCfg.anonKey || globalCfg.supabaseAnonKey || DEFAULT_SB_KEY).trim(),
-          email: (salvoLocal.email || salvoCore.email || globalCfg.email || "").trim()
-        };
-      }
-
-      function preencherEPersistirConexao() {
-        const inicial = lerCacheCampos();
-        const urlFinal = inicial.url || DEFAULT_SB_URL;
-        const keyFinal = inicial.anonKey || DEFAULT_SB_KEY;
-
-        if (els.sbUrl) {
-          els.sbUrl.value = urlFinal;
-          els.sbUrl.defaultValue = urlFinal;
-        }
-        if (els.sbAnonKey) {
-          els.sbAnonKey.value = keyFinal;
-          els.sbAnonKey.defaultValue = keyFinal;
-        }
-        if (els.sbEmail && inicial.email) {
-          els.sbEmail.value = inicial.email;
-        }
-        salvarCacheCampos(urlFinal, keyFinal, inicial.email);
-      }
-
-      function verificarSegurancaPagina() {
-        if (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
-          return { segura: false, motivo: "Conexão não HTTPS detectada. Utilize HTTPS para acessar o PCP." };
-        }
-        return { segura: true, motivo: "HTTPS / Ambiente Seguro" };
-      }
-
-      function bloquearSessaoLocal() {
-        sessaoAtiva = null;
-        if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
-        if (typeof core.limparSessaoSupabase === "function") core.limparSessaoSupabase();
-        if (els.pcpAccessPassword) els.pcpAccessPassword.value = "";
-        if (els.sbPassword) els.sbPassword.value = "";
-        if (els.reg001App) els.reg001App.classList.add("hidden");
-        if (els.btnBloquear) els.btnBloquear.classList.add("hidden");
-        if (els.lockScreen) els.lockScreen.classList.remove("hidden");
-        preencherEPersistirConexao();
-        if (els.pcpSessaoInfo) els.pcpSessaoInfo.textContent = "Conectado a pcp_custos_compras e pcp_estoque • Sessão bloqueada";
-        if (els.lockMsg) {
-          els.lockMsg.textContent = "Sessão do PCP bloqueada com segurança.";
-          els.lockMsg.className = "msg";
-        }
-      }
-
-      if (els.btnBloquear) {
-        els.btnBloquear.addEventListener("click", bloquearSessaoLocal);
+      function bloquear() {
+        core.marcarDesbloqueado(false);
+        window.location.replace("index.html");
       }
 
       function fmtQtd(v) {
@@ -800,9 +589,9 @@
       }
 
       function extrairResponsavel(obs) {
-        if (!obs) return sessaoAtiva && sessaoAtiva.email ? sessaoAtiva.email.split("@")[0] : "—";
+        if (!obs) return sessaoAtiva.email ? sessaoAtiva.email.split("@")[0] : "—";
         const m = String(obs).match(/Resp:\s*([^|]+)/i);
-        return m ? m[1].trim() : (sessaoAtiva && sessaoAtiva.email ? sessaoAtiva.email.split("@")[0] : "—");
+        return m ? m[1].trim() : (sessaoAtiva.email ? sessaoAtiva.email.split("@")[0] : "—");
       }
 
       function calcularCustoUnitLinha(item, entrada) {
@@ -860,7 +649,7 @@
           return;
         }
         els.movMaterial.innerHTML = cat.map((item) =>
-          `<option value="${esc(item.nome)}">${esc(item.nome)}${item.codigo ? " (" + esc(item.codigo) + ")" : ""}</option>`
+          `<option value="${core.escaparHtml(item.nome)}">${core.escaparHtml(item.nome)}${item.codigo ? " (" + core.escaparHtml(item.codigo) + ")" : ""}</option>`
         ).join("");
         if (selecionadoNome) {
           els.movMaterial.value = selecionadoNome;
@@ -947,22 +736,22 @@
           const c = row.raw;
           return `
             <tr>
-              <td>${esc(row.codAuto)}</td>
-              <td>${esc(c.data_referencia || "—")}</td>
-              <td>${esc(c.tipo_item || "Compra/Recebimento")}</td>
-              <td><strong>${esc(c.item_nome)}</strong></td>
-              <td class="auto-col">${esc(c.unidade || "un")}</td>
-              <td>${esc(c.fornecedor_nome || "—")}</td>
-              <td>${esc(row.nf)}</td>
+              <td>${core.escaparHtml(row.codAuto)}</td>
+              <td>${core.escaparHtml(c.data_referencia || "—")}</td>
+              <td>${core.escaparHtml(c.tipo_item || "Compra/Recebimento")}</td>
+              <td><strong>${core.escaparHtml(c.item_nome)}</strong></td>
+              <td class="auto-col">${core.escaparHtml(c.unidade || "un")}</td>
+              <td>${core.escaparHtml(c.fornecedor_nome || "—")}</td>
+              <td>${core.escaparHtml(row.nf)}</td>
               <td class="num">${fmtQtd(row.entrada)}</td>
               <td class="num pendente-col">${fmtQtd(row.saida)}</td>
               <td class="num auto-col">${fmtQtd(row.saldoAcum)}</td>
               <td class="num auto-col">${fmtCustoUnit(row.custoUnit)}</td>
               <td class="num auto-col">R$ ${fmtMoeda(row.valorMov)}</td>
-              <td>${esc(row.responsavel)}</td>
-              <td>${esc(c.observacoes || "—")}</td>
+              <td>${core.escaparHtml(row.responsavel)}</td>
+              <td>${core.escaparHtml(c.observacoes || "—")}</td>
               <td>
-                <button type="button" class="btn btn-danger" data-del="${esc(c.id)}">Excluir</button>
+                <button type="button" class="btn btn-danger" data-del="${core.escaparHtml(c.id)}">Excluir</button>
               </td>
             </tr>
           `;
@@ -972,7 +761,6 @@
       }
 
       async function carregarDados() {
-        if (!sessaoAtiva || typeof core.buscarTabelaPcp !== "function") return;
         try {
           const [cmp, est] = await Promise.all([
             core.buscarTabelaPcp(sessaoAtiva, "pcp_custos_compras", "order=data_referencia.asc,criado_em.asc&limit=500"),
@@ -981,12 +769,8 @@
           comprasCache = Array.isArray(cmp) ? cmp : [];
           estoqueCache = Array.isArray(est) ? est : [];
           renderTabela();
-          const seg = verificarSegurancaPagina();
-          if (els.pcpSessaoInfo) {
-            els.pcpSessaoInfo.textContent = `${seg.motivo} • Usuário: ${sessaoAtiva.email} • Conectado a pcp_custos_compras e pcp_estoque`;
-          }
         } catch (err) {
-          els.tbodyMovs.innerHTML = `<tr><td colspan="15" class="msg-err">Erro ao carregar banco: ${esc(err.message)}</td></tr>`;
+          els.tbodyMovs.innerHTML = `<tr><td colspan="15" class="msg-err">Erro ao carregar banco: ${core.escaparHtml(err.message)}</td></tr>`;
         }
       }
 
@@ -996,7 +780,6 @@
 
       els.formNovoInsumo.addEventListener("submit", async (e) => {
         e.preventDefault();
-        if (!sessaoAtiva) return;
         els.msgCadastro.textContent = "Salvando insumo no banco...";
         els.msgCadastro.className = "msg";
 
@@ -1052,7 +835,6 @@
 
       els.formMovInsumo.addEventListener("submit", async (e) => {
         e.preventDefault();
-        if (!sessaoAtiva) return;
         els.msgMov.textContent = "Registrando movimentação no banco...";
         els.msgMov.className = "msg";
 
@@ -1114,7 +896,6 @@
       });
 
       els.tbodyMovs.addEventListener("click", async (e) => {
-        if (!sessaoAtiva) return;
         const btn = e.target.closest("button[data-del]");
         if (!btn) return;
         const id = btn.dataset.del;
@@ -1131,50 +912,15 @@
         }
       });
 
+      els.btnTema.addEventListener("click", () => core.alternarTema(els.btnTema));
+      els.btnBloquear.addEventListener("click", bloquear);
       els.btnAtualizarBanco.addEventListener("click", carregarDados);
+
+      core.aplicarTemaSalvo(els.btnTema);
       els.movData.value = new Date().toISOString().slice(0, 10);
-
-      function liberarConteudoReg001(authCfg) {
-        sessaoAtiva = authCfg;
-        const seg = verificarSegurancaPagina();
-        if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(true);
-        if (els.lockScreen) els.lockScreen.classList.add("hidden");
-        if (els.reg001App) els.reg001App.classList.remove("hidden");
-        if (els.btnBloquear) els.btnBloquear.classList.remove("hidden");
-        if (els.pcpSessaoInfo) {
-          els.pcpSessaoInfo.textContent = `${seg.motivo} • Usuário: ${authCfg.email || "Ativo"} • Conectado a pcp_custos_compras e pcp_estoque`;
-        }
-        carregarDados();
-      }
-
-      if (els.sbUrl) els.sbUrl.addEventListener("change", () => salvarCacheCampos(els.sbUrl.value, els.sbAnonKey ? els.sbAnonKey.value : "", els.sbEmail ? els.sbEmail.value : ""));
-      if (els.sbAnonKey) els.sbAnonKey.addEventListener("change", () => salvarCacheCampos(els.sbUrl ? els.sbUrl.value : "", els.sbAnonKey.value, els.sbEmail ? els.sbEmail.value : ""));
-      if (els.sbEmail) els.sbEmail.addEventListener("change", () => salvarCacheCampos(els.sbUrl ? els.sbUrl.value : "", els.sbAnonKey ? els.sbAnonKey.value : "", els.sbEmail.value));
-
-      if (els.unlockForm) {
-        els.unlockForm.addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const seg = verificarSegurancaPagina();
-          if (!seg.segura) {
-            if (els.lockMsg) {
-              els.lockMsg.textContent = seg.motivo;
-              els.lockMsg.className = "msg msg-err";
-            }
-            return;
-          }
-
-          if (els.lockMsg) {
-            els.lockMsg.textContent = "Verificando segurança, autenticação e senha do PCP...";
-            els.lockMsg.className = "msg";
-          }
-
-          if (els.sbUrl && !els.sbUrl.value.trim()) els.sbUrl.value = DEFAULT_SB_URL;
-          if (els.sbAnonKey && !els.sbAnonKey.value.trim()) els.sbAnonKey.value = DEFAULT_SB_KEY;
-
-          const url = els.sbUrl ? els.sbUrl.value.trim() : DEFAULT_SB_URL;
-          const anonKey = els.sbAnonKey ? els.sbAnonKey.value.trim() : DEFAULT_SB_KEY;
-          const email = els.sbEmail ? els.sbEmail.value.trim() : "";
-          const password = els.sbPassword ? els.sbPassword.value : "";
-          const senhaPcp = els.pcpAccessPassword ? els.pcpAccessPassword.value : "";
-
-          salvarCache
+      els.pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email} • Conectado a pcp_custos_compras e pcp_estoque`;
+      carregarDados();
+    })();
+  </script>
+</body>
+</html>
