@@ -123,6 +123,12 @@
       color: #fff;
     }
 
+    .btn.active-period {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
     .btn-primary {
       background: var(--primary);
       border-color: var(--primary);
@@ -265,6 +271,31 @@
       margin-bottom: 12px;
     }
 
+    .rel-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .rel-kpi {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .rel-kpi-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .rel-kpi-val {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
     table {
       width: 100%;
       border-collapse: collapse;
@@ -283,6 +314,12 @@
       font-size: 12px;
       font-weight: 600;
       white-space: nowrap;
+    }
+
+    tfoot td {
+      font-weight: 700;
+      background: var(--bg);
+      border-top: 2px solid var(--border);
     }
 
     .input-inline {
@@ -370,6 +407,44 @@
       .topbar { padding: 12px 14px; }
       .container { padding: 16px 14px 36px; }
     }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+      }
+      .topbar,
+      #pcpLockScreen,
+      #secPedidosNfSebrae,
+      #secCatalogoProdutos,
+      .no-print {
+        display: none !important;
+      }
+      .container {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #secRelatorioNfCard {
+        border: none !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .rel-kpi,
+      tfoot td {
+        background: #f8fafc !important;
+        color: #000000 !important;
+        border-color: #cbd5e1 !important;
+      }
+      th, td {
+        color: #000000 !important;
+        border-color: #cbd5e1 !important;
+      }
+    }
   </style>
 </head>
 <body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/">
@@ -451,7 +526,7 @@
       </form>
     </section>
 
-    <!-- CONTEÚDO PROTEGIDO DE PEDIDOS NF (SEBRAE), PRODUTOS E PREÇOS -->
+    <!-- CONTEÚDO PROTEGIDO DE PEDIDOS NF (SEBRAE), RELATÓRIO, PRODUTOS E PREÇOS -->
     <section id="pcpProdutosApp" class="hidden">
       <div class="card-header" style="margin-bottom: 18px;">
         <div>
@@ -659,8 +734,93 @@
         <div id="msgNotasNf" class="msg"></div>
       </div>
 
+      <!-- NOVO CARD LOGO ABAIXO: RELATÓRIO MENSAL, SEMESTRAL E ANUAL COM CPF/CNPJ, VALOR TOTAL E IMPRESSÃO -->
+      <div class="card" id="secRelatorioNfCard">
+        <div class="card-header">
+          <div>
+            <div class="card-title" id="relNfTitulo">Relatório de Notas / Pedidos — Mensal, Semestral e Anual</div>
+            <span style="font-size: 12px; color: var(--muted);" id="relNfSubtitulo">
+              Consolidado visual com CPF/CNPJ de clientes ou empresas e valor total da nota, pronto para conferência e impressão.
+            </span>
+          </div>
+          <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn active-period" id="btnRelMensal" data-periodo="mensal">Relatório Mensal</button>
+            <button type="button" class="btn" id="btnRelSemestral" data-periodo="semestral">Relatório Semestral</button>
+            <button type="button" class="btn" id="btnRelAnual" data-periodo="anual">Relatório Anual</button>
+            <button type="button" class="btn btn-primary" id="btnImprimirRelatorioNf">Imprimir relatório</button>
+          </div>
+        </div>
+
+        <div class="filtros-bar no-print">
+          <div>
+            <label class="field-label" for="relRefMes">Mês / Ano de referência</label>
+            <input type="month" id="relRefMes" class="field-input" />
+          </div>
+          <div>
+            <label class="field-label" for="relFiltroStatus">Situação das notas</label>
+            <select id="relFiltroStatus" class="field-input">
+              <option value="todas">Todas (Emitidas + Pendentes)</option>
+              <option value="emitidas">Somente NF Emitida</option>
+              <option value="pendentes">Somente Pendentes / Aguardando</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="relFiltroDoc">Filtrar por CPF / CNPJ ou Cliente</label>
+            <input type="text" id="relFiltroDoc" class="field-input" placeholder="Ex.: 00.000.000/0001-00 ou nome" />
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn" id="btnAtualizarRelatorioNf">Gerar / Atualizar</button>
+          </div>
+        </div>
+
+        <div class="rel-kpis">
+          <div class="rel-kpi">
+            <div class="rel-kpi-label">Período Apurado</div>
+            <div class="rel-kpi-val" id="relKpiPeriodo">—</div>
+          </div>
+          <div class="rel-kpi">
+            <div class="rel-kpi-label">Qtd. de Notas / Pedidos</div>
+            <div class="rel-kpi-val" id="relKpiQtd">0</div>
+          </div>
+          <div class="rel-kpi">
+            <div class="rel-kpi-label">Emitidas / Pendentes</div>
+            <div class="rel-kpi-val" id="relKpiStatus">0 / 0</div>
+          </div>
+          <div class="rel-kpi">
+            <div class="rel-kpi-label">Valor Total das Notas</div>
+            <div class="rel-kpi-val" id="relKpiTotal">R$ 0,00</div>
+          </div>
+        </div>
+
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Nº Pedido</th>
+                <th>Data</th>
+                <th>Cliente / Empresa</th>
+                <th>CPF / CNPJ</th>
+                <th>Documento</th>
+                <th>Status NF</th>
+                <th>Ref. NF / Chave</th>
+                <th style="text-align:right;">Valor Total da Nota</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyRelatorioNf">
+              <tr><td colspan="8" style="color: var(--muted);">Clique em Mensal, Semestral ou Anual para gerar o relatório.</td></tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="7">Total Geral do Período</td>
+                <td style="text-align:right;" id="relTotalRodape">R$ 0,00</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
       <!-- CATÁLOGO DE PRODUTOS E PREÇOS DE REFERÊNCIA (PCP) -->
-      <div class="card">
+      <div class="card" id="secCatalogoProdutos">
         <div class="card-header">
           <div class="card-title">Catálogo de Produtos &amp; Kits da Linha (pcp_produtos)</div>
           <span style="font-size: 12px; color: var(--muted);">
@@ -712,6 +872,7 @@
       let pedidosNfCache = [];
       let pedidoNfSelecionadoId = null;
       let mostrarHistoricoEmitidas = false;
+      let periodoRelatorioAtual = "mensal";
 
       const els = {
         btnTema: document.getElementById("btnTema"),
@@ -761,7 +922,23 @@
         btnCopiarSebrae: document.getElementById("btnCopiarSebrae"),
         btnExportarCsvSebrae: document.getElementById("btnExportarCsvSebrae"),
         btnExportarJsonSebrae: document.getElementById("btnExportarJsonSebrae"),
-        btnMarcarComoEmitidaPcp: document.getElementById("btnMarcarComoEmitidaPcp")
+        btnMarcarComoEmitidaPcp: document.getElementById("btnMarcarComoEmitidaPcp"),
+        btnRelMensal: document.getElementById("btnRelMensal"),
+        btnRelSemestral: document.getElementById("btnRelSemestral"),
+        btnRelAnual: document.getElementById("btnRelAnual"),
+        btnImprimirRelatorioNf: document.getElementById("btnImprimirRelatorioNf"),
+        relRefMes: document.getElementById("relRefMes"),
+        relFiltroStatus: document.getElementById("relFiltroStatus"),
+        relFiltroDoc: document.getElementById("relFiltroDoc"),
+        btnAtualizarRelatorioNf: document.getElementById("btnAtualizarRelatorioNf"),
+        relNfTitulo: document.getElementById("relNfTitulo"),
+        relNfSubtitulo: document.getElementById("relNfSubtitulo"),
+        relKpiPeriodo: document.getElementById("relKpiPeriodo"),
+        relKpiQtd: document.getElementById("relKpiQtd"),
+        relKpiStatus: document.getElementById("relKpiStatus"),
+        relKpiTotal: document.getElementById("relKpiTotal"),
+        tbodyRelatorioNf: document.getElementById("tbodyRelatorioNf"),
+        relTotalRodape: document.getElementById("relTotalRodape")
       };
 
       function lerTemaSalvo() {
@@ -985,6 +1162,7 @@
 
         pedidosNfCache = Array.from(mapa.values());
         renderizarListasNotasNf();
+        renderizarRelatorioNf();
 
         if (!pedidoNfSelecionadoId) {
           const primeiraPendente = pedidosNfCache.find(p => !p.emitida) || pedidosNfCache[0] || null;
@@ -1107,6 +1285,156 @@
         }
       }
 
+      // --- RELATÓRIO MENSAL, SEMESTRAL E ANUAL (LOGO ABAIXO) ---
+      function inicializarMesReferenciaRelatorio() {
+        if (els.relRefMes && !els.relRefMes.value) {
+          const hoje = new Date();
+          const ano = hoje.getFullYear();
+          const mes = String(hoje.getMonth() + 1).padStart(2, "0");
+          els.relRefMes.value = `${ano}-${mes}`;
+        }
+      }
+
+      function obterIntervaloRelatorio() {
+        inicializarMesReferenciaRelatorio();
+        const rawRef = (els.relRefMes?.value || "").trim();
+        const partes = rawRef.split("-");
+        const ano = Number(partes[0]) || new Date().getFullYear();
+        const mes = Math.min(12, Math.max(1, Number(partes[1]) || (new Date().getMonth() + 1)));
+
+        if (periodoRelatorioAtual === "anual") {
+          return {
+            rotulo: `Anual — Ano ${ano}`,
+            inicio: `${ano}-01-01`,
+            fim: `${ano}-12-31`
+          };
+        }
+
+        if (periodoRelatorioAtual === "semestral") {
+          const ehPrimeiroSem = mes <= 6;
+          const mesIni = ehPrimeiroSem ? "01" : "07";
+          const mesFim = ehPrimeiroSem ? "06" : "12";
+          const ultimoDia = ehPrimeiroSem ? "30" : "31";
+          return {
+            rotulo: `Semestral (${ehPrimeiroSem ? "1º Semestre" : "2º Semestre"} / ${ano})`,
+            inicio: `${ano}-${mesIni}-01`,
+            fim: `${ano}-${mesFim}-${ultimoDia}`
+          };
+        }
+
+        const ultimoDiaMes = new Date(ano, mes, 0).getDate();
+        const mesStr = String(mes).padStart(2, "0");
+        return {
+          rotulo: `Mensal — ${mesStr}/${ano}`,
+          inicio: `${ano}-${mesStr}-01`,
+          fim: `${ano}-${mesStr}-${String(ultimoDiaMes).padStart(2, "0")}`
+        };
+      }
+
+      function atualizarBotoesPeriodoRelatorio() {
+        const mapa = [
+          { el: els.btnRelMensal, key: "mensal" },
+          { el: els.btnRelSemestral, key: "semestral" },
+          { el: els.btnRelAnual, key: "anual" }
+        ];
+        mapa.forEach(({ el, key }) => {
+          if (el) el.classList.toggle("active-period", periodoRelatorioAtual === key);
+        });
+      }
+
+      function renderizarRelatorioNf() {
+        atualizarBotoesPeriodoRelatorio();
+        const intervalo = obterIntervaloRelatorio();
+        const statusFiltro = els.relFiltroStatus?.value || "todas";
+        const termoDoc = (els.relFiltroDoc?.value || "").trim().toLowerCase();
+
+        const registros = pedidosNfCache.filter(p => {
+          const dt = String(p.data_pedido || "").slice(0, 10);
+          if (dt && (dt < intervalo.inicio || dt > intervalo.fim)) return false;
+
+          if (statusFiltro === "emitidas" && !p.emitida) return false;
+          if (statusFiltro === "pendentes" && p.emitida) return false;
+
+          if (termoDoc) {
+            const alvo = `${p.cliente_nome || ""} ${p.cpf_cnpj || ""} ${p.numero_pedido || ""}`.toLowerCase();
+            if (!alvo.includes(termoDoc)) return false;
+          }
+          return true;
+        });
+
+        const qtdEmitidas = registros.filter(p => p.emitida).length;
+        const qtdPendentes = registros.length - qtdEmitidas;
+        const somaTotal = registros.reduce((acc, p) => acc + (Number(p.valor_total) || 0), 0);
+
+        if (els.relNfTitulo) {
+          els.relNfTitulo.textContent = `Relatório ${intervalo.rotulo} — Notas, CPF/CNPJ e Valor Total`;
+        }
+        if (els.relNfSubtitulo) {
+          els.relNfSubtitulo.textContent = `Período de ${intervalo.inicio} até ${intervalo.fim} • Emitido em ${new Date().toLocaleDateString("pt-BR")}`;
+        }
+        if (els.relKpiPeriodo) els.relKpiPeriodo.textContent = intervalo.rotulo;
+        if (els.relKpiQtd) els.relKpiQtd.textContent = String(registros.length);
+        if (els.relKpiStatus) els.relKpiStatus.textContent = `${qtdEmitidas} / ${qtdPendentes}`;
+        if (els.relKpiTotal) els.relKpiTotal.textContent = fmtMoeda(somaTotal);
+        if (els.relTotalRodape) els.relTotalRodape.textContent = fmtMoeda(somaTotal);
+
+        if (!els.tbodyRelatorioNf) return;
+        if (!registros.length) {
+          els.tbodyRelatorioNf.innerHTML = `
+            <tr>
+              <td colspan="8" style="color: var(--muted);">
+                Nenhuma nota ou pedido encontrado para ${esc(intervalo.rotulo)} com os filtros atuais.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        els.tbodyRelatorioNf.innerHTML = registros.map(p => `
+          <tr>
+            <td><strong>${esc(p.numero_pedido)}</strong></td>
+            <td>${esc(p.data_pedido)}</td>
+            <td>${esc(p.cliente_nome)}</td>
+            <td><strong>${esc(p.cpf_cnpj || "Não informado")}</strong></td>
+            <td>${esc(p.tipo_documento)}</td>
+            <td>
+              <span class="badge ${p.emitida ? "badge-ok" : "badge-warn"}">
+                ${esc(p.status_nf)}
+              </span>
+            </td>
+            <td>${esc(p.chave_nf || p.observacoes || "—")}</td>
+            <td style="text-align:right;"><strong>${fmtMoeda(p.valor_total)}</strong></td>
+          </tr>
+        `).join("");
+      }
+
+      [
+        { el: els.btnRelMensal, periodo: "mensal" },
+        { el: els.btnRelSemestral, periodo: "semestral" },
+        { el: els.btnRelAnual, periodo: "anual" }
+      ].forEach(({ el, periodo }) => {
+        if (el) {
+          el.addEventListener("click", () => {
+            periodoRelatorioAtual = periodo;
+            renderizarRelatorioNf();
+          });
+        }
+      });
+
+      if (els.btnAtualizarRelatorioNf) {
+        els.btnAtualizarRelatorioNf.addEventListener("click", renderizarRelatorioNf);
+      }
+      if (els.relRefMes) els.relRefMes.addEventListener("change", renderizarRelatorioNf);
+      if (els.relFiltroStatus) els.relFiltroStatus.addEventListener("change", renderizarRelatorioNf);
+      if (els.relFiltroDoc) els.relFiltroDoc.addEventListener("input", renderizarRelatorioNf);
+
+      if (els.btnImprimirRelatorioNf) {
+        els.btnImprimirRelatorioNf.addEventListener("click", () => {
+          renderizarRelatorioNf();
+          window.print();
+        });
+      }
+
       function renderizarItensFichaPcp() {
         if (!els.pcpNfItensBody) return;
         const ped = pedidosNfCache.find(p => String(p.id) === String(pedidoNfSelecionadoId));
@@ -1205,6 +1533,7 @@
         salvarPedidosNfLocais(pedidosNfCache);
         carregarPedidoNaFichaPcp(novo.id);
         renderizarListasNotasNf();
+        renderizarRelatorioNf();
         setMsg(els.msgNotasNf, "Nova ficha de NF criada com campos vazios para preenchimento e exportação ao Sebrae.", "msg-ok");
       }
 
@@ -1278,6 +1607,7 @@
         pedidoNfSelecionadoId = pedAtualizado.id;
         salvarPedidosNfLocais(pedidosNfCache);
         renderizarListasNotasNf();
+        renderizarRelatorioNf();
         carregarPedidoNaFichaPcp(pedAtualizado.id);
       }
 
@@ -1770,6 +2100,7 @@
       }
 
       preencherEPersistirConexao();
+      inicializarMesReferenciaRelatorio();
       const segInicial = verificarSegurancaPagina();
       if (!segInicial.segura && els.lockMsg) {
         setMsg(els.lockMsg, segInicial.motivo, "msg-err");
