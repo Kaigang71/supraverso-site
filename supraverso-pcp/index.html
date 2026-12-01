@@ -527,7 +527,6 @@
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
           <button type="button" class="btn" id="btnAtualizarPainel">Atualizar dados</button>
-          <button type="button" class="btn btn-primary" id="btnGerarBackup">Gerar Backup (Drive)</button>
           <button type="button" class="btn" id="btnAlternarTrocaSenha">Alterar senha do PCP</button>
         </div>
       </div>
@@ -735,7 +734,6 @@
         lockMsg: document.getElementById("lockMsg"),
         pcpSessaoInfo: document.getElementById("pcpSessaoInfo"),
         btnAtualizarPainel: document.getElementById("btnAtualizarPainel"),
-        btnGerarBackup: document.getElementById("btnGerarBackup"),
         btnAlternarTrocaSenha: document.getElementById("btnAlternarTrocaSenha"),
         btnFecharTrocaSenha: document.getElementById("btnFecharTrocaSenha"),
         cardTrocarSenha: document.getElementById("cardTrocarSenha"),
@@ -773,15 +771,12 @@
         { nome: "Água desmineralizada", saldo: 10000, minimo: 2000, unidade: "mL" },
         { nome: "Frasco spray vidro 5 mL + válvula", saldo: 100, minimo: 150, unidade: "un" },
         { nome: "Frasco spray PET 30 mL + válvula", saldo: 36, minimo: 100, unidade: "un" },
-        { nome: "Faixa de pneu", saldo: 0, minimo: 0, unidade: "un" },
         { nome: "Flanelas microfibra", saldo: 600, minimo: 150, unidade: "un" },
         { nome: "Saco Adesivado Transparente 6x9cm", saldo: 1000, minimo: 200, unidade: "un" }
       ];
 
       let sessaoAtiva = null;
       let todasOpsCache = [...opsExemploPadrao];
-      let estoqueConsolidadoCache = [];
-      let ultimoSnapshotBanco = {};
 
       function lerTema() {
         try {
@@ -824,26 +819,6 @@
         if (!iso) return "—";
         const p = String(iso).slice(0, 10).split("-");
         return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
-      }
-
-      function avaliarSituacaoEstoque(item) {
-        const saldo = Number(item.saldo || 0);
-        const minimo = Number(item.minimo || 0);
-        const nomeLower = String(item.nome || "").toLowerCase();
-
-        if (saldo <= 0) {
-          return { precisaComprar: true, pillClass: "status-alerta", rotulo: "Repor / Comprar" };
-        }
-        if (minimo > 0 && saldo <= minimo) {
-          return { precisaComprar: true, pillClass: "status-alerta", rotulo: "Repor / Comprar" };
-        }
-        if (minimo > 0 && saldo <= minimo * 1.25) {
-          return { precisaComprar: true, pillClass: "status-atencao", rotulo: "Hora de Comprar" };
-        }
-        if (nomeLower.includes("faixa") && nomeLower.includes("pneu") && saldo <= 0) {
-          return { precisaComprar: true, pillClass: "status-alerta", rotulo: "Repor / Comprar" };
-        }
-        return { precisaComprar: false, pillClass: "status-ok", rotulo: "OK" };
       }
 
       function lerReversaLocalAcumulada() {
@@ -960,61 +935,30 @@
       }
 
       function renderEstoqueConsolidado(itens) {
-        estoqueConsolidadoCache = Array.isArray(itens) ? itens : [];
-        if (!estoqueConsolidadoCache.length) {
+        if (!itens.length) {
           els.tbodyEstoqueResumo.innerHTML = `<tr><td colspan="3" style="color: var(--muted);">Nenhum insumo encontrado no estoque.</td></tr>`;
           return;
         }
 
-        els.tbodyEstoqueResumo.innerHTML = estoqueConsolidadoCache.slice(0, 12).map((item) => {
-          const st = avaliarSituacaoEstoque(item);
+        els.tbodyEstoqueResumo.innerHTML = itens.slice(0, 10).map((item) => {
+          let pillClass = "status-ok";
+          let rotulo = "OK";
+          if (item.minimo > 0 && item.saldo <= item.minimo) {
+            pillClass = "status-alerta";
+            rotulo = "Repor";
+          } else if (item.minimo > 0 && item.saldo <= item.minimo * 1.25) {
+            pillClass = "status-atencao";
+            rotulo = "Saldo Próximo do Mínimo";
+          }
+
           return `
             <tr>
               <td><strong>${esc(item.nome)}</strong></td>
               <td>${Number(item.saldo).toLocaleString("pt-BR", { maximumFractionDigits: 3 })} / ${Number(item.minimo).toLocaleString("pt-BR", { maximumFractionDigits: 3 })} ${esc(item.unidade)}</td>
-              <td><span class="status-pill ${st.pillClass}">${st.rotulo}</span></td>
+              <td><span class="status-pill ${pillClass}">${rotulo}</span></td>
             </tr>
           `;
         }).join("");
-      }
-
-      function gerarPacoteBackupDrive() {
-        const localDump = {};
-        try {
-          for (let i = 0; i < localStorage.length; i++) {
-            const k = localStorage.key(i);
-            if (k && (k.startsWith("supraverso") || k.startsWith("pcp"))) {
-              localDump[k] = localStorage.getItem(k);
-            }
-          }
-        } catch (_) {}
-
-        const pacote = {
-          sistema: "Supraverso PCP",
-          versao_pacote: "1.0",
-          gerado_em: new Date().toISOString(),
-          usuario: sessaoAtiva ? sessaoAtiva.email : null,
-          local_storage: localDump,
-          estoque_consolidado: estoqueConsolidadoCache,
-          ordens_producao_resumo: todasOpsCache,
-          snapshot_banco: ultimoSnapshotBanco
-        };
-
-        const agora = new Date();
-        const pad = (n) => String(n).padStart(2, "0");
-        const nomeArquivo = `supraverso-pcp-backup-${agora.getFullYear()}-${pad(agora.getMonth() + 1)}-${pad(agora.getDate())}_${pad(agora.getHours())}-${pad(agora.getMinutes())}.json`;
-
-        const blob = new Blob([JSON.stringify(pacote, null, 2)], { type: "application/json;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = nomeArquivo;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-        els.pcpSessaoInfo.textContent = `Backup gerado: ${nomeArquivo} • Envie este arquivo para a sua pasta no Google Drive`;
       }
 
       function salvarCacheCampos(url, anonKey, email) {
@@ -1098,17 +1042,6 @@
           const listaMov = Array.isArray(insumosMov) ? insumosMov : [];
           const listaReversaDb = Array.isArray(reversaLotes) ? reversaLotes : [];
 
-          ultimoSnapshotBanco = {
-            produtos: listaProdutos,
-            estoque: listaEstoque,
-            pedidos: listaPedidos,
-            ordens_producao: listaOpsDb,
-            preparacao_lotes: listaPrepDb,
-            simulacoes: listaSim,
-            insumos_mov: listaMov,
-            logistica_reversa_lotes: listaReversaDb
-          };
-
           els.pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email} • Dados sincronizados com o banco`;
 
           const totalProdutos = listaProdutos.length;
@@ -1117,7 +1050,7 @@
           els.kpiProdutosSub.textContent = `${totalProdutos} cadastrados no total`;
 
           const itensConsolidados = consolidarEstoque(listaEstoque, listaMov);
-          const itensCriticos = itensConsolidados.filter((item) => avaliarSituacaoEstoque(item).precisaComprar);
+          const itensCriticos = itensConsolidados.filter((item) => item.minimo > 0 && item.saldo <= item.minimo);
           els.kpiEstoqueAlerta.textContent = String(itensCriticos.length);
           els.kpiEstoqueSub.textContent = `${itensConsolidados.length} insumo(s) consolidado(s)`;
 
@@ -1137,6 +1070,7 @@
           els.kpiSimulacoes.textContent = String(listaSim.length);
           els.kpiSimulacoesReceita.textContent = `Maior receita: ${fmtMoeda(maiorReceita)}`;
 
+          // Logística Reversa: prioriza dados acumulados da página AMBI-001 (localStorage ou banco)
           const revLocal = lerReversaLocalAcumulada();
           if (revLocal) {
             els.kpiReversaCusto.textContent = fmtMoeda(revLocal.custoTotal);
@@ -1148,6 +1082,7 @@
             els.kpiReversaSub.textContent = `${listaReversaDb.length} lote(s) • ${somaMassaComp.toFixed(3).replace(".", ",")} kg a compensar`;
           }
 
+          // Combina OPs do banco + lotes de preparação + exemplos recentes
           const combinadasOps = [
             ...listaOpsDb.map((o) => ({
               dataIso: normalizarDataIso(o.criado_em),
@@ -1271,14 +1206,27 @@
         });
       }
 
-      if (els.btnGerarBackup) {
-        els.btnGerarBackup.addEventListener("click", gerarPacoteBackupDrive);
-      }
-
       els.btnBloquear.addEventListener("click", bloquearPcp);
       els.btnAtualizarPainel.addEventListener("click", carregarResumoPainel);
       els.btnAlternarTrocaSenha.addEventListener("click", () => {
         els.cardTrocarSenha.classList.toggle("hidden");
         els.msgTrocaSenha.textContent = "";
       });
-      els.btnFecharTrocaSenha.addEventListener
+      els.btnFecharTrocaSenha.addEventListener("click", () => {
+        els.cardTrocarSenha.classList.add("hidden");
+      });
+
+      const inicial = lerCacheCampos();
+      if (inicial.url) els.sbUrl.value = inicial.url;
+      if (inicial.anonKey) els.sbAnonKey.value = inicial.anonKey;
+      if (inicial.email) els.sbEmail.value = inicial.email;
+
+      const sessaoExistente = typeof pcp.lerSessaoSupabaseSalva === "function" ? pcp.lerSessaoSupabaseSalva() : null;
+      const desbloqueado = typeof pcp.estaDesbloqueado === "function" ? pcp.estaDesbloqueado() : false;
+      if (desbloqueado && sessaoExistente) {
+        mostrarDashboard(sessaoExistente);
+      }
+    })();
+  </script>
+</body>
+</html>
