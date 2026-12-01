@@ -46,6 +46,7 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
+    /* Cabeçalho estático (não fixo / sem position: sticky) */
     .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
@@ -55,9 +56,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      position: sticky;
-      top: 0;
-      z-index: 20;
+      position: static;
     }
 
     .brand {
@@ -144,6 +143,38 @@
       max-width: 1280px;
       margin: 0 auto;
       padding: 22px 20px 44px;
+    }
+
+    /* Tela de bloqueio / verificação de acesso */
+    .lock-wrapper {
+      max-width: 520px;
+      margin: 34px auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    body.light-theme .lock-wrapper {
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    .lock-wrapper h2 {
+      font-size: 20px;
+      margin-bottom: 6px;
+    }
+
+    .lock-wrapper p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
     }
 
     .form-group {
@@ -312,16 +343,16 @@
     }
   </style>
 </head>
-<body>
+<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/">
   <script src="config.js" onerror="void(0)"></script>
-  <script src="pcp-core.js"></script>
+  <script src="pcp-core.js" onerror="void(0)"></script>
 
   <header class="topbar">
     <div class="brand">
       <span class="brand-badge">PCP</span>
       <div>
         <div class="brand-title">Supraverso PCP</div>
-        <div class="brand-sub">Estoque, Pedidos &amp; Ordens de Produção</div>
+        <div class="brand-sub" id="pcpHeaderSub">Estoque, Pedidos &amp; Ordens de Produção</div>
       </div>
     </div>
 
@@ -342,12 +373,57 @@
       <a href="custos-compras-fin-001.html" class="nav-link">FIN-001 Custos</a>
       <a href="ambi-001.html" class="nav-link">AMBI-001 Reversa</a>
       <button type="button" class="btn" id="btnTema" aria-label="Alternar tema claro e escuro">Tema: Escuro</button>
-      <button type="button" class="btn btn-danger" id="btnBloquear">Bloquear PCP</button>
+      <button type="button" class="btn btn-danger hidden" id="btnBloquear">Bloquear PCP</button>
     </nav>
   </header>
 
   <main class="container">
-    <section id="pcpOpApp">
+    <!-- VERIFICAÇÃO DE ACESSO E SEGURANÇA DA PÁGINA -->
+    <section class="lock-wrapper" id="pcpLockScreen">
+      <h2>Acesso Restrito — Operação PCP</h2>
+      <p>
+        Verificação de segurança ativa. Informe suas credenciais e a <strong>senha exclusiva do PCP</strong>
+        para liberar Estoque, Pedidos e Ordens de Produção com segurança (URL e chave pública pré-preenchidas e persistidas).
+      </p>
+
+      <form id="pcpUnlockForm">
+        <div class="form-group">
+          <label for="sbUrl">URL do Projeto Supabase</label>
+          <input type="text" id="sbUrl" value="https://rtgcghxajmgqyvnlcarr.supabase.co" placeholder="https://xxxx.supabase.co" required />
+        </div>
+
+        <div class="form-group">
+          <label for="sbAnonKey">Anon / Publishable Key do Supabase</label>
+          <input type="text" id="sbAnonKey" value="sb_publishable_n7ZAcxaJkmK0kH6hgMH6Rw_Bvy96jyG" placeholder="sb_publishable_..." required />
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="sbEmail">E-mail de Usuário Autenticado</label>
+            <input type="email" id="sbEmail" autocomplete="username" placeholder="usuario@dominio.com" required />
+          </div>
+
+          <div class="form-group">
+            <label for="sbPassword">Senha da Conta Supabase</label>
+            <input type="password" id="sbPassword" autocomplete="current-password" placeholder="••••••••" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="pcpAccessPassword">Senha Própria do PCP</label>
+          <input type="password" id="pcpAccessPassword" placeholder="Digite a senha exclusiva do PCP" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 11px;">
+          Verificar Segurança e Entrar na Operação
+        </button>
+
+        <div id="lockMsg" class="msg"></div>
+      </form>
+    </section>
+
+    <!-- CONTEÚDO PROTEGIDO DA OPERAÇÃO PCP -->
+    <section id="pcpOpApp" class="hidden">
       <div class="card-header" style="margin-bottom: 18px;">
         <div>
           <h1 style="font-size: 22px;">Estoque, Pedidos (CRM) &amp; Ordens de Produção</h1>
@@ -630,10 +706,14 @@
 
   <script>
     (function () {
-      const core = window.SupraversoPCP;
-      const sessaoAtiva = core.exigirAcessoPcp("index.html");
-      if (!sessaoAtiva) return;
+      const DEFAULT_SB_URL = "https://rtgcghxajmgqyvnlcarr.supabase.co";
+      const DEFAULT_SB_KEY = "sb_publishable_n7ZAcxaJkmK0kH6hgMH6Rw_Bvy96jyG";
 
+      const TEMA_KEY = "supraverso_pcp_tema";
+      const FORM_CACHE_KEY = "supraverso_pcp_form_cache_v1";
+      const core = window.SupraversoPCP || {};
+
+      let sessaoAtiva = null;
       let estoqueCache = [];
       let pedidosCache = [];
       let opsCache = [];
@@ -644,6 +724,16 @@
       const els = {
         btnTema: document.getElementById("btnTema"),
         btnBloquear: document.getElementById("btnBloquear"),
+        lockScreen: document.getElementById("pcpLockScreen"),
+        opApp: document.getElementById("pcpOpApp"),
+        unlockForm: document.getElementById("pcpUnlockForm"),
+        sbUrl: document.getElementById("sbUrl"),
+        sbAnonKey: document.getElementById("sbAnonKey"),
+        sbEmail: document.getElementById("sbEmail"),
+        sbPassword: document.getElementById("sbPassword"),
+        pcpAccessPassword: document.getElementById("pcpAccessPassword"),
+        lockMsg: document.getElementById("lockMsg"),
+        pcpHeaderSub: document.getElementById("pcpHeaderSub"),
         pcpSessaoInfo: document.getElementById("pcpSessaoInfo"),
         btnAtualizarOp: document.getElementById("btnAtualizarOp"),
         kpiRepor: document.getElementById("kpiRepor"),
@@ -703,35 +793,158 @@
         tbodyOps: document.getElementById("tbodyOps")
       };
 
+      function lerTema() {
+        try {
+          const val = localStorage.getItem(TEMA_KEY);
+          if (val === "light" || val === "dark") return val;
+        } catch (_) {}
+        return "dark";
+      }
+
+      function aplicarTema(tema) {
+        const claro = tema === "light";
+        document.body.classList.toggle("light-theme", claro);
+        document.documentElement.dataset.theme = claro ? "light" : "dark";
+        if (els.btnTema) els.btnTema.textContent = claro ? "Tema: Claro" : "Tema: Escuro";
+        try { localStorage.setItem(TEMA_KEY, claro ? "light" : "dark"); } catch (_) {}
+      }
+
+      aplicarTema(lerTema());
+      document.addEventListener("DOMContentLoaded", () => aplicarTema(lerTema()));
+      window.addEventListener("load", () => aplicarTema(lerTema()));
+
+      if (els.btnTema) {
+        els.btnTema.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          aplicarTema(document.body.classList.contains("light-theme") ? "dark" : "light");
+        });
+      }
+
+      function esc(v) {
+        if (typeof core.escaparHtml === "function") return core.escaparHtml(v);
+        return String(v ?? "").replace(/[&<>"']/g, (m) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[m]));
+      }
+
+      function fmtMoeda(v) {
+        if (typeof core.formatarMoeda === "function") return core.formatarMoeda(v);
+        return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      }
+
+      function fmtNum(v, dec = 2) {
+        if (typeof core.formatarNumero === "function") return core.formatarNumero(v, dec);
+        return Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+      }
+
+      function salvarCacheCampos(url, anonKey, email) {
+        const finalUrl = (url || "").trim() || DEFAULT_SB_URL;
+        const finalKey = (anonKey || "").trim() || DEFAULT_SB_KEY;
+        const finalEmail = (email || "").trim();
+        try {
+          localStorage.setItem(FORM_CACHE_KEY, JSON.stringify({
+            url: finalUrl,
+            anonKey: finalKey,
+            email: finalEmail
+          }));
+        } catch (_) {}
+        if (typeof core.salvarConfig === "function") {
+          core.salvarConfig(finalUrl, finalKey, finalEmail);
+        }
+      }
+
+      function lerCacheCampos() {
+        const globalCfg = window.SUPRAVERSO_PCP_CONFIG || {};
+        const salvoCore = typeof core.lerConfigSalva === "function" ? core.lerConfigSalva() : {};
+        let salvoLocal = {};
+        try {
+          salvoLocal = JSON.parse(localStorage.getItem(FORM_CACHE_KEY) || "{}") || {};
+        } catch (_) {}
+
+        return {
+          url: (salvoLocal.url || salvoCore.url || globalCfg.url || globalCfg.supabaseUrl || DEFAULT_SB_URL).trim(),
+          anonKey: (salvoLocal.anonKey || salvoCore.anonKey || globalCfg.anonKey || globalCfg.supabaseAnonKey || DEFAULT_SB_KEY).trim(),
+          email: (salvoLocal.email || salvoCore.email || globalCfg.email || "").trim()
+        };
+      }
+
+      function preencherEPersistirConexao() {
+        const inicial = lerCacheCampos();
+        const urlFinal = inicial.url || DEFAULT_SB_URL;
+        const keyFinal = inicial.anonKey || DEFAULT_SB_KEY;
+
+        if (els.sbUrl) {
+          els.sbUrl.value = urlFinal;
+          els.sbUrl.defaultValue = urlFinal;
+        }
+        if (els.sbAnonKey) {
+          els.sbAnonKey.value = keyFinal;
+          els.sbAnonKey.defaultValue = keyFinal;
+        }
+        if (els.sbEmail && inicial.email) {
+          els.sbEmail.value = inicial.email;
+        }
+        salvarCacheCampos(urlFinal, keyFinal, inicial.email);
+      }
+
+      function verificarSegurancaPagina() {
+        if (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
+          return { segura: false, motivo: "Conexão não HTTPS detectada. Utilize HTTPS para acessar o PCP." };
+        }
+        return { segura: true, motivo: "HTTPS / Ambiente Seguro" };
+      }
+
+      function bloquearSessaoLocal() {
+        sessaoAtiva = null;
+        if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
+        if (typeof core.limparSessaoSupabase === "function") core.limparSessaoSupabase();
+        if (els.pcpAccessPassword) els.pcpAccessPassword.value = "";
+        if (els.sbPassword) els.sbPassword.value = "";
+        if (els.opApp) els.opApp.classList.add("hidden");
+        if (els.btnBloquear) els.btnBloquear.classList.add("hidden");
+        if (els.lockScreen) els.lockScreen.classList.remove("hidden");
+        preencherEPersistirConexao();
+        if (els.pcpHeaderSub) els.pcpHeaderSub.textContent = "Estoque, Pedidos & Ordens de Produção • Sessão bloqueada";
+        if (els.lockMsg) {
+          els.lockMsg.textContent = "Sessão do PCP bloqueada com segurança.";
+          els.lockMsg.className = "msg";
+        }
+      }
+
+      if (els.btnBloquear) {
+        els.btnBloquear.addEventListener("click", bloquearSessaoLocal);
+      }
+
       function definirDataHoje() {
-        if (!els.pedData.value) {
+        if (els.pedData && !els.pedData.value) {
           els.pedData.value = new Date().toISOString().slice(0, 10);
         }
       }
 
-      function bloquear() {
-        core.marcarDesbloqueado(false);
-        window.location.replace("index.html");
-      }
-
       function popularSelects() {
         const optsProdutos = [`<option value="">— Nenhum —</option>`].concat(
-          produtosCache.map((p) => `<option value="${core.escaparHtml(p.id)}">${core.escaparHtml(p.nome)}</option>`)
+          produtosCache.map((p) => `<option value="${esc(p.id)}">${esc(p.nome)}</option>`)
         ).join("");
-        els.estProduto.innerHTML = optsProdutos;
-        els.opProduto.innerHTML = optsProdutos;
+        if (els.estProduto) els.estProduto.innerHTML = optsProdutos;
+        if (els.opProduto) els.opProduto.innerHTML = optsProdutos;
 
-        els.pedEmpresa.innerHTML = [`<option value="">— Nenhuma —</option>`].concat(
-          empresasCache.map((e) => `<option value="${core.escaparHtml(e.id)}">${core.escaparHtml(e.nome)}</option>`)
-        ).join("");
+        if (els.pedEmpresa) {
+          els.pedEmpresa.innerHTML = [`<option value="">— Nenhuma —</option>`].concat(
+            empresasCache.map((e) => `<option value="${esc(e.id)}">${esc(e.nome)}</option>`)
+          ).join("");
+        }
 
-        els.pedNegocio.innerHTML = [`<option value="">— Nenhum —</option>`].concat(
-          negociosCache.map((n) => `<option value="${core.escaparHtml(n.id)}">${core.escaparHtml(n.titulo)}</option>`)
-        ).join("");
+        if (els.pedNegocio) {
+          els.pedNegocio.innerHTML = [`<option value="">— Nenhum —</option>`].concat(
+            negociosCache.map((n) => `<option value="${esc(n.id)}">${esc(n.titulo)}</option>`)
+          ).join("");
+        }
 
-        els.opPedido.innerHTML = [`<option value="">— Nenhum —</option>`].concat(
-          pedidosCache.map((p) => `<option value="${core.escaparHtml(p.id)}">${core.escaparHtml(p.numero_pedido || p.cliente_nome)}</option>`)
-        ).join("");
+        if (els.opPedido) {
+          els.opPedido.innerHTML = [`<option value="">— Nenhum —</option>`].concat(
+            pedidosCache.map((p) => `<option value="${esc(p.id)}">${esc(p.numero_pedido || p.cliente_nome)}</option>`)
+          ).join("");
+        }
       }
 
       function renderEstoque() {
@@ -739,9 +952,10 @@
           const disp = Number(i.saldo_atual || 0) - Number(i.saldo_reservado || 0);
           return disp <= Number(i.ponto_reposicao || 0);
         });
-        els.kpiRepor.textContent = String(repor.length);
-        els.kpiEstoqueTotal.textContent = `${estoqueCache.length} itens no estoque`;
+        if (els.kpiRepor) els.kpiRepor.textContent = String(repor.length);
+        if (els.kpiEstoqueTotal) els.kpiEstoqueTotal.textContent = `${estoqueCache.length} itens no estoque`;
 
+        if (!els.tbodyEstoque) return;
         if (!estoqueCache.length) {
           els.tbodyEstoque.innerHTML = `<tr><td colspan="7" style="color: var(--muted);">Nenhum item cadastrado no estoque.</td></tr>`;
           return;
@@ -753,15 +967,15 @@
           const precisaRepor = disp <= min;
           return `
             <tr>
-              <td><strong>${core.escaparHtml(item.nome_item)}</strong></td>
-              <td>${core.escaparHtml(item.tipo_estoque || "Insumo")}</td>
-              <td>${core.formatarNumero(disp, 2)} ${core.escaparHtml(item.unidade || "")}</td>
-              <td>${core.formatarNumero(min, 2)} ${core.escaparHtml(item.unidade || "")}</td>
-              <td>${core.formatarMoeda(item.custo_medio)}</td>
+              <td><strong>${esc(item.nome_item)}</strong></td>
+              <td>${esc(item.tipo_estoque || "Insumo")}</td>
+              <td>${fmtNum(disp, 2)} ${esc(item.unidade || "")}</td>
+              <td>${fmtNum(min, 2)} ${esc(item.unidade || "")}</td>
+              <td>${fmtMoeda(item.custo_medio)}</td>
               <td><span class="badge ${precisaRepor ? "badge-alerta" : "badge-ok"}">${precisaRepor ? "Repor" : "OK"}</span></td>
               <td style="white-space: nowrap;">
-                <button type="button" class="btn" data-acao="editar-est" data-id="${core.escaparHtml(item.id)}">Editar</button>
-                <button type="button" class="btn btn-danger" data-acao="excluir-est" data-id="${core.escaparHtml(item.id)}">Excluir</button>
+                <button type="button" class="btn" data-acao="editar-est" data-id="${esc(item.id)}">Editar</button>
+                <button type="button" class="btn btn-danger" data-acao="excluir-est" data-id="${esc(item.id)}">Excluir</button>
               </td>
             </tr>
           `;
@@ -770,9 +984,10 @@
 
       function renderPedidos() {
         const soma = pedidosCache.reduce((acc, p) => acc + Number(p.valor_total || 0), 0);
-        els.kpiPedidosQtd.textContent = String(pedidosCache.length);
-        els.kpiPedidosSoma.textContent = core.formatarMoeda(soma);
+        if (els.kpiPedidosQtd) els.kpiPedidosQtd.textContent = String(pedidosCache.length);
+        if (els.kpiPedidosSoma) els.kpiPedidosSoma.textContent = fmtMoeda(soma);
 
+        if (!els.tbodyPedidos) return;
         if (!pedidosCache.length) {
           els.tbodyPedidos.innerHTML = `<tr><td colspan="6" style="color: var(--muted);">Nenhum pedido registrado.</td></tr>`;
           return;
@@ -780,14 +995,14 @@
 
         els.tbodyPedidos.innerHTML = pedidosCache.map((ped) => `
           <tr>
-            <td><strong>${core.escaparHtml(ped.numero_pedido || "—")}</strong></td>
-            <td>${core.escaparHtml(ped.cliente_nome)}</td>
-            <td>${core.escaparHtml(ped.data_pedido || "—")}</td>
-            <td>${core.formatarMoeda(ped.valor_total)}</td>
-            <td><span class="badge">${core.escaparHtml(ped.status || "Rascunho")}</span></td>
+            <td><strong>${esc(ped.numero_pedido || "—")}</strong></td>
+            <td>${esc(ped.cliente_nome)}</td>
+            <td>${esc(ped.data_pedido || "—")}</td>
+            <td>${fmtMoeda(ped.valor_total)}</td>
+            <td><span class="badge">${esc(ped.status || "Rascunho")}</span></td>
             <td style="white-space: nowrap;">
-              <button type="button" class="btn" data-acao="editar-ped" data-id="${core.escaparHtml(ped.id)}">Editar</button>
-              <button type="button" class="btn btn-danger" data-acao="excluir-ped" data-id="${core.escaparHtml(ped.id)}">Excluir</button>
+              <button type="button" class="btn" data-acao="editar-ped" data-id="${esc(ped.id)}">Editar</button>
+              <button type="button" class="btn btn-danger" data-acao="excluir-ped" data-id="${esc(ped.id)}">Excluir</button>
             </td>
           </tr>
         `).join("");
@@ -802,11 +1017,12 @@
         const volPlan = opsCache.reduce((acc, o) => acc + Number(o.quantidade_planejada || 0), 0);
         const volProd = opsCache.reduce((acc, o) => acc + Number(o.quantidade_produzida || 0), 0);
 
-        els.kpiOpsAtivas.textContent = String(ativas);
-        els.kpiOpsConcluidas.textContent = `${concluidas} concluídas`;
-        els.kpiVolOps.textContent = core.formatarNumero(volPlan, 0);
-        els.kpiVolProduzido.textContent = `${core.formatarNumero(volProd, 0)} produzidos`;
+        if (els.kpiOpsAtivas) els.kpiOpsAtivas.textContent = String(ativas);
+        if (els.kpiOpsConcluidas) els.kpiOpsConcluidas.textContent = `${concluidas} concluídas`;
+        if (els.kpiVolOps) els.kpiVolOps.textContent = fmtNum(volPlan, 0);
+        if (els.kpiVolProduzido) els.kpiVolProduzido.textContent = `${fmtNum(volProd, 0)} produzidos`;
 
+        if (!els.tbodyOps) return;
         if (!opsCache.length) {
           els.tbodyOps.innerHTML = `<tr><td colspan="6" style="color: var(--muted);">Nenhuma ordem de produção cadastrada.</td></tr>`;
           return;
@@ -816,14 +1032,14 @@
           const isDone = ["concluída", "concluida"].includes(String(op.etapa_status || "").toLowerCase());
           return `
             <tr>
-              <td><strong>${core.escaparHtml(op.codigo_op || "OP")}</strong> — ${core.escaparHtml(op.descricao_item)}</td>
-              <td>${core.formatarNumero(op.quantidade_planejada, 2)}</td>
-              <td>${core.formatarNumero(op.quantidade_produzida, 2)}</td>
-              <td>${core.escaparHtml(op.prioridade || "Normal")}</td>
-              <td><span class="badge ${isDone ? "badge-ok" : ""}">${core.escaparHtml(op.etapa_status || "Planejada")}</span></td>
+              <td><strong>${esc(op.codigo_op || "OP")}</strong> — ${esc(op.descricao_item)}</td>
+              <td>${fmtNum(op.quantidade_planejada, 2)}</td>
+              <td>${fmtNum(op.quantidade_produzida, 2)}</td>
+              <td>${esc(op.prioridade || "Normal")}</td>
+              <td><span class="badge ${isDone ? "badge-ok" : ""}">${esc(op.etapa_status || "Planejada")}</span></td>
               <td style="white-space: nowrap;">
-                <button type="button" class="btn" data-acao="editar-op" data-id="${core.escaparHtml(op.id)}">Editar</button>
-                <button type="button" class="btn btn-danger" data-acao="excluir-op" data-id="${core.escaparHtml(op.id)}">Excluir</button>
+                <button type="button" class="btn" data-acao="editar-op" data-id="${esc(op.id)}">Editar</button>
+                <button type="button" class="btn btn-danger" data-acao="excluir-op" data-id="${esc(op.id)}">Excluir</button>
               </td>
             </tr>
           `;
@@ -831,6 +1047,8 @@
       }
 
       async function carregarTudo() {
+        if (!sessaoAtiva || typeof core.buscarTabelaPcp !== "function") return;
+        const seg = verificarSegurancaPagina();
         try {
           const [est, ped, ops, prods] = await Promise.all([
             core.buscarTabelaPcp(sessaoAtiva, "pcp_estoque", "order=nome_item.asc"),
@@ -859,8 +1077,11 @@
           renderEstoque();
           renderPedidos();
           renderOps();
+          if (els.pcpSessaoInfo) {
+            els.pcpSessaoInfo.textContent = `${seg.motivo} • Usuário: ${sessaoAtiva.email || "Ativo"} • Tabelas pcp_estoque, pcp_pedidos e pcp_ordens_producao conectadas.`;
+          }
         } catch (err) {
-          els.pcpSessaoInfo.textContent = `Erro ao carregar operação: ${err.message}`;
+          if (els.pcpSessaoInfo) els.pcpSessaoInfo.textContent = `Erro ao carregar operação: ${err.message}`;
         }
       }
 
@@ -892,219 +1113,318 @@
         els.opPrioridade.value = "Normal";
       }
 
-      els.formEstoque.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        els.msgEstoque.textContent = "Salvando item de estoque...";
-        els.msgEstoque.className = "msg";
+      if (els.formEstoque) {
+        els.formEstoque.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          if (!sessaoAtiva) return;
+          els.msgEstoque.textContent = "Salvando item de estoque...";
+          els.msgEstoque.className = "msg";
 
-        const payload = {
-          nome_item: els.estNome.value.trim(),
-          codigo_item: els.estCodigo.value.trim() || null,
-          tipo_estoque: els.estTipo.value.trim() || "Insumo",
-          produto_id: els.estProduto.value || null,
-          unidade: els.estUnidade.value.trim() || "un",
-          saldo_atual: Number(els.estSaldoAtual.value || 0),
-          saldo_reservado: Number(els.estSaldoReservado.value || 0),
-          ponto_reposicao: Number(els.estPontoReposicao.value || 0),
-          custo_medio: Number(els.estCustoMedio.value || 0),
-          localizacao: els.estLocalizacao.value.trim() || null,
-          observacoes: els.estObs.value.trim() || null
-        };
+          const payload = {
+            nome_item: els.estNome.value.trim(),
+            codigo_item: els.estCodigo.value.trim() || null,
+            tipo_estoque: els.estTipo.value.trim() || "Insumo",
+            produto_id: els.estProduto.value || null,
+            unidade: els.estUnidade.value.trim() || "un",
+            saldo_atual: Number(els.estSaldoAtual.value || 0),
+            saldo_reservado: Number(els.estSaldoReservado.value || 0),
+            ponto_reposicao: Number(els.estPontoReposicao.value || 0),
+            custo_medio: Number(els.estCustoMedio.value || 0),
+            localizacao: els.estLocalizacao.value.trim() || null,
+            observacoes: els.estObs.value.trim() || null
+          };
 
-        try {
-          if (els.estId.value) {
-            await core.atualizarRegistroPcp(sessaoAtiva, "pcp_estoque", els.estId.value, payload);
-            els.msgEstoque.textContent = "Estoque atualizado.";
-          } else {
-            await core.inserirRegistroPcp(sessaoAtiva, "pcp_estoque", payload);
-            els.msgEstoque.textContent = "Item adicionado ao estoque.";
-          }
-          els.msgEstoque.className = "msg msg-ok";
-          limparEstoque();
-          await carregarTudo();
-        } catch (err) {
-          els.msgEstoque.textContent = err.message;
-          els.msgEstoque.className = "msg msg-err";
-        }
-      });
-
-      els.tbodyEstoque.addEventListener("click", async (e) => {
-        const btn = e.target.closest("button[data-acao]");
-        if (!btn) return;
-        const acao = btn.getAttribute("data-acao");
-        const id = btn.getAttribute("data-id");
-        const item = estoqueCache.find((i) => i.id === id);
-
-        if (acao === "editar-est" && item) {
-          els.estId.value = item.id;
-          els.estNome.value = item.nome_item || "";
-          els.estCodigo.value = item.codigo_item || "";
-          els.estTipo.value = item.tipo_estoque || "Insumo";
-          els.estProduto.value = item.produto_id || "";
-          els.estUnidade.value = item.unidade || "un";
-          els.estSaldoAtual.value = item.saldo_atual ?? 0;
-          els.estSaldoReservado.value = item.saldo_reservado ?? 0;
-          els.estPontoReposicao.value = item.ponto_reposicao ?? 0;
-          els.estCustoMedio.value = item.custo_medio ?? 0;
-          els.estLocalizacao.value = item.localizacao || "";
-          els.estObs.value = item.observacoes || "";
-        } else if (acao === "excluir-est" && item) {
-          if (!confirm(`Excluir "${item.nome_item}" do estoque?`)) return;
           try {
-            await core.excluirRegistroPcp(sessaoAtiva, "pcp_estoque", id);
+            if (els.estId.value) {
+              await core.atualizarRegistroPcp(sessaoAtiva, "pcp_estoque", els.estId.value, payload);
+              els.msgEstoque.textContent = "Estoque atualizado.";
+            } else {
+              await core.inserirRegistroPcp(sessaoAtiva, "pcp_estoque", payload);
+              els.msgEstoque.textContent = "Item adicionado ao estoque.";
+            }
+            els.msgEstoque.className = "msg msg-ok";
+            limparEstoque();
             await carregarTudo();
           } catch (err) {
             els.msgEstoque.textContent = err.message;
             els.msgEstoque.className = "msg msg-err";
           }
-        }
-      });
+        });
+      }
 
-      els.formPedido.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        els.msgPedido.textContent = "Salvando pedido...";
-        els.msgPedido.className = "msg";
+      if (els.tbodyEstoque) {
+        els.tbodyEstoque.addEventListener("click", async (e) => {
+          const btn = e.target.closest("button[data-acao]");
+          if (!btn || !sessaoAtiva) return;
+          const acao = btn.getAttribute("data-acao");
+          const id = btn.getAttribute("data-id");
+          const item = estoqueCache.find((i) => i.id === id);
 
-        const payload = {
-          numero_pedido: els.pedNumero.value.trim() || null,
-          cliente_nome: els.pedCliente.value.trim(),
-          empresa_id: els.pedEmpresa.value || null,
-          negocio_id: els.pedNegocio.value || null,
-          status: els.pedStatus.value,
-          valor_total: Number(els.pedValorTotal.value || 0),
-          data_pedido: els.pedData.value,
-          data_entrega_prevista: els.pedEntrega.value || null,
-          observacoes: els.pedObs.value.trim() || null
-        };
-
-        try {
-          if (els.pedId.value) {
-            await core.atualizarRegistroPcp(sessaoAtiva, "pcp_pedidos", els.pedId.value, payload);
-            els.msgPedido.textContent = "Pedido atualizado.";
-          } else {
-            await core.inserirRegistroPcp(sessaoAtiva, "pcp_pedidos", payload);
-            els.msgPedido.textContent = "Pedido salvo.";
+          if (acao === "editar-est" && item) {
+            els.estId.value = item.id;
+            els.estNome.value = item.nome_item || "";
+            els.estCodigo.value = item.codigo_item || "";
+            els.estTipo.value = item.tipo_estoque || "Insumo";
+            els.estProduto.value = item.produto_id || "";
+            els.estUnidade.value = item.unidade || "un";
+            els.estSaldoAtual.value = item.saldo_atual ?? 0;
+            els.estSaldoReservado.value = item.saldo_reservado ?? 0;
+            els.estPontoReposicao.value = item.ponto_reposicao ?? 0;
+            els.estCustoMedio.value = item.custo_medio ?? 0;
+            els.estLocalizacao.value = item.localizacao || "";
+            els.estObs.value = item.observacoes || "";
+          } else if (acao === "excluir-est" && item) {
+            if (!confirm(`Excluir "${item.nome_item}" do estoque?`)) return;
+            try {
+              await core.excluirRegistroPcp(sessaoAtiva, "pcp_estoque", id);
+              await carregarTudo();
+            } catch (err) {
+              els.msgEstoque.textContent = err.message;
+              els.msgEstoque.className = "msg msg-err";
+            }
           }
-          els.msgPedido.className = "msg msg-ok";
-          limparPedido();
-          await carregarTudo();
-        } catch (err) {
-          els.msgPedido.textContent = err.message;
-          els.msgPedido.className = "msg msg-err";
-        }
-      });
+        });
+      }
 
-      els.tbodyPedidos.addEventListener("click", async (e) => {
-        const btn = e.target.closest("button[data-acao]");
-        if (!btn) return;
-        const acao = btn.getAttribute("data-acao");
-        const id = btn.getAttribute("data-id");
-        const item = pedidosCache.find((p) => p.id === id);
+      if (els.formPedido) {
+        els.formPedido.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          if (!sessaoAtiva) return;
+          els.msgPedido.textContent = "Salvando pedido...";
+          els.msgPedido.className = "msg";
 
-        if (acao === "editar-ped" && item) {
-          els.pedId.value = item.id;
-          els.pedNumero.value = item.numero_pedido || "";
-          els.pedCliente.value = item.cliente_nome || "";
-          els.pedEmpresa.value = item.empresa_id || "";
-          els.pedNegocio.value = item.negocio_id || "";
-          els.pedStatus.value = item.status || "Rascunho";
-          els.pedValorTotal.value = item.valor_total ?? 0;
-          els.pedData.value = item.data_pedido || new Date().toISOString().slice(0, 10);
-          els.pedEntrega.value = item.data_entrega_prevista || "";
-          els.pedObs.value = item.observacoes || "";
-        } else if (acao === "excluir-ped" && item) {
-          if (!confirm(`Excluir o pedido "${item.numero_pedido || item.cliente_nome}"?`)) return;
+          const payload = {
+            numero_pedido: els.pedNumero.value.trim() || null,
+            cliente_nome: els.pedCliente.value.trim(),
+            empresa_id: els.pedEmpresa.value || null,
+            negocio_id: els.pedNegocio.value || null,
+            status: els.pedStatus.value,
+            valor_total: Number(els.pedValorTotal.value || 0),
+            data_pedido: els.pedData.value,
+            data_entrega_prevista: els.pedEntrega.value || null,
+            observacoes: els.pedObs.value.trim() || null
+          };
+
           try {
-            await core.excluirRegistroPcp(sessaoAtiva, "pcp_pedidos", id);
+            if (els.pedId.value) {
+              await core.atualizarRegistroPcp(sessaoAtiva, "pcp_pedidos", els.pedId.value, payload);
+              els.msgPedido.textContent = "Pedido atualizado.";
+            } else {
+              await core.inserirRegistroPcp(sessaoAtiva, "pcp_pedidos", payload);
+              els.msgPedido.textContent = "Pedido salvo.";
+            }
+            els.msgPedido.className = "msg msg-ok";
+            limparPedido();
             await carregarTudo();
           } catch (err) {
             els.msgPedido.textContent = err.message;
             els.msgPedido.className = "msg msg-err";
           }
-        }
-      });
+        });
+      }
 
-      els.formOp.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        els.msgOp.textContent = "Salvando ordem de produção...";
-        els.msgOp.className = "msg";
+      if (els.tbodyPedidos) {
+        els.tbodyPedidos.addEventListener("click", async (e) => {
+          const btn = e.target.closest("button[data-acao]");
+          if (!btn || !sessaoAtiva) return;
+          const acao = btn.getAttribute("data-acao");
+          const id = btn.getAttribute("data-id");
+          const item = pedidosCache.find((p) => p.id === id);
 
-        const payload = {
-          codigo_op: els.opCodigo.value.trim() || null,
-          descricao_item: els.opDescricao.value.trim(),
-          produto_id: els.opProduto.value || null,
-          pedido_id: els.opPedido.value || null,
-          quantidade_planejada: Number(els.opQtdPlanejada.value || 0),
-          quantidade_produzida: Number(els.opQtdProduzida.value || 0),
-          etapa_status: els.opStatus.value,
-          prioridade: els.opPrioridade.value,
-          data_inicio_prevista: els.opInicioPrev.value || null,
-          data_fim_prevista: els.opFimPrev.value || null,
-          data_conclusao: els.opConclusao.value || null,
-          observacoes: els.opObs.value.trim() || null
-        };
-
-        try {
-          if (els.opId.value) {
-            await core.atualizarRegistroPcp(sessaoAtiva, "pcp_ordens_producao", els.opId.value, payload);
-            els.msgOp.textContent = "OP atualizada.";
-          } else {
-            await core.inserirRegistroPcp(sessaoAtiva, "pcp_ordens_producao", payload);
-            els.msgOp.textContent = "OP criada.";
+          if (acao === "editar-ped" && item) {
+            els.pedId.value = item.id;
+            els.pedNumero.value = item.numero_pedido || "";
+            els.pedCliente.value = item.cliente_nome || "";
+            els.pedEmpresa.value = item.empresa_id || "";
+            els.pedNegocio.value = item.negocio_id || "";
+            els.pedStatus.value = item.status || "Rascunho";
+            els.pedValorTotal.value = item.valor_total ?? 0;
+            els.pedData.value = item.data_pedido || new Date().toISOString().slice(0, 10);
+            els.pedEntrega.value = item.data_entrega_prevista || "";
+            els.pedObs.value = item.observacoes || "";
+          } else if (acao === "excluir-ped" && item) {
+            if (!confirm(`Excluir o pedido "${item.numero_pedido || item.cliente_nome}"?`)) return;
+            try {
+              await core.excluirRegistroPcp(sessaoAtiva, "pcp_pedidos", id);
+              await carregarTudo();
+            } catch (err) {
+              els.msgPedido.textContent = err.message;
+              els.msgPedido.className = "msg msg-err";
+            }
           }
-          els.msgOp.className = "msg msg-ok";
-          limparOp();
-          await carregarTudo();
-        } catch (err) {
-          els.msgOp.textContent = err.message;
-          els.msgOp.className = "msg msg-err";
-        }
-      });
+        });
+      }
 
-      els.tbodyOps.addEventListener("click", async (e) => {
-        const btn = e.target.closest("button[data-acao]");
-        if (!btn) return;
-        const acao = btn.getAttribute("data-acao");
-        const id = btn.getAttribute("data-id");
-        const item = opsCache.find((o) => o.id === id);
+      if (els.formOp) {
+        els.formOp.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          if (!sessaoAtiva) return;
+          els.msgOp.textContent = "Salvando ordem de produção...";
+          els.msgOp.className = "msg";
 
-        if (acao === "editar-op" && item) {
-          els.opId.value = item.id;
-          els.opCodigo.value = item.codigo_op || "";
-          els.opDescricao.value = item.descricao_item || "";
-          els.opProduto.value = item.produto_id || "";
-          els.opPedido.value = item.pedido_id || "";
-          els.opQtdPlanejada.value = item.quantidade_planejada ?? 0;
-          els.opQtdProduzida.value = item.quantidade_produzida ?? 0;
-          els.opStatus.value = item.etapa_status || "Planejada";
-          els.opPrioridade.value = item.prioridade || "Normal";
-          els.opInicioPrev.value = item.data_inicio_prevista || "";
-          els.opFimPrev.value = item.data_fim_prevista || "";
-          els.opConclusao.value = item.data_conclusao || "";
-          els.opObs.value = item.observacoes || "";
-        } else if (acao === "excluir-op" && item) {
-          if (!confirm(`Excluir a ordem "${item.codigo_op || item.descricao_item}"?`)) return;
+          const payload = {
+            codigo_op: els.opCodigo.value.trim() || null,
+            descricao_item: els.opDescricao.value.trim(),
+            produto_id: els.opProduto.value || null,
+            pedido_id: els.opPedido.value || null,
+            quantidade_planejada: Number(els.opQtdPlanejada.value || 0),
+            quantidade_produzida: Number(els.opQtdProduzida.value || 0),
+            etapa_status: els.opStatus.value,
+            prioridade: els.opPrioridade.value,
+            data_inicio_prevista: els.opInicioPrev.value || null,
+            data_fim_prevista: els.opFimPrev.value || null,
+            data_conclusao: els.opConclusao.value || null,
+            observacoes: els.opObs.value.trim() || null
+          };
+
           try {
-            await core.excluirRegistroPcp(sessaoAtiva, "pcp_ordens_producao", id);
+            if (els.opId.value) {
+              await core.atualizarRegistroPcp(sessaoAtiva, "pcp_ordens_producao", els.opId.value, payload);
+              els.msgOp.textContent = "OP atualizada.";
+            } else {
+              await core.inserirRegistroPcp(sessaoAtiva, "pcp_ordens_producao", payload);
+              els.msgOp.textContent = "OP criada.";
+            }
+            els.msgOp.className = "msg msg-ok";
+            limparOp();
             await carregarTudo();
           } catch (err) {
             els.msgOp.textContent = err.message;
             els.msgOp.className = "msg msg-err";
           }
+        });
+      }
+
+      if (els.tbodyOps) {
+        els.tbodyOps.addEventListener("click", async (e) => {
+          const btn = e.target.closest("button[data-acao]");
+          if (!btn || !sessaoAtiva) return;
+          const acao = btn.getAttribute("data-acao");
+          const id = btn.getAttribute("data-id");
+          const item = opsCache.find((o) => o.id === id);
+
+          if (acao === "editar-op" && item) {
+            els.opId.value = item.id;
+            els.opCodigo.value = item.codigo_op || "";
+            els.opDescricao.value = item.descricao_item || "";
+            els.opProduto.value = item.produto_id || "";
+            els.opPedido.value = item.pedido_id || "";
+            els.opQtdPlanejada.value = item.quantidade_planejada ?? 0;
+            els.opQtdProduzida.value = item.quantidade_produzida ?? 0;
+            els.opStatus.value = item.etapa_status || "Planejada";
+            els.opPrioridade.value = item.prioridade || "Normal";
+            els.opInicioPrev.value = item.data_inicio_prevista || "";
+            els.opFimPrev.value = item.data_fim_prevista || "";
+            els.opConclusao.value = item.data_conclusao || "";
+            els.opObs.value = item.observacoes || "";
+          } else if (acao === "excluir-op" && item) {
+            if (!confirm(`Excluir a ordem "${item.codigo_op || item.descricao_item}"?`)) return;
+            try {
+              await core.excluirRegistroPcp(sessaoAtiva, "pcp_ordens_producao", id);
+              await carregarTudo();
+            } catch (err) {
+              els.msgOp.textContent = err.message;
+              els.msgOp.className = "msg msg-err";
+            }
+          }
+        });
+      }
+
+      if (els.btnAtualizarOp) els.btnAtualizarOp.addEventListener("click", carregarTudo);
+      if (els.btnLimparEstoque) els.btnLimparEstoque.addEventListener("click", limparEstoque);
+      if (els.btnLimparPedido) els.btnLimparPedido.addEventListener("click", limparPedido);
+      if (els.btnLimparOp) els.btnLimparOp.addEventListener("click", limparOp);
+
+      function liberarConteudoOp(authCfg) {
+        sessaoAtiva = authCfg;
+        const seg = verificarSegurancaPagina();
+        if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(true);
+        if (els.lockScreen) els.lockScreen.classList.add("hidden");
+        if (els.opApp) els.opApp.classList.remove("hidden");
+        if (els.btnBloquear) els.btnBloquear.classList.remove("hidden");
+        if (els.pcpHeaderSub) {
+          els.pcpHeaderSub.textContent = `Estoque, Pedidos & Ordens de Produção • ${seg.motivo}`;
         }
-      });
+        if (els.pcpSessaoInfo) {
+          els.pcpSessaoInfo.textContent = `${seg.motivo} • Usuário: ${authCfg.email || "Ativo"} • Tabelas pcp_estoque, pcp_pedidos e pcp_ordens_producao conectadas.`;
+        }
+        definirDataHoje();
+        carregarTudo();
+      }
 
-      els.btnTema.addEventListener("click", () => core.alternarTema(els.btnTema));
-      els.btnBloquear.addEventListener("click", bloquear);
-      els.btnAtualizarOp.addEventListener("click", carregarTudo);
-      els.btnLimparEstoque.addEventListener("click", limparEstoque);
-      els.btnLimparPedido.addEventListener("click", limparPedido);
-      els.btnLimparOp.addEventListener("click", limparOp);
+      if (els.sbUrl) els.sbUrl.addEventListener("change", () => salvarCacheCampos(els.sbUrl.value, els.sbAnonKey ? els.sbAnonKey.value : "", els.sbEmail ? els.sbEmail.value : ""));
+      if (els.sbAnonKey) els.sbAnonKey.addEventListener("change", () => salvarCacheCampos(els.sbUrl ? els.sbUrl.value : "", els.sbAnonKey.value, els.sbEmail ? els.sbEmail.value : ""));
+      if (els.sbEmail) els.sbEmail.addEventListener("change", () => salvarCacheCampos(els.sbUrl ? els.sbUrl.value : "", els.sbAnonKey ? els.sbAnonKey.value : "", els.sbEmail.value));
 
-      core.aplicarTemaSalvo(els.btnTema);
-      definirDataHoje();
-      els.pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email} • Operação PCP ativa`;
-      carregarTudo();
+      if (els.unlockForm) {
+        els.unlockForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const seg = verificarSegurancaPagina();
+          if (!seg.segura) {
+            if (els.lockMsg) {
+              els.lockMsg.textContent = seg.motivo;
+              els.lockMsg.className = "msg msg-err";
+            }
+            return;
+          }
+
+          if (els.lockMsg) {
+            els.lockMsg.textContent = "Verificando segurança, autenticação e senha do PCP...";
+            els.lockMsg.className = "msg";
+          }
+
+          if (els.sbUrl && !els.sbUrl.value.trim()) els.sbUrl.value = DEFAULT_SB_URL;
+          if (els.sbAnonKey && !els.sbAnonKey.value.trim()) els.sbAnonKey.value = DEFAULT_SB_KEY;
+
+          const url = els.sbUrl ? els.sbUrl.value.trim() : DEFAULT_SB_URL;
+          const anonKey = els.sbAnonKey ? els.sbAnonKey.value.trim() : DEFAULT_SB_KEY;
+          const email = els.sbEmail ? els.sbEmail.value.trim() : "";
+          const password = els.sbPassword ? els.sbPassword.value : "";
+          const senhaPcp = els.pcpAccessPassword ? els.pcpAccessPassword.value : "";
+
+          salvarCacheCampos(url, anonKey, email);
+
+          try {
+            if (typeof core.autenticarSupabase !== "function" || typeof core.chamarRpcPcp !== "function") {
+              throw new Error("Módulo pcp-core.js não carregado.");
+            }
+            const authCfg = await core.autenticarSupabase(url, anonKey, email, password);
+            const senhaValida = await core.chamarRpcPcp(authCfg, "pcp_validar_senha", { p_senha: senhaPcp });
+
+            if (!senhaValida) {
+              throw new Error("Senha exclusiva do PCP inválida.");
+            }
+
+            if (els.lockMsg) els.lockMsg.textContent = "";
+            liberarConteudoOp(authCfg);
+          } catch (err) {
+            if (els.lockMsg) {
+              els.lockMsg.textContent = err.message || "Não foi possível liberar a Operação PCP.";
+              els.lockMsg.className = "msg msg-err";
+            }
+          }
+        });
+      }
+
+      preencherEPersistirConexao();
+      const segInicial = verificarSegurancaPagina();
+      if (!segInicial.segura && els.lockMsg) {
+        els.lockMsg.textContent = segInicial.motivo;
+        els.lockMsg.className = "msg msg-err";
+      }
+
+      const sessaoSalva = typeof core.lerSessaoSupabaseSalva === "function" ? core.lerSessaoSupabaseSalva() : null;
+      const desbloqueadoSalvo = typeof core.estaDesbloqueado === "function" ? core.estaDesbloqueado() : false;
+
+      if (segInicial.segura && desbloqueadoSalvo && sessaoSalva) {
+        liberarConteudoOp(sessaoSalva);
+      } else {
+        if (els.opApp) els.opApp.classList.add("hidden");
+        if (els.lockScreen) els.lockScreen.classList.remove("hidden");
+        if (els.pcpHeaderSub) {
+          els.pcpHeaderSub.textContent = `${segInicial.motivo} • Acesso restrito pendente de validação`;
+        }
+      }
     })();
   </script>
 </body>
