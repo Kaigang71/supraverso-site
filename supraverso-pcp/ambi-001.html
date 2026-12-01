@@ -51,6 +51,7 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
+    /* Cabeçalho estático (não fixo / sem position: sticky) */
     .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
@@ -60,9 +61,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      position: sticky;
-      top: 0;
-      z-index: 20;
+      position: static;
     }
 
     .brand {
@@ -138,6 +137,38 @@
       max-width: 1440px;
       margin: 0 auto;
       padding: 18px 20px 32px;
+    }
+
+    /* Tela de bloqueio / verificação de acesso */
+    .lock-wrapper {
+      max-width: 520px;
+      margin: 34px auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    body.light-theme .lock-wrapper {
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    .lock-wrapper h2 {
+      font-size: 20px;
+      margin-bottom: 6px;
+    }
+
+    .lock-wrapper p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
     }
 
     .legenda-bar {
@@ -242,6 +273,14 @@
       margin-bottom: 12px;
     }
 
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-lote-grid .form-group {
+      margin-bottom: 0;
+    }
+
     .form-group label {
       display: block;
       font-size: 11px;
@@ -259,6 +298,7 @@
       background: var(--bg);
       color: var(--text);
       font-size: 12px;
+      font-family: inherit;
     }
 
     .campo-auto {
@@ -329,9 +369,13 @@
     .msg-ok { color: #4ade80; }
     body.light-theme .msg-err { color: #dc2626; }
     body.light-theme .msg-ok { color: #16a34a; }
+
+    .hidden {
+      display: none !important;
+    }
   </style>
 </head>
-<body>
+<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/">
   <script src="config.js" onerror="void(0)"></script>
   <script src="pcp-core.js" onerror="void(0)"></script>
 
@@ -340,7 +384,7 @@
       <span class="brand-badge">AMB-001</span>
       <div>
         <div class="brand-title">SUPRAVERSO — ISOPRO SPRAY | LOGÍSTICA REVERSA &amp; IMPACTO POR LOTE</div>
-        <div class="brand-sub" id="pcpSessaoInfo">SISREV / IMA-SC • Cálculo automático de massa no mercado e compensação ambiental</div>
+        <div class="brand-sub" id="pcpSessaoInfo">SISREV / IMA-SC • Verificando segurança e sessão do PCP...</div>
       </div>
     </div>
 
@@ -361,173 +405,224 @@
       <a href="custos-compras-fin-001.html" class="nav-link">FIN-001 Custos</a>
       <a href="ambi-001.html" class="nav-link active">AMBI-001 Reversa</a>
       <button type="button" class="btn" id="btnTema">Tema: Escuro</button>
-      <button type="button" class="btn btn-danger" id="btnBloquear">Bloquear PCP</button>
+      <button type="button" class="btn btn-danger hidden" id="btnBloquear">Bloquear PCP</button>
     </nav>
   </header>
 
   <main class="container">
-    <div class="legenda-bar">
-      <span class="leg-pill"><span class="box-auto"></span> Automático (Fórmula / Banco)</span>
-      <span class="leg-pill"><span class="box-manual"></span> Premissa / Preço Mercado / Lançamento</span>
-      <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="btn" id="btnAtualizarBanco">Atualizar do Banco</button>
-        <button type="button" class="btn btn-primary" id="btnSalvarPremissas">Salvar Premissas no Banco</button>
-        <button type="button" class="btn" id="btnRestaurarPadrao">Restaurar premissas e lotes padrão</button>
-      </div>
-    </div>
+    <!-- VERIFICAÇÃO DE ACESSO E SEGURANÇA DA PÁGINA -->
+    <section class="lock-wrapper" id="pcpLockScreen">
+      <h2>Acesso Restrito — Logística Reversa (AMB-001)</h2>
+      <p>
+        Verificação de segurança ativa. Informe suas credenciais ou a <strong>senha exclusiva do PCP</strong>
+        para liberar a página com segurança (URL e chave pública pré-preenchidas e persistidas).
+      </p>
 
-    <!-- 1. PREMISSAS TÉCNICAS, PREÇOS DE MERCADO POR MATERIAL E METAS -->
-    <section class="card">
-      <div class="sec-banner">
-        <span>1. PREMISSAS TÉCNICAS, PREÇOS DE MERCADO (R$/t) E METAS DE RECUPERAÇÃO</span>
-        <span style="font-weight:500;">Prazo Cadastro SISREV: 30/11/2026</span>
-      </div>
-      <div class="card-body">
-        <div class="sub-label">Metas de Recuperação (%) e Preço de Mercado / Compensação por Material (R$/t) — Preenchimento / Ajuste</div>
-        <div class="premissas-grid">
-          <div class="prem-box">
-            <label for="metaVidro">Meta Vidro (%)</label>
-            <input type="number" id="metaVidro" step="0.01" value="30.00" />
+      <form id="pcpUnlockForm">
+        <div class="form-group">
+          <label for="sbUrl">URL do Projeto Supabase</label>
+          <input type="text" id="sbUrl" value="https://rtgcghxajmgqyvnlcarr.supabase.co" placeholder="https://xxxx.supabase.co" required />
+        </div>
+
+        <div class="form-group">
+          <label for="sbAnonKey">Anon / Publishable Key do Supabase</label>
+          <input type="text" id="sbAnonKey" value="sb_publishable_n7ZAcxaJkmK0kH6hgMH6Rw_Bvy96jyG" placeholder="sb_publishable_..." required />
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="sbEmail">E-mail de Usuário Autenticado</label>
+            <input type="email" id="sbEmail" autocomplete="username" placeholder="usuario@dominio.com" required />
           </div>
-          <div class="prem-box">
-            <label for="precoVidroTon">Vidro — Preço Mercado (R$/t)</label>
-            <input type="number" id="precoVidroTon" step="0.01" value="1000.00" />
-          </div>
-          <div class="prem-box">
-            <label for="metaPlastico">Meta Plástico Sul (%)</label>
-            <input type="number" id="metaPlastico" step="0.01" value="5.62" />
-          </div>
-          <div class="prem-box">
-            <label for="precoPlasticoTon">Plástico — Preço Mercado (R$/t)</label>
-            <input type="number" id="precoPlasticoTon" step="0.01" value="1000.00" />
-          </div>
-          <div class="prem-box">
-            <label for="metaMetal">Meta Metal (%)</label>
-            <input type="number" id="metaMetal" step="0.01" value="30.00" />
-          </div>
-          <div class="prem-box">
-            <label for="precoMetalTon">Metal — Preço Mercado (R$/t)</label>
-            <input type="number" id="precoMetalTon" step="0.01" value="1000.00" />
-          </div>
-          <div class="prem-box">
-            <label for="metaPapel">Meta Papel (%)</label>
-            <input type="number" id="metaPapel" step="0.01" value="30.00" />
-          </div>
-          <div class="prem-box">
-            <label for="precoPapelTon">Papel — Preço Mercado (R$/t)</label>
-            <input type="number" id="precoPapelTon" step="0.01" value="1000.00" />
+
+          <div class="form-group">
+            <label for="sbPassword">Senha da Conta Supabase</label>
+            <input type="password" id="sbPassword" autocomplete="current-password" placeholder="••••••••" required />
           </div>
         </div>
 
-        <div class="sub-label">Pesos Unitários de Embalagem por Material (g/un) — Preenchimento / Ajuste</div>
-        <div class="premissas-grid">
-          <div class="prem-box">
-            <label for="pesoVidro5">Vidro 5mL (g)</label>
-            <input type="number" id="pesoVidro5" step="0.001" value="16.500" />
-          </div>
-          <div class="prem-box">
-            <label for="pesoPlastico5">Plástico 5mL (g)</label>
-            <input type="number" id="pesoPlastico5" step="0.001" value="5.723" />
-          </div>
-          <div class="prem-box">
-            <label for="pesoMetal5">Metal 5mL (g)</label>
-            <input type="number" id="pesoMetal5" step="0.001" value="0.300" />
-          </div>
-          <div class="prem-box">
-            <label for="pesoPapel5">Papel 5mL (g)</label>
-            <input type="number" id="pesoPapel5" step="0.001" value="0.195" />
-          </div>
-          <div class="prem-box">
-            <label for="pesoPlastico30">Plástico 30mL (g)</label>
-            <input type="number" id="pesoPlastico30" step="0.001" value="12.723" />
-          </div>
-          <div class="prem-box">
-            <label for="pesoPapel30">Papel 30mL (g)</label>
-            <input type="number" id="pesoPapel30" step="0.001" value="0.520" />
-          </div>
+        <div class="form-group">
+          <label for="pcpAccessPassword">Senha Própria do PCP</label>
+          <input type="password" id="pcpAccessPassword" placeholder="Digite a senha exclusiva do PCP" required />
         </div>
 
-        <div id="msgAmb" class="msg"></div>
-      </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 11px;">
+          Verificar Segurança e Entrar no AMB-001
+        </button>
+
+        <div id="lockMsg" class="msg"></div>
+      </form>
     </section>
 
-    <!-- 2. RELATÓRIO AUTOMÁTICO POR LOTE -->
-    <section class="card">
-      <div class="sec-banner">
-        <span>2. RELATÓRIO AUTOMÁTICO DE IMPACTO DE EMBALAGENS POR LOTE PRODUZIDO (ACABADOS / FRACIONAMENTO)</span>
-        <span style="font-weight:500;">Cálculo dinâmico por material (Vidro, Plástico, Metal, Papel e Massa Total)</span>
-      </div>
-      <div class="card-body">
-        <form id="formLoteAmb" class="form-lote-grid">
-          <div class="form-group">
-            <label for="loteFab">Lote Fabricação (Dinâmico / Manual)</label>
-            <input type="text" id="loteFab" list="listaLotesSugeridos" placeholder="Ex.: LOTE-ISO05-261114" required />
-            <datalist id="listaLotesSugeridos"></datalist>
-          </div>
-          <div class="form-group">
-            <label for="codProd">Produto (Dinâmico — pcp_produtos)</label>
-            <select id="codProd" required></select>
-          </div>
-          <div class="form-group">
-            <label for="frascoDesc">Frasco / Tipo (Automático)</label>
-            <input type="text" id="frascoDesc" class="campo-auto" readonly />
-          </div>
-          <div class="form-group">
-            <label for="unidEnvasadas">Unid. Envasadas / Lote</label>
-            <input type="number" id="unidEnvasadas" min="1" step="1" value="100" required />
-          </div>
-          <div class="form-group">
-            <label for="notaTecnica">Enquadramento / Nota Técnica</label>
-            <input type="text" id="notaTecnica" placeholder="Nota técnica do lote" />
-          </div>
-          <div class="form-group" style="display:flex;align-items:flex-end;">
-            <button type="submit" class="btn btn-primary" style="width:100%;">Adicionar Lote ao Cálculo</button>
-          </div>
-        </form>
-
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Lote Fabricação</th>
-                <th>Produto</th>
-                <th>Frasco</th>
-                <th class="num">Unid. Envasadas</th>
-                <th class="num">Vidro Mercado (kg)</th>
-                <th class="num">Plástico Mercado (kg)</th>
-                <th class="num">Metal Mercado (kg)</th>
-                <th class="num">Papel Mercado (kg)</th>
-                <th class="num">Massa Total Lote (kg)</th>
-                <th class="num">Massa a Compensar (kg)</th>
-                <th class="num">Custo Compensação (R$)</th>
-                <th>Enquadramento / Nota Técnica</th>
-                <th>Ação</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyLotesAmb"></tbody>
-          </table>
+    <!-- CONTEÚDO PROTEGIDO DO AMB-001 -->
+    <section id="ambContent" class="hidden">
+      <div class="legenda-bar">
+        <span class="leg-pill"><span class="box-auto"></span> Automático (Fórmula / Banco)</span>
+        <span class="leg-pill"><span class="box-manual"></span> Premissa / Preço Mercado / Lançamento</span>
+        <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn" id="btnAtualizarBanco">Atualizar do Banco</button>
+          <button type="button" class="btn btn-primary" id="btnSalvarPremissas">Salvar Premissas no Banco</button>
+          <button type="button" class="btn" id="btnRestaurarPadrao">Restaurar premissas e lotes padrão</button>
         </div>
       </div>
-    </section>
 
-    <!-- 3. GUIA EXPLICATIVO -->
-    <section class="card">
-      <div class="sec-banner">
-        <span>3. GUIA EXPLICATIVO DOS CAMPOS, COMPOSIÇÃO DE PESOS E ENQUADRAMENTO LEGAL</span>
-      </div>
-      <div class="card-body guia-lista">
-        <div class="guia-item"><strong>Preços de Mercado por Material (R$/t):</strong> Informe na seção 1 o valor por tonelada de cada material (Vidro, Plástico, Metal e Papel) conforme a cotação ou entidade gestora de compensação. O custo de compensação do lote soma o peso a compensar de cada fração multiplicado pelo seu respectivo preço/tarifa.</div>
-        <div class="guia-item"><strong>Pesos Unitários Adotados:</strong> Isopro 5 mL = 22,718 g/un (16,500 g vidro + 5,723 g plásticos válvula/etiqueta + 0,300 g mola metal + 0,195 g papel A4). Isopro ECO 30 mL = 13,543 g/un (12,723 g plásticos PET/válvula/etiqueta + 0,300 g metal + 0,520 g papel A4). Novos produtos cadastrados em <code>pcp_produtos</code> entram automaticamente no seletor.</div>
-        <div class="guia-item"><strong>Exclusão do Display PDV:</strong> O Display A4 expositor não entra no cálculo de massa pós-consumo individual porque permanece no ponto de venda para exposição e reposição, não sendo descartado pelo consumidor final a cada frasco.</div>
-        <div class="guia-item"><strong>Atenção ISOPRO-001:</strong> Por conter 70% de álcool isopropílico (inflamável), o Responsável Técnico deve confirmar se a embalagem pós-consumo se enquadra na exceção do Art. 1º, § 1º da Portaria Conjunta SEMAE/IMA nº 140/2026 ou se permanece na fração seca.</div>
-        <div class="guia-item"><strong>Prazos Legais SC:</strong> Decreto SC 1.589/2026 fixou até 30/11/2026 para cadastro inicial no SISREV/IMA e 1º Relatório Anual de Desempenho; ciclos seguintes vencem em 31 de julho de cada ano.</div>
-      </div>
+      <!-- 1. PREMISSAS TÉCNICAS, PREÇOS DE MERCADO POR MATERIAL E METAS -->
+      <section class="card">
+        <div class="sec-banner">
+          <span>1. PREMISSAS TÉCNICAS, PREÇOS DE MERCADO (R$/t) E METAS DE RECUPERAÇÃO</span>
+          <span style="font-weight:500;">Prazo Cadastro SISREV: 30/11/2026</span>
+        </div>
+        <div class="card-body">
+          <div class="sub-label">Metas de Recuperação (%) e Preço de Mercado / Compensação por Material (R$/t) — Preenchimento / Ajuste</div>
+          <div class="premissas-grid">
+            <div class="prem-box">
+              <label for="metaVidro">Meta Vidro (%)</label>
+              <input type="number" id="metaVidro" step="0.01" value="30.00" />
+            </div>
+            <div class="prem-box">
+              <label for="precoVidroTon">Vidro — Preço Mercado (R$/t)</label>
+              <input type="number" id="precoVidroTon" step="0.01" value="1000.00" />
+            </div>
+            <div class="prem-box">
+              <label for="metaPlastico">Meta Plástico Sul (%)</label>
+              <input type="number" id="metaPlastico" step="0.01" value="5.62" />
+            </div>
+            <div class="prem-box">
+              <label for="precoPlasticoTon">Plástico — Preço Mercado (R$/t)</label>
+              <input type="number" id="precoPlasticoTon" step="0.01" value="1000.00" />
+            </div>
+            <div class="prem-box">
+              <label for="metaMetal">Meta Metal (%)</label>
+              <input type="number" id="metaMetal" step="0.01" value="30.00" />
+            </div>
+            <div class="prem-box">
+              <label for="precoMetalTon">Metal — Preço Mercado (R$/t)</label>
+              <input type="number" id="precoMetalTon" step="0.01" value="1000.00" />
+            </div>
+            <div class="prem-box">
+              <label for="metaPapel">Meta Papel (%)</label>
+              <input type="number" id="metaPapel" step="0.01" value="30.00" />
+            </div>
+            <div class="prem-box">
+              <label for="precoPapelTon">Papel — Preço Mercado (R$/t)</label>
+              <input type="number" id="precoPapelTon" step="0.01" value="1000.00" />
+            </div>
+          </div>
+
+          <div class="sub-label">Pesos Unitários de Embalagem por Material (g/un) — Preenchimento / Ajuste</div>
+          <div class="premissas-grid">
+            <div class="prem-box">
+              <label for="pesoVidro5">Vidro 5mL (g)</label>
+              <input type="number" id="pesoVidro5" step="0.001" value="16.500" />
+            </div>
+            <div class="prem-box">
+              <label for="pesoPlastico5">Plástico 5mL (g)</label>
+              <input type="number" id="pesoPlastico5" step="0.001" value="5.723" />
+            </div>
+            <div class="prem-box">
+              <label for="pesoMetal5">Metal 5mL (g)</label>
+              <input type="number" id="pesoMetal5" step="0.001" value="0.300" />
+            </div>
+            <div class="prem-box">
+              <label for="pesoPapel5">Papel 5mL (g)</label>
+              <input type="number" id="pesoPapel5" step="0.001" value="0.195" />
+            </div>
+            <div class="prem-box">
+              <label for="pesoPlastico30">Plástico 30mL (g)</label>
+              <input type="number" id="pesoPlastico30" step="0.001" value="12.723" />
+            </div>
+            <div class="prem-box">
+              <label for="pesoPapel30">Papel 30mL (g)</label>
+              <input type="number" id="pesoPapel30" step="0.001" value="0.520" />
+            </div>
+          </div>
+
+          <div id="msgAmb" class="msg"></div>
+        </div>
+      </section>
+
+      <!-- 2. RELATÓRIO AUTOMÁTICO POR LOTE -->
+      <section class="card">
+        <div class="sec-banner">
+          <span>2. RELATÓRIO AUTOMÁTICO DE IMPACTO DE EMBALAGENS POR LOTE PRODUZIDO (ACABADOS / FRACIONAMENTO)</span>
+          <span style="font-weight:500;">Cálculo dinâmico por material (Vidro, Plástico, Metal, Papel e Massa Total)</span>
+        </div>
+        <div class="card-body">
+          <form id="formLoteAmb" class="form-lote-grid">
+            <div class="form-group">
+              <label for="loteFab">Lote Fabricação (Dinâmico / Manual)</label>
+              <input type="text" id="loteFab" list="listaLotesSugeridos" placeholder="Ex.: LOTE-ISO05-261114" required />
+              <datalist id="listaLotesSugeridos"></datalist>
+            </div>
+            <div class="form-group">
+              <label for="codProd">Produto (Dinâmico — pcp_produtos)</label>
+              <select id="codProd" required></select>
+            </div>
+            <div class="form-group">
+              <label for="frascoDesc">Frasco / Tipo (Automático)</label>
+              <input type="text" id="frascoDesc" class="campo-auto" readonly />
+            </div>
+            <div class="form-group">
+              <label for="unidEnvasadas">Unid. Envasadas / Lote</label>
+              <input type="number" id="unidEnvasadas" min="1" step="1" value="100" required />
+            </div>
+            <div class="form-group">
+              <label for="notaTecnica">Enquadramento / Nota Técnica</label>
+              <input type="text" id="notaTecnica" placeholder="Nota técnica do lote" />
+            </div>
+            <div class="form-group" style="display:flex;align-items:flex-end;">
+              <button type="submit" class="btn btn-primary" style="width:100%;">Adicionar Lote ao Cálculo</button>
+            </div>
+          </form>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Lote Fabricação</th>
+                  <th>Produto</th>
+                  <th>Frasco</th>
+                  <th class="num">Unid. Envasadas</th>
+                  <th class="num">Vidro Mercado (kg)</th>
+                  <th class="num">Plástico Mercado (kg)</th>
+                  <th class="num">Metal Mercado (kg)</th>
+                  <th class="num">Papel Mercado (kg)</th>
+                  <th class="num">Massa Total Lote (kg)</th>
+                  <th class="num">Massa a Compensar (kg)</th>
+                  <th class="num">Custo Compensação (R$)</th>
+                  <th>Enquadramento / Nota Técnica</th>
+                  <th>Ação</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyLotesAmb"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. GUIA EXPLICATIVO -->
+      <section class="card">
+        <div class="sec-banner">
+          <span>3. GUIA EXPLICATIVO DOS CAMPOS, COMPOSIÇÃO DE PESOS E ENQUADRAMENTO LEGAL</span>
+        </div>
+        <div class="card-body guia-lista">
+          <div class="guia-item"><strong>Preços de Mercado por Material (R$/t):</strong> Informe na seção 1 o valor por tonelada de cada material (Vidro, Plástico, Metal e Papel) conforme a cotação ou entidade gestora de compensação. O custo de compensação do lote soma o peso a compensar de cada fração multiplicado pelo seu respectivo preço/tarifa.</div>
+          <div class="guia-item"><strong>Pesos Unitários Adotados:</strong> Isopro 5 mL = 22,718 g/un (16,500 g vidro + 5,723 g plásticos válvula/etiqueta + 0,300 g mola metal + 0,195 g papel A4). Isopro ECO 30 mL = 13,543 g/un (12,723 g plásticos PET/válvula/etiqueta + 0,300 g metal + 0,520 g papel A4). Novos produtos cadastrados em <code>pcp_produtos</code> entram automaticamente no seletor.</div>
+          <div class="guia-item"><strong>Exclusão do Display PDV:</strong> O Display A4 expositor não entra no cálculo de massa pós-consumo individual porque permanece no ponto de venda para exposição e reposição, não sendo descartado pelo consumidor final a cada frasco.</div>
+          <div class="guia-item"><strong>Atenção ISOPRO-001:</strong> Por conter 70% de álcool isopropílico (inflamável), o Responsável Técnico deve confirmar se a embalagem pós-consumo se enquadra na exceção do Art. 1º, § 1º da Portaria Conjunta SEMAE/IMA nº 140/2026 ou se permanece na fração seca.</div>
+          <div class="guia-item"><strong>Prazos Legais SC:</strong> Decreto SC 1.589/2026 fixou até 30/11/2026 para cadastro inicial no SISREV/IMA e 1º Relatório Anual de Desempenho; ciclos seguintes vencem em 31 de julho de cada ano.</div>
+        </div>
+      </section>
     </section>
   </main>
 
   <script>
     (function () {
+      const DEFAULT_SB_URL = "https://rtgcghxajmgqyvnlcarr.supabase.co";
+      const DEFAULT_SB_KEY = "sb_publishable_n7ZAcxaJkmK0kH6hgMH6Rw_Bvy96jyG";
+
       const TEMA_KEY = "supraverso_pcp_tema";
+      const FORM_CACHE_KEY = "supraverso_pcp_form_cache_v1";
       const STORAGE_KEY = "supraverso_pcp_amb001_v3";
       const TABELA_CFG = "pcp_logistica_reversa_config";
       const TABELA_LOTES = "pcp_logistica_reversa_lotes";
@@ -535,6 +630,16 @@
 
       const btnTema = document.getElementById("btnTema");
       const btnBloquear = document.getElementById("btnBloquear");
+      const lockScreen = document.getElementById("pcpLockScreen");
+      const ambContent = document.getElementById("ambContent");
+      const unlockForm = document.getElementById("pcpUnlockForm");
+      const sbUrl = document.getElementById("sbUrl");
+      const sbAnonKey = document.getElementById("sbAnonKey");
+      const sbEmail = document.getElementById("sbEmail");
+      const sbPassword = document.getElementById("sbPassword");
+      const pcpAccessPassword = document.getElementById("pcpAccessPassword");
+      const lockMsg = document.getElementById("lockMsg");
+
       const btnAtualizarBanco = document.getElementById("btnAtualizarBanco");
       const btnSalvarPremissas = document.getElementById("btnSalvarPremissas");
       const btnRestaurarPadrao = document.getElementById("btnRestaurarPadrao");
@@ -568,16 +673,85 @@
         });
       }
 
-      if (btnBloquear) {
-        btnBloquear.addEventListener("click", () => {
-          if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
-          window.location.replace("index.html");
-        });
+      function salvarCacheCampos(url, anonKey, email) {
+        const finalUrl = (url || "").trim() || DEFAULT_SB_URL;
+        const finalKey = (anonKey || "").trim() || DEFAULT_SB_KEY;
+        const finalEmail = (email || "").trim();
+        try {
+          localStorage.setItem(FORM_CACHE_KEY, JSON.stringify({
+            url: finalUrl,
+            anonKey: finalKey,
+            email: finalEmail
+          }));
+        } catch (_) {}
+        if (typeof core.salvarConfig === "function") {
+          core.salvarConfig(finalUrl, finalKey, finalEmail);
+        }
       }
 
-      const sessaoAtiva = typeof core.exigirAcessoPcp === "function"
-        ? core.exigirAcessoPcp("index.html")
-        : null;
+      function lerCacheCampos() {
+        const globalCfg = window.SUPRAVERSO_PCP_CONFIG || {};
+        const salvoCore = typeof core.lerConfigSalva === "function" ? core.lerConfigSalva() : {};
+        let salvoLocal = {};
+        try {
+          salvoLocal = JSON.parse(localStorage.getItem(FORM_CACHE_KEY) || "{}") || {};
+        } catch (_) {}
+
+        return {
+          url: (salvoLocal.url || salvoCore.url || globalCfg.url || globalCfg.supabaseUrl || DEFAULT_SB_URL).trim(),
+          anonKey: (salvoLocal.anonKey || salvoCore.anonKey || globalCfg.anonKey || globalCfg.supabaseAnonKey || DEFAULT_SB_KEY).trim(),
+          email: (salvoLocal.email || salvoCore.email || globalCfg.email || "").trim()
+        };
+      }
+
+      function preencherEPersistirConexao() {
+        const inicial = lerCacheCampos();
+        const urlFinal = inicial.url || DEFAULT_SB_URL;
+        const keyFinal = inicial.anonKey || DEFAULT_SB_KEY;
+
+        if (sbUrl) {
+          sbUrl.value = urlFinal;
+          sbUrl.defaultValue = urlFinal;
+        }
+        if (sbAnonKey) {
+          sbAnonKey.value = keyFinal;
+          sbAnonKey.defaultValue = keyFinal;
+        }
+        if (sbEmail && inicial.email) {
+          sbEmail.value = inicial.email;
+        }
+        salvarCacheCampos(urlFinal, keyFinal, inicial.email);
+      }
+
+      function verificarSegurancaPagina() {
+        if (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
+          return { segura: false, motivo: "Conexão não HTTPS detectada. Utilize HTTPS para acessar o PCP." };
+        }
+        return { segura: true, motivo: "HTTPS / Ambiente Seguro" };
+      }
+
+      let sessaoAtiva = null;
+
+      function bloquearSessaoLocal() {
+        sessaoAtiva = null;
+        if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
+        if (typeof core.limparSessaoSupabase === "function") core.limparSessaoSupabase();
+        if (pcpAccessPassword) pcpAccessPassword.value = "";
+        if (sbPassword) sbPassword.value = "";
+        if (ambContent) ambContent.classList.add("hidden");
+        if (btnBloquear) btnBloquear.classList.add("hidden");
+        if (lockScreen) lockScreen.classList.remove("hidden");
+        preencherEPersistirConexao();
+        if (pcpSessaoInfo) pcpSessaoInfo.textContent = "SISREV / IMA-SC • Sessão bloqueada — acesso restrito";
+        if (lockMsg) {
+          lockMsg.textContent = "Sessão do PCP bloqueada com segurança.";
+          lockMsg.className = "msg";
+        }
+      }
+
+      if (btnBloquear) {
+        btnBloquear.addEventListener("click", bloquearSessaoLocal);
+      }
 
       const premissasPadrao = {
         metaVidro: 30.00,
@@ -651,6 +825,7 @@
 
       function renderSelectProdutos() {
         const sel = document.getElementById("codProd");
+        if (!sel) return;
         const atual = sel.value;
         sel.innerHTML = catalogoProdutos.map((p) => (
           `<option value="${esc(p.cod)}" data-frasco="${esc(p.frasco)}" data-tipo="${esc(p.tipo)}" data-nota="${esc(p.nota)}">${esc(p.cod)}${p.nome ? ` — ${esc(p.nome)}` : ""}</option>`
@@ -767,7 +942,8 @@
           </tr>
         `;
 
-        document.getElementById("tbodyLotesAmb").innerHTML = linhasHtml + totalHtml;
+        const tbody = document.getElementById("tbodyLotesAmb");
+        if (tbody) tbody.innerHTML = linhasHtml + totalHtml;
         salvarLocal();
       }
 
@@ -776,13 +952,16 @@
       const notaTecnicaInput = document.getElementById("notaTecnica");
 
       function syncProdutoForm() {
+        if (!codProdSelect) return;
         const opt = codProdSelect.options[codProdSelect.selectedIndex];
         if (!opt) return;
-        frascoDescInput.value = opt.dataset.frasco || "";
-        notaTecnicaInput.value = opt.dataset.nota || "";
+        if (frascoDescInput) frascoDescInput.value = opt.dataset.frasco || "";
+        if (notaTecnicaInput) notaTecnicaInput.value = opt.dataset.nota || "";
       }
 
-      codProdSelect.addEventListener("change", syncProdutoForm);
+      if (codProdSelect) {
+        codProdSelect.addEventListener("change", syncProdutoForm);
+      }
 
       idsPrem.forEach((k) => {
         const el = document.getElementById(k);
@@ -791,6 +970,7 @@
 
       async function carregarDadosBanco() {
         if (!sessaoAtiva || typeof core.buscarTabelaPcp !== "function") return;
+        const seg = verificarSegurancaPagina();
         try {
           const [prods, movs, cfgs, lotesDb] = await Promise.all([
             core.buscarTabelaPcp(sessaoAtiva, "pcp_produtos", "order=sku.asc&limit=500").catch(() => []),
@@ -859,9 +1039,79 @@
 
           render();
           if (pcpSessaoInfo) {
-            pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email || "Ativo"} • ${catalogoProdutos.length} produto(s) • ${estado.lotes.length} lote(s)`;
+            pcpSessaoInfo.textContent = `SISREV / IMA-SC • ${seg.motivo} • Usuário: ${sessaoAtiva.email || "Ativo"} • ${catalogoProdutos.length} produto(s) • ${estado.lotes.length} lote(s)`;
           }
         } catch (_) {}
+      }
+
+      function liberarConteudoAmb(cfg) {
+        sessaoAtiva = cfg;
+        const seg = verificarSegurancaPagina();
+        if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(true);
+        if (lockScreen) lockScreen.classList.add("hidden");
+        if (ambContent) ambContent.classList.remove("hidden");
+        if (btnBloquear) btnBloquear.classList.remove("hidden");
+        if (pcpSessaoInfo) {
+          pcpSessaoInfo.textContent = `SISREV / IMA-SC • ${seg.motivo} • Usuário: ${cfg.email || "Ativo"}`;
+        }
+        renderSelectProdutos();
+        preencherInputsDasPremissas();
+        render();
+        carregarDadosBanco();
+      }
+
+      if (sbUrl) sbUrl.addEventListener("change", () => salvarCacheCampos(sbUrl.value, sbAnonKey ? sbAnonKey.value : "", sbEmail ? sbEmail.value : ""));
+      if (sbAnonKey) sbAnonKey.addEventListener("change", () => salvarCacheCampos(sbUrl ? sbUrl.value : "", sbAnonKey.value, sbEmail ? sbEmail.value : ""));
+      if (sbEmail) sbEmail.addEventListener("change", () => salvarCacheCampos(sbUrl ? sbUrl.value : "", sbAnonKey ? sbAnonKey.value : "", sbEmail.value));
+
+      if (unlockForm) {
+        unlockForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const seg = verificarSegurancaPagina();
+          if (!seg.segura) {
+            if (lockMsg) {
+              lockMsg.textContent = seg.motivo;
+              lockMsg.className = "msg msg-err";
+            }
+            return;
+          }
+
+          if (lockMsg) {
+            lockMsg.textContent = "Verificando segurança, autenticação e senha do PCP...";
+            lockMsg.className = "msg";
+          }
+
+          if (sbUrl && !sbUrl.value.trim()) sbUrl.value = DEFAULT_SB_URL;
+          if (sbAnonKey && !sbAnonKey.value.trim()) sbAnonKey.value = DEFAULT_SB_KEY;
+
+          const url = sbUrl ? sbUrl.value.trim() : DEFAULT_SB_URL;
+          const anonKey = sbAnonKey ? sbAnonKey.value.trim() : DEFAULT_SB_KEY;
+          const email = sbEmail ? sbEmail.value.trim() : "";
+          const password = sbPassword ? sbPassword.value : "";
+          const senhaPcp = pcpAccessPassword ? pcpAccessPassword.value : "";
+
+          salvarCacheCampos(url, anonKey, email);
+
+          try {
+            if (typeof core.autenticarSupabase !== "function" || typeof core.chamarRpcPcp !== "function") {
+              throw new Error("Módulo pcp-core.js não carregado.");
+            }
+            const authCfg = await core.autenticarSupabase(url, anonKey, email, password);
+            const senhaValida = await core.chamarRpcPcp(authCfg, "pcp_validar_senha", { p_senha: senhaPcp });
+
+            if (!senhaValida) {
+              throw new Error("Senha exclusiva do PCP inválida.");
+            }
+
+            if (lockMsg) lockMsg.textContent = "";
+            liberarConteudoAmb(authCfg);
+          } catch (err) {
+            if (lockMsg) {
+              lockMsg.textContent = err.message || "Não foi possível liberar o AMB-001.";
+              lockMsg.className = "msg msg-err";
+            }
+          }
+        });
       }
 
       if (btnSalvarPremissas) {
@@ -910,53 +1160,56 @@
         });
       }
 
-      document.getElementById("formLoteAmb").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        lerPremissasDosInputs();
-        const opt = codProdSelect.options[codProdSelect.selectedIndex];
-        const novoItem = {
-          id: "l-" + Date.now(),
-          lote: document.getElementById("loteFab").value.trim(),
-          cod: codProdSelect.value,
-          frasco: opt ? opt.dataset.frasco : "",
-          tipo: opt ? opt.dataset.tipo : "5ml",
-          unid: Number(document.getElementById("unidEnvasadas").value || 0),
-          nota: notaTecnicaInput.value.trim()
-        };
+      const formLoteAmb = document.getElementById("formLoteAmb");
+      if (formLoteAmb) {
+        formLoteAmb.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          lerPremissasDosInputs();
+          const opt = codProdSelect ? codProdSelect.options[codProdSelect.selectedIndex] : null;
+          const novoItem = {
+            id: "l-" + Date.now(),
+            lote: document.getElementById("loteFab").value.trim(),
+            cod: codProdSelect ? codProdSelect.value : "",
+            frasco: opt ? opt.dataset.frasco : "",
+            tipo: opt ? opt.dataset.tipo : "5ml",
+            unid: Number(document.getElementById("unidEnvasadas").value || 0),
+            nota: notaTecnicaInput ? notaTecnicaInput.value.trim() : ""
+          };
 
-        if (sessaoAtiva && typeof core.inserirRegistroPcp === "function") {
-          const calc = calcularLote(novoItem, estado.premissas);
-          try {
-            const inserido = await core.inserirRegistroPcp(sessaoAtiva, TABELA_LOTES, {
-              lote_fabricacao: novoItem.lote,
-              codigo_produto: novoItem.cod,
-              frasco_desc: novoItem.frasco,
-              tipo_frasco: novoItem.tipo,
-              unid_envasadas: novoItem.unid,
-              vidro_kg: calc.vidroKg,
-              plastico_kg: calc.plasticoKg,
-              metal_kg: calc.metalKg,
-              papel_kg: calc.papelKg,
-              massa_total_kg: calc.massaTotal,
-              massa_compensar_kg: calc.massaComp,
-              custo_compensacao: calc.custoComp,
-              nota_tecnica: novoItem.nota
-            });
-            if (Array.isArray(inserido) && inserido[0] && inserido[0].id) {
-              novoItem.id = inserido[0].id;
+          if (sessaoAtiva && typeof core.inserirRegistroPcp === "function") {
+            const calc = calcularLote(novoItem, estado.premissas);
+            try {
+              const inserido = await core.inserirRegistroPcp(sessaoAtiva, TABELA_LOTES, {
+                lote_fabricacao: novoItem.lote,
+                codigo_produto: novoItem.cod,
+                frasco_desc: novoItem.frasco,
+                tipo_frasco: novoItem.tipo,
+                unid_envasadas: novoItem.unid,
+                vidro_kg: calc.vidroKg,
+                plastico_kg: calc.plasticoKg,
+                metal_kg: calc.metalKg,
+                papel_kg: calc.papelKg,
+                massa_total_kg: calc.massaTotal,
+                massa_compensar_kg: calc.massaComp,
+                custo_compensacao: calc.custoComp,
+                nota_tecnica: novoItem.nota
+              });
+              if (Array.isArray(inserido) && inserido[0] && inserido[0].id) {
+                novoItem.id = inserido[0].id;
+              }
+              msgAmb.textContent = `Lote ${novoItem.lote} salvo no banco.`;
+              msgAmb.className = "msg msg-ok";
+            } catch (err) {
+              msgAmb.textContent = `Adicionado na tela; aviso ao gravar lote no banco: ${err.message}`;
+              msgAmb.className = "msg msg-err";
             }
-            msgAmb.textContent = `Lote ${novoItem.lote} salvo no banco.`;
-            msgAmb.className = "msg msg-ok";
-          } catch (err) {
-            msgAmb.textContent = `Adicionado na tela; aviso ao gravar lote no banco: ${err.message}`;
-            msgAmb.className = "msg msg-err";
           }
-        }
 
-        estado.lotes.push(novoItem);
-        document.getElementById("loteFab").value = "";
-        render();
-      });
+          estado.lotes.push(novoItem);
+          document.getElementById("loteFab").value = "";
+          render();
+        });
+      }
 
       document.addEventListener("click", async (e) => {
         const btn = e.target.closest("[data-del]");
@@ -973,20 +1226,37 @@
         btnAtualizarBanco.addEventListener("click", carregarDadosBanco);
       }
 
-      btnRestaurarPadrao.addEventListener("click", () => {
-        estado = {
-          configId: estado.configId,
-          premissas: { ...premissasPadrao },
-          lotes: JSON.parse(JSON.stringify(lotesPadrao))
-        };
-        preencherInputsDasPremissas();
-        render();
-      });
+      if (btnRestaurarPadrao) {
+        btnRestaurarPadrao.addEventListener("click", () => {
+          estado = {
+            configId: estado.configId,
+            premissas: { ...premissasPadrao },
+            lotes: JSON.parse(JSON.stringify(lotesPadrao))
+          };
+          preencherInputsDasPremissas();
+          render();
+        });
+      }
 
-      renderSelectProdutos();
-      preencherInputsDasPremissas();
-      render();
-      carregarDadosBanco();
+      preencherEPersistirConexao();
+      const segInicial = verificarSegurancaPagina();
+      if (!segInicial.segura && lockMsg) {
+        lockMsg.textContent = segInicial.motivo;
+        lockMsg.className = "msg msg-err";
+      }
+
+      const sessaoSalva = typeof core.lerSessaoSupabaseSalva === "function" ? core.lerSessaoSupabaseSalva() : null;
+      const desbloqueadoSalvo = typeof core.estaDesbloqueado === "function" ? core.estaDesbloqueado() : false;
+
+      if (segInicial.segura && desbloqueadoSalvo && sessaoSalva) {
+        liberarConteudoAmb(sessaoSalva);
+      } else {
+        if (ambContent) ambContent.classList.add("hidden");
+        if (lockScreen) lockScreen.classList.remove("hidden");
+        if (pcpSessaoInfo) {
+          pcpSessaoInfo.textContent = `SISREV / IMA-SC • ${segInicial.motivo} • Acesso restrito pendente de validação`;
+        }
+      }
     })();
   </script>
 </body>
