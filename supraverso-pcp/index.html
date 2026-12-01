@@ -59,9 +59,14 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      position: sticky;
-      top: 0;
-      z-index: 20;
+      position: static;
+    }
+
+    .topbar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
 
     .brand {
@@ -88,6 +93,10 @@
     .brand-sub {
       font-size: 11.5px;
       color: var(--muted);
+    }
+
+    .nav-toggle {
+      display: none;
     }
 
     .nav-links {
@@ -452,10 +461,44 @@
       display: none !important;
     }
 
-    @media (max-width: 640px) {
+    @media (max-width: 900px) {
       .topbar {
-        padding: 12px 14px;
+        padding: 10px 14px;
+        flex-direction: column;
+        align-items: stretch;
       }
+
+      .topbar-head {
+        width: 100%;
+      }
+
+      .nav-toggle {
+        display: inline-flex;
+        flex-shrink: 0;
+      }
+
+      .nav-links {
+        display: none;
+        width: 100%;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+
+      .nav-links.open {
+        display: grid;
+      }
+
+      .nav-links .nav-link,
+      .nav-links .btn {
+        width: 100%;
+        justify-content: center;
+        text-align: center;
+        padding: 7px 8px;
+        font-size: 11.5px;
+      }
+
       .container {
         padding: 16px 14px 36px;
       }
@@ -467,12 +510,17 @@
   <script src="pcp-core.js" onerror="void(0)"></script>
 
   <header class="topbar">
-    <div class="brand">
-      <span class="brand-badge">PCP</span>
-      <div>
-        <div class="brand-title">Supraverso PCP</div>
-        <div class="brand-sub">15 Páginas • Planejamento e Controle da Produção</div>
+    <div class="topbar-head">
+      <div class="brand">
+        <span class="brand-badge">PCP</span>
+        <div>
+          <div class="brand-title">Supraverso PCP</div>
+          <div class="brand-sub">15 Páginas • Planejamento e Controle da Produção</div>
+        </div>
       </div>
+      <button type="button" class="btn nav-toggle" id="btnToggleNav" aria-expanded="false" aria-controls="pcpNav">
+        Menu (15) ▾
+      </button>
     </div>
 
     <nav class="nav-links" id="pcpNav">
@@ -503,29 +551,29 @@
       <h2>Acesso Restrito — Supraverso PCP</h2>
       <p>
         Conexão autenticada ao banco de dados com <strong>senha exclusiva do PCP</strong>.
-        Os dados de conexão ficam salvos para evitar redigitação.
+        A URL e a chave pública já ficam preenchidas e salvas automaticamente.
       </p>
 
       <form id="pcpUnlockForm">
         <div class="form-group">
           <label for="sbUrl">URL do Projeto Supabase</label>
-          <input type="text" id="sbUrl" placeholder="https://xxxx.supabase.co" required />
+          <input type="text" id="sbUrl" value="https://rtgcghxajmgqyvnlcarr.supabase.co" placeholder="https://xxxx.supabase.co" required />
         </div>
 
         <div class="form-group">
           <label for="sbAnonKey">Anon / Publishable Key do Supabase</label>
-          <input type="text" id="sbAnonKey" placeholder="eyJ..." required />
+          <input type="text" id="sbAnonKey" value="sb_publishable_n7ZAcxaJkmK0kH6hgMH6Rw_Bvy96jyG" placeholder="sb_publishable_..." required />
         </div>
 
         <div class="grid-2">
           <div class="form-group">
             <label for="sbEmail">E-mail de Usuário Autenticado</label>
-            <input type="email" id="sbEmail" placeholder="usuario@dominio.com" required />
+            <input type="email" id="sbEmail" autocomplete="username" placeholder="usuario@dominio.com" required />
           </div>
 
           <div class="form-group">
             <label for="sbPassword">Senha da Conta Supabase</label>
-            <input type="password" id="sbPassword" placeholder="••••••••" required />
+            <input type="password" id="sbPassword" autocomplete="current-password" placeholder="••••••••" required />
           </div>
         </div>
 
@@ -744,12 +792,17 @@
 
   <script>
     (function () {
+      const DEFAULT_SB_URL = "https://rtgcghxajmgqyvnlcarr.supabase.co";
+      const DEFAULT_SB_KEY = "sb_publishable_n7ZAcxaJkmK0kH6hgMH6Rw_Bvy96jyG";
+
       const TEMA_KEY = "supraverso_pcp_tema";
       const FORM_CACHE_KEY = "supraverso_pcp_form_cache_v1";
       const AMB_STORAGE_KEY = "supraverso_pcp_amb001_v3";
       const pcp = window.SupraversoPCP || {};
 
       const els = {
+        btnToggleNav: document.getElementById("btnToggleNav"),
+        pcpNav: document.getElementById("pcpNav"),
         btnBackup: document.getElementById("btnBackup"),
         btnTema: document.getElementById("btnTema"),
         btnBloquear: document.getElementById("btnBloquear"),
@@ -992,9 +1045,19 @@
       }
 
       function salvarCacheCampos(url, anonKey, email) {
+        const finalUrl = (url || "").trim() || DEFAULT_SB_URL;
+        const finalKey = (anonKey || "").trim() || DEFAULT_SB_KEY;
+        const finalEmail = (email || "").trim();
         try {
-          localStorage.setItem(FORM_CACHE_KEY, JSON.stringify({ url, anonKey, email }));
+          localStorage.setItem(FORM_CACHE_KEY, JSON.stringify({
+            url: finalUrl,
+            anonKey: finalKey,
+            email: finalEmail
+          }));
         } catch (_) {}
+        if (typeof pcp.salvarConfig === "function") {
+          pcp.salvarConfig(finalUrl, finalKey, finalEmail);
+        }
       }
 
       function lerCacheCampos() {
@@ -1006,10 +1069,26 @@
         } catch (_) {}
 
         return {
-          url: salvoLocal.url || salvoCore.url || globalCfg.url || globalCfg.supabaseUrl || "",
-          anonKey: salvoLocal.anonKey || salvoCore.anonKey || globalCfg.anonKey || globalCfg.supabaseAnonKey || "",
-          email: salvoLocal.email || salvoCore.email || globalCfg.email || ""
+          url: (salvoLocal.url || salvoCore.url || globalCfg.url || globalCfg.supabaseUrl || DEFAULT_SB_URL).trim(),
+          anonKey: (salvoLocal.anonKey || salvoCore.anonKey || globalCfg.anonKey || globalCfg.supabaseAnonKey || DEFAULT_SB_KEY).trim(),
+          email: (salvoLocal.email || salvoCore.email || globalCfg.email || "").trim()
         };
+      }
+
+      function preencherEPersistirConexao() {
+        const inicial = lerCacheCampos();
+        const urlFinal = inicial.url || DEFAULT_SB_URL;
+        const keyFinal = inicial.anonKey || DEFAULT_SB_KEY;
+
+        els.sbUrl.value = urlFinal;
+        els.sbUrl.defaultValue = urlFinal;
+        els.sbAnonKey.value = keyFinal;
+        els.sbAnonKey.defaultValue = keyFinal;
+        if (inicial.email) {
+          els.sbEmail.value = inicial.email;
+        }
+
+        salvarCacheCampos(urlFinal, keyFinal, inicial.email);
       }
 
       function definirEstadoCarregando(textoStatus) {
@@ -1033,12 +1112,14 @@
       function bloquearPcp() {
         sessaoAtiva = null;
         if (typeof pcp.marcarDesbloqueado === "function") pcp.marcarDesbloqueado(false);
+        if (typeof pcp.limparSessaoSupabase === "function") pcp.limparSessaoSupabase();
         els.pcpAccessPassword.value = "";
         els.sbPassword.value = "";
         els.cardTrocarSenha.classList.add("hidden");
         els.dashboard.classList.add("hidden");
         els.btnBloquear.classList.add("hidden");
         els.lockScreen.classList.remove("hidden");
+        preencherEPersistirConexao();
         els.lockMsg.textContent = "Sessão do PCP bloqueada.";
         els.lockMsg.className = "msg";
       }
@@ -1100,7 +1181,6 @@
           els.kpiSimulacoes.textContent = String(listaSim.length);
           els.kpiSimulacoesReceita.textContent = `Maior receita: ${fmtMoeda(maiorReceita)}`;
 
-          // Logística Reversa: prioriza dados acumulados da página AMBI-001 (localStorage ou banco)
           const revLocal = lerReversaLocalAcumulada();
           if (revLocal) {
             els.kpiReversaCusto.textContent = fmtMoeda(revLocal.custoTotal);
@@ -1112,7 +1192,6 @@
             els.kpiReversaSub.textContent = `${listaReversaDb.length} lote(s) • ${somaMassaComp.toFixed(3).replace(".", ",")} kg a compensar`;
           }
 
-          // Combina OPs do banco + lotes de preparação + exemplos recentes
           const combinadasOps = [
             ...listaOpsDb.map((o) => ({
               dataIso: normalizarDataIso(o.criado_em),
@@ -1172,10 +1251,33 @@
         setTimeout(() => URL.revokeObjectURL(url), 500);
       }
 
+      if (els.btnToggleNav && els.pcpNav) {
+        els.btnToggleNav.addEventListener("click", () => {
+          const aberto = els.pcpNav.classList.toggle("open");
+          els.btnToggleNav.setAttribute("aria-expanded", aberto ? "true" : "false");
+          els.btnToggleNav.textContent = aberto ? "Fechar Menu ▴" : "Menu (15) ▾";
+        });
+      }
+
+      els.sbUrl.addEventListener("change", () => {
+        salvarCacheCampos(els.sbUrl.value, els.sbAnonKey.value, els.sbEmail.value);
+      });
+
+      els.sbAnonKey.addEventListener("change", () => {
+        salvarCacheCampos(els.sbUrl.value, els.sbAnonKey.value, els.sbEmail.value);
+      });
+
+      els.sbEmail.addEventListener("change", () => {
+        salvarCacheCampos(els.sbUrl.value, els.sbAnonKey.value, els.sbEmail.value);
+      });
+
       els.unlockForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         els.lockMsg.textContent = "Validando acesso ao banco e senha do PCP...";
         els.lockMsg.className = "msg";
+
+        if (!els.sbUrl.value.trim()) els.sbUrl.value = DEFAULT_SB_URL;
+        if (!els.sbAnonKey.value.trim()) els.sbAnonKey.value = DEFAULT_SB_KEY;
 
         const url = els.sbUrl.value.trim();
         const anonKey = els.sbAnonKey.value.trim();
@@ -1184,9 +1286,6 @@
         const senhaPcp = els.pcpAccessPassword.value;
 
         salvarCacheCampos(url, anonKey, email);
-        if (typeof pcp.salvarConfig === "function") {
-          pcp.salvarConfig(url, anonKey, email);
-        }
 
         try {
           if (typeof pcp.autenticarSupabase !== "function" || typeof pcp.chamarRpcPcp !== "function") {
@@ -1234,7 +1333,10 @@
       });
 
       aplicarTema(lerTema());
-      window.addEventListener("load", () => aplicarTema(lerTema()));
+      window.addEventListener("load", () => {
+        aplicarTema(lerTema());
+        preencherEPersistirConexao();
+      });
 
       if (els.btnBackup) {
         els.btnBackup.addEventListener("click", fazerBackup);
@@ -1271,10 +1373,7 @@
         els.cardTrocarSenha.classList.add("hidden");
       });
 
-      const inicial = lerCacheCampos();
-      if (inicial.url) els.sbUrl.value = inicial.url;
-      if (inicial.anonKey) els.sbAnonKey.value = inicial.anonKey;
-      if (inicial.email) els.sbEmail.value = inicial.email;
+      preencherEPersistirConexao();
 
       const sessaoExistente = typeof pcp.lerSessaoSupabaseSalva === "function" ? pcp.lerSessaoSupabaseSalva() : null;
       const desbloqueado = typeof pcp.estaDesbloqueado === "function" ? pcp.estaDesbloqueado() : false;
