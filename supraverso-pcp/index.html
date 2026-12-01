@@ -17,6 +17,8 @@
       --success: #16a34a;
       --warning: #d97706;
       --danger: #dc2626;
+      --pendente-bg: rgba(234, 179, 8, 0.16);
+      --pendente-border: #eab308;
       --radius: 12px;
     }
 
@@ -27,6 +29,8 @@
       --border: #cbd5e1;
       --text: #0f172a;
       --muted: #475569;
+      --pendente-bg: #fef08a;
+      --pendente-border: #ca8a04;
     }
 
     *,
@@ -214,6 +218,15 @@
       padding: 16px;
     }
 
+    .kpi-card.pendente-amarelo {
+      background: var(--pendente-bg);
+      border-color: var(--pendente-border);
+    }
+
+    body.light-theme .kpi-card.pendente-amarelo {
+      color: #422006;
+    }
+
     .kpi-label {
       font-size: 12px;
       color: var(--muted);
@@ -245,6 +258,15 @@
       padding: 18px;
     }
 
+    .card.pendente-amarelo {
+      background: var(--pendente-bg);
+      border-color: var(--pendente-border);
+    }
+
+    body.light-theme .card.pendente-amarelo {
+      color: #422006;
+    }
+
     .card-header {
       display: flex;
       align-items: center;
@@ -257,6 +279,21 @@
     .card-title {
       font-size: 15px;
       font-weight: 700;
+    }
+
+    .badge-amarelo {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--pendente-bg);
+      border: 1px solid var(--pendente-border);
+      color: #fde047;
+    }
+
+    body.light-theme .badge-amarelo {
+      color: #854d0e;
     }
 
     .module-list {
@@ -274,6 +311,11 @@
       flex-direction: column;
       justify-content: space-between;
       gap: 10px;
+    }
+
+    .module-item.pendente-amarelo {
+      background: var(--pendente-bg);
+      border-color: var(--pendente-border);
     }
 
     .module-item h3 {
@@ -362,7 +404,7 @@
 </head>
 <body>
   <script src="config.js" onerror="void(0)"></script>
-  <script src="pcp-core.js"></script>
+  <script src="pcp-core.js" onerror="void(0)"></script>
 
   <header class="topbar">
     <div class="brand">
@@ -503,6 +545,12 @@
           <div class="kpi-value" id="kpiSimulacoes">0</div>
           <div class="kpi-sub" id="kpiSimulacoesReceita">Aguardando dados do banco...</div>
         </div>
+
+        <div class="kpi-card pendente-amarelo">
+          <div class="kpi-label">Compensação Reversa (Lotes) <span class="badge-amarelo">Pendente</span></div>
+          <div class="kpi-value" id="kpiReversaCusto">R$ 0,00</div>
+          <div class="kpi-sub" id="kpiReversaSub">Aguarda tarifas/metas finais e encerramento de lotes</div>
+        </div>
       </div>
 
       <div class="card" style="margin-bottom: 20px;">
@@ -532,6 +580,17 @@
               <p>Acompanha saldos, pontos de reposição, pedidos vinculados ao CRM e execução das OPs.</p>
             </div>
             <a href="operacao.html" class="btn">Abrir Operação PCP</a>
+          </div>
+
+          <div class="module-item pendente-amarelo">
+            <div>
+              <h3>4. Custos (FIN-001) &amp; Logística Reversa (AMBI-001) <span class="badge-amarelo">Em definição</span></h3>
+              <p>Vínculos/Display A4 aguardam ficha técnica e compensação ambiental depende de cotações/regras finais.</p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <a href="custos-compras-fin-001.html" class="btn">FIN-001 Custos</a>
+              <a href="ambi-001.html" class="btn">AMBI-001 Reversa</a>
+            </div>
           </div>
         </div>
       </div>
@@ -572,6 +631,37 @@
               </thead>
               <tbody id="tbodyEstoqueResumo">
                 <tr><td colspan="3" style="color: var(--muted);">Carregando dados do banco...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card pendente-amarelo">
+          <div class="card-header">
+            <div class="card-title">Pendências em Aberto (Sem Definição Fechada)</div>
+            <span class="badge-amarelo">Revisar</span>
+          </div>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item / Módulo</th>
+                  <th>Motivo</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Kits Vínculo &amp; Display A4</strong></td>
+                  <td>Aguardam cadastro completo na ficha técnica / produto para consolidação dinâmica.</td>
+                </tr>
+                <tr>
+                  <td><strong>Preços por Material (AMBI-001)</strong></td>
+                  <td>Dependem das cotações/tarifas finais por fração e enquadramento do ISOPRO-001.</td>
+                </tr>
+                <tr>
+                  <td><strong>Ativos / Passivos (RT / Contador)</strong></td>
+                  <td>Consolidar regras definitivas de rateio/capacidade mensal no banco.</td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -617,6 +707,8 @@
         kpiOpsSub: document.getElementById("kpiOpsSub"),
         kpiSimulacoes: document.getElementById("kpiSimulacoes"),
         kpiSimulacoesReceita: document.getElementById("kpiSimulacoesReceita"),
+        kpiReversaCusto: document.getElementById("kpiReversaCusto"),
+        kpiReversaSub: document.getElementById("kpiReversaSub"),
         tbodyOpsResumo: document.getElementById("tbodyOpsResumo"),
         tbodyEstoqueResumo: document.getElementById("tbodyEstoqueResumo")
       };
@@ -637,6 +729,18 @@
         document.documentElement.dataset.theme = claro ? "light" : "dark";
         if (els.btnTema) els.btnTema.textContent = claro ? "Tema: Claro" : "Tema: Escuro";
         try { localStorage.setItem(TEMA_KEY, claro ? "light" : "dark"); } catch (_) {}
+      }
+
+      function fmtMoeda(v) {
+        if (typeof pcp.formatarMoeda === "function") return pcp.formatarMoeda(v);
+        return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      }
+
+      function esc(v) {
+        if (typeof pcp.escaparHtml === "function") return pcp.escaparHtml(v);
+        return String(v ?? "").replace(/[&<>"']/g, (m) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[m]));
       }
 
       function salvarCacheCampos(url, anonKey, email) {
@@ -667,6 +771,7 @@
         els.kpiPedidosValor.textContent = "Carregando dados do banco...";
         els.kpiOpsSub.textContent = "Carregando dados do banco...";
         els.kpiSimulacoesReceita.textContent = "Carregando dados do banco...";
+        els.kpiReversaSub.textContent = "Carregando lotes de logística reversa...";
         els.tbodyOpsResumo.innerHTML = `<tr><td colspan="3" style="color: var(--muted);">Carregando dados do banco...</td></tr>`;
         els.tbodyEstoqueResumo.innerHTML = `<tr><td colspan="3" style="color: var(--muted);">Carregando dados do banco...</td></tr>`;
       }
@@ -702,12 +807,13 @@
         definirEstadoCarregando(`Usuário: ${sessaoAtiva.email} • Carregando dados do banco...`);
 
         try {
-          const [produtos, estoque, pedidos, ops, simulacoes] = await Promise.all([
-            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_produtos", "select=id,ativo"),
-            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_estoque", "select=id,nome_item,saldo_atual,saldo_reservado,ponto_reposicao,unidade"),
-            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_pedidos", "select=id,valor_total,status"),
-            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_ordens_producao", "select=id,codigo_op,descricao_item,quantidade_planejada,etapa_status,criado_em&order=criado_em.desc&limit=15"),
-            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_simulacoes", "select=id,receita_projetada_24m")
+          const [produtos, estoque, pedidos, ops, simulacoes, reversaLotes] = await Promise.all([
+            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_produtos", "select=id,ativo").catch(() => []),
+            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_estoque", "select=id,nome_item,saldo_atual,saldo_reservado,ponto_reposicao,unidade").catch(() => []),
+            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_pedidos", "select=id,valor_total,status").catch(() => []),
+            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_ordens_producao", "select=id,codigo_op,descricao_item,quantidade_planejada,etapa_status,criado_em&order=criado_em.desc&limit=15").catch(() => []),
+            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_simulacoes", "select=id,receita_projetada_24m").catch(() => []),
+            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_logistica_reversa_lotes", "select=id,custo_compensacao,massa_compensar_kg").catch(() => [])
           ]);
 
           const listaProdutos = Array.isArray(produtos) ? produtos : [];
@@ -715,6 +821,7 @@
           const listaPedidos = Array.isArray(pedidos) ? pedidos : [];
           const listaOps = Array.isArray(ops) ? ops : [];
           const listaSim = Array.isArray(simulacoes) ? simulacoes : [];
+          const listaReversa = Array.isArray(reversaLotes) ? reversaLotes : [];
 
           els.pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email} • Dados sincronizados com o banco`;
 
@@ -733,7 +840,7 @@
 
           const somaPedidos = listaPedidos.reduce((acc, item) => acc + Number(item.valor_total || 0), 0);
           els.kpiPedidos.textContent = String(listaPedidos.length);
-          els.kpiPedidosValor.textContent = `${pcp.formatarMoeda(somaPedidos)} em pedidos`;
+          els.kpiPedidosValor.textContent = `${fmtMoeda(somaPedidos)} em pedidos`;
 
           const opsConcluidas = listaOps.filter((o) => {
             const st = String(o.etapa_status || "").toLowerCase();
@@ -745,16 +852,21 @@
 
           const maiorReceita = listaSim.reduce((max, s) => Math.max(max, Number(s.receita_projetada_24m || 0)), 0);
           els.kpiSimulacoes.textContent = String(listaSim.length);
-          els.kpiSimulacoesReceita.textContent = `Maior receita: ${pcp.formatarMoeda(maiorReceita)}`;
+          els.kpiSimulacoesReceita.textContent = `Maior receita: ${fmtMoeda(maiorReceita)}`;
+
+          const somaReversa = listaReversa.reduce((acc, r) => acc + Number(r.custo_compensacao || 0), 0);
+          const somaMassaComp = listaReversa.reduce((acc, r) => acc + Number(r.massa_compensar_kg || 0), 0);
+          els.kpiReversaCusto.textContent = fmtMoeda(somaReversa);
+          els.kpiReversaSub.textContent = `${listaReversa.length} lote(s) • ${somaMassaComp.toFixed(3).replace(".", ",")} kg a compensar`;
 
           if (!listaOps.length) {
             els.tbodyOpsResumo.innerHTML = `<tr><td colspan="3" style="color: var(--muted);">Nenhuma ordem de produção no banco.</td></tr>`;
           } else {
             els.tbodyOpsResumo.innerHTML = listaOps.slice(0, 6).map((op) => `
               <tr>
-                <td><strong>${pcp.escaparHtml(op.codigo_op || "OP")}</strong> — ${pcp.escaparHtml(op.descricao_item)}</td>
+                <td><strong>${esc(op.codigo_op || "OP")}</strong> — ${esc(op.descricao_item)}</td>
                 <td>${Number(op.quantidade_planejada || 0)}</td>
-                <td><span class="status-pill">${pcp.escaparHtml(op.etapa_status || "Planejada")}</span></td>
+                <td><span class="status-pill">${esc(op.etapa_status || "Planejada")}</span></td>
               </tr>
             `).join("");
           }
@@ -767,8 +879,8 @@
               const minimo = Number(item.ponto_reposicao || 0);
               return `
                 <tr>
-                  <td>${pcp.escaparHtml(item.nome_item)}</td>
-                  <td>${disponivel} / ${minimo} ${pcp.escaparHtml(item.unidade || "")}</td>
+                  <td>${esc(item.nome_item)}</td>
+                  <td>${disponivel} / ${minimo} ${esc(item.unidade || "")}</td>
                   <td><span class="status-pill status-alerta">Repor</span></td>
                 </tr>
               `;
@@ -798,6 +910,9 @@
         }
 
         try {
+          if (typeof pcp.autenticarSupabase !== "function" || typeof pcp.chamarRpcPcp !== "function") {
+            throw new Error("Módulo pcp-core.js não carregado.");
+          }
           const authCfg = await pcp.autenticarSupabase(url, anonKey, email, password);
           const senhaValida = await pcp.chamarRpcPcp(authCfg, "pcp_validar_senha", { p_senha: senhaPcp });
 
