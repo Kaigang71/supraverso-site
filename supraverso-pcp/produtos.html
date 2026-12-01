@@ -265,7 +265,7 @@
 
     .filtros-bar {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
       gap: 10px;
       align-items: end;
       margin-bottom: 12px;
@@ -273,7 +273,7 @@
 
     .rel-kpis {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
       gap: 10px;
       margin-bottom: 14px;
     }
@@ -282,18 +282,37 @@
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 12px;
+      padding: 11px 12px;
     }
 
     .rel-kpi-label {
       font-size: 11.5px;
       color: var(--muted);
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
 
     .rel-kpi-val {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
+    }
+
+    .rel-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .rel-itens-detalhe {
+      display: block;
+      margin-top: 5px;
+      padding-top: 5px;
+      border-top: 1px dashed var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
     }
 
     table {
@@ -353,8 +372,7 @@
       display: block;
       font-size: 11px;
       color: var(--muted);
-      margin-top: 3px;
-      white-space: nowrap;
+      margin-top: 2px;
     }
 
     .badge {
@@ -440,7 +458,7 @@
         color: #000000 !important;
         border-color: #cbd5e1 !important;
       }
-      th, td {
+      th, td, .rel-itens-detalhe, .sub-valor {
         color: #000000 !important;
         border-color: #cbd5e1 !important;
       }
@@ -734,19 +752,19 @@
         <div id="msgNotasNf" class="msg"></div>
       </div>
 
-      <!-- NOVO CARD LOGO ABAIXO: RELATÓRIO MENSAL, SEMESTRAL E ANUAL COM CPF/CNPJ, VALOR TOTAL E IMPRESSÃO -->
+      <!-- RELATÓRIO MENSAL, SEMESTRAL E ANUAL COM CPF/CNPJ, VALOR TOTAL E IMPRESSÃO -->
       <div class="card" id="secRelatorioNfCard">
         <div class="card-header">
           <div>
             <div class="card-title" id="relNfTitulo">Relatório de Notas / Pedidos — Mensal, Semestral e Anual</div>
             <span style="font-size: 12px; color: var(--muted);" id="relNfSubtitulo">
-              Consolidado visual com CPF/CNPJ de clientes ou empresas e valor total da nota, pronto para conferência e impressão.
+              Consolidado conciso do dia a dia com CPF/CNPJ, município/UF, meio de pagamento, ref. da NF e valor total da nota.
             </span>
           </div>
-          <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn active-period" id="btnRelMensal" data-periodo="mensal">Relatório Mensal</button>
-            <button type="button" class="btn" id="btnRelSemestral" data-periodo="semestral">Relatório Semestral</button>
-            <button type="button" class="btn" id="btnRelAnual" data-periodo="anual">Relatório Anual</button>
+          <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="btn active-period" id="btnRelMensal" data-periodo="mensal">Mensal</button>
+            <button type="button" class="btn" id="btnRelSemestral" data-periodo="semestral">Semestral</button>
+            <button type="button" class="btn" id="btnRelAnual" data-periodo="anual">Anual</button>
             <button type="button" class="btn btn-primary" id="btnImprimirRelatorioNf">Imprimir relatório</button>
           </div>
         </div>
@@ -768,8 +786,11 @@
             <label class="field-label" for="relFiltroDoc">Filtrar por CPF / CNPJ ou Cliente</label>
             <input type="text" id="relFiltroDoc" class="field-input" placeholder="Ex.: 00.000.000/0001-00 ou nome" />
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn" id="btnAtualizarRelatorioNf">Gerar / Atualizar</button>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <label class="rel-check" for="relDetalharItens">
+              <input type="checkbox" id="relDetalharItens" />
+              <span>Detalhar itens e NCM na impressão</span>
+            </label>
           </div>
         </div>
 
@@ -779,7 +800,7 @@
             <div class="rel-kpi-val" id="relKpiPeriodo">—</div>
           </div>
           <div class="rel-kpi">
-            <div class="rel-kpi-label">Qtd. de Notas / Pedidos</div>
+            <div class="rel-kpi-label">Qtd. Notas / Pedidos</div>
             <div class="rel-kpi-val" id="relKpiQtd">0</div>
           </div>
           <div class="rel-kpi">
@@ -787,7 +808,15 @@
             <div class="rel-kpi-val" id="relKpiStatus">0 / 0</div>
           </div>
           <div class="rel-kpi">
-            <div class="rel-kpi-label">Valor Total das Notas</div>
+            <div class="rel-kpi-label">Total NF Emitida</div>
+            <div class="rel-kpi-val" id="relKpiEmitido">R$ 0,00</div>
+          </div>
+          <div class="rel-kpi">
+            <div class="rel-kpi-label">Total Pendente</div>
+            <div class="rel-kpi-val" id="relKpiPendente">R$ 0,00</div>
+          </div>
+          <div class="rel-kpi">
+            <div class="rel-kpi-label">Valor Total Geral</div>
             <div class="rel-kpi-val" id="relKpiTotal">R$ 0,00</div>
           </div>
         </div>
@@ -796,22 +825,21 @@
           <table>
             <thead>
               <tr>
-                <th>Nº Pedido</th>
-                <th>Data</th>
-                <th>Cliente / Empresa</th>
+                <th>Pedido / Data</th>
+                <th>Cliente / Empresa &amp; Local</th>
                 <th>CPF / CNPJ</th>
-                <th>Documento</th>
-                <th>Status NF</th>
-                <th>Ref. NF / Chave</th>
+                <th>Doc. &amp; Status</th>
+                <th>Pagamento</th>
+                <th>Ref. NF / Obs.</th>
                 <th style="text-align:right;">Valor Total da Nota</th>
               </tr>
             </thead>
             <tbody id="tbodyRelatorioNf">
-              <tr><td colspan="8" style="color: var(--muted);">Clique em Mensal, Semestral ou Anual para gerar o relatório.</td></tr>
+              <tr><td colspan="7" style="color: var(--muted);">Clique em Mensal, Semestral ou Anual para gerar o relatório.</td></tr>
             </tbody>
             <tfoot>
               <tr>
-                <td colspan="7">Total Geral do Período</td>
+                <td colspan="6">Total Geral do Período</td>
                 <td style="text-align:right;" id="relTotalRodape">R$ 0,00</td>
               </tr>
             </tfoot>
@@ -930,12 +958,14 @@
         relRefMes: document.getElementById("relRefMes"),
         relFiltroStatus: document.getElementById("relFiltroStatus"),
         relFiltroDoc: document.getElementById("relFiltroDoc"),
-        btnAtualizarRelatorioNf: document.getElementById("btnAtualizarRelatorioNf"),
+        relDetalharItens: document.getElementById("relDetalharItens"),
         relNfTitulo: document.getElementById("relNfTitulo"),
         relNfSubtitulo: document.getElementById("relNfSubtitulo"),
         relKpiPeriodo: document.getElementById("relKpiPeriodo"),
         relKpiQtd: document.getElementById("relKpiQtd"),
         relKpiStatus: document.getElementById("relKpiStatus"),
+        relKpiEmitido: document.getElementById("relKpiEmitido"),
+        relKpiPendente: document.getElementById("relKpiPendente"),
         relKpiTotal: document.getElementById("relKpiTotal"),
         tbodyRelatorioNf: document.getElementById("tbodyRelatorioNf"),
         relTotalRodape: document.getElementById("relTotalRodape")
@@ -1285,7 +1315,7 @@
         }
       }
 
-      // --- RELATÓRIO MENSAL, SEMESTRAL E ANUAL (LOGO ABAIXO) ---
+      // --- RELATÓRIO MENSAL, SEMESTRAL E ANUAL ---
       function inicializarMesReferenciaRelatorio() {
         if (els.relRefMes && !els.relRefMes.value) {
           const hoje = new Date();
@@ -1304,7 +1334,7 @@
 
         if (periodoRelatorioAtual === "anual") {
           return {
-            rotulo: `Anual — Ano ${ano}`,
+            rotulo: `Anual — ${ano}`,
             inicio: `${ano}-01-01`,
             fim: `${ano}-12-31`
           };
@@ -1316,7 +1346,7 @@
           const mesFim = ehPrimeiroSem ? "06" : "12";
           const ultimoDia = ehPrimeiroSem ? "30" : "31";
           return {
-            rotulo: `Semestral (${ehPrimeiroSem ? "1º Semestre" : "2º Semestre"} / ${ano})`,
+            rotulo: `Semestral (${ehPrimeiroSem ? "1º Sem." : "2º Sem."} / ${ano})`,
             inicio: `${ano}-${mesIni}-01`,
             fim: `${ano}-${mesFim}-${ultimoDia}`
           };
@@ -1342,11 +1372,21 @@
         });
       }
 
+      function montarResumoItensLinha(ped) {
+        const itens = Array.isArray(ped.itens) ? ped.itens : [];
+        if (!itens.length) return "Sem itens detalhados";
+        return itens.map(it => {
+          const ncmTxt = it.ncm ? `NCM ${it.ncm}` : "NCM —";
+          return `${it.descricao} (${it.qtd} ${it.unidade || "UN"} • ${ncmTxt})`;
+        }).join(" | ");
+      }
+
       function renderizarRelatorioNf() {
         atualizarBotoesPeriodoRelatorio();
         const intervalo = obterIntervaloRelatorio();
         const statusFiltro = els.relFiltroStatus?.value || "todas";
         const termoDoc = (els.relFiltroDoc?.value || "").trim().toLowerCase();
+        const incluirItens = Boolean(els.relDetalharItens?.checked);
 
         const registros = pedidosNfCache.filter(p => {
           const dt = String(p.data_pedido || "").slice(0, 10);
@@ -1362,19 +1402,23 @@
           return true;
         });
 
-        const qtdEmitidas = registros.filter(p => p.emitida).length;
-        const qtdPendentes = registros.length - qtdEmitidas;
-        const somaTotal = registros.reduce((acc, p) => acc + (Number(p.valor_total) || 0), 0);
+        const emitidasLista = registros.filter(p => p.emitida);
+        const pendentesLista = registros.filter(p => !p.emitida);
+        const somaEmitido = emitidasLista.reduce((acc, p) => acc + (Number(p.valor_total) || 0), 0);
+        const somaPendente = pendentesLista.reduce((acc, p) => acc + (Number(p.valor_total) || 0), 0);
+        const somaTotal = somaEmitido + somaPendente;
 
         if (els.relNfTitulo) {
           els.relNfTitulo.textContent = `Relatório ${intervalo.rotulo} — Notas, CPF/CNPJ e Valor Total`;
         }
         if (els.relNfSubtitulo) {
-          els.relNfSubtitulo.textContent = `Período de ${intervalo.inicio} até ${intervalo.fim} • Emitido em ${new Date().toLocaleDateString("pt-BR")}`;
+          els.relNfSubtitulo.textContent = `Período: ${intervalo.inicio} a ${intervalo.fim} • Gerado em ${new Date().toLocaleDateString("pt-BR")}`;
         }
         if (els.relKpiPeriodo) els.relKpiPeriodo.textContent = intervalo.rotulo;
         if (els.relKpiQtd) els.relKpiQtd.textContent = String(registros.length);
-        if (els.relKpiStatus) els.relKpiStatus.textContent = `${qtdEmitidas} / ${qtdPendentes}`;
+        if (els.relKpiStatus) els.relKpiStatus.textContent = `${emitidasLista.length} / ${pendentesLista.length}`;
+        if (els.relKpiEmitido) els.relKpiEmitido.textContent = fmtMoeda(somaEmitido);
+        if (els.relKpiPendente) els.relKpiPendente.textContent = fmtMoeda(somaPendente);
         if (els.relKpiTotal) els.relKpiTotal.textContent = fmtMoeda(somaTotal);
         if (els.relTotalRodape) els.relTotalRodape.textContent = fmtMoeda(somaTotal);
 
@@ -1382,7 +1426,7 @@
         if (!registros.length) {
           els.tbodyRelatorioNf.innerHTML = `
             <tr>
-              <td colspan="8" style="color: var(--muted);">
+              <td colspan="7" style="color: var(--muted);">
                 Nenhuma nota ou pedido encontrado para ${esc(intervalo.rotulo)} com os filtros atuais.
               </td>
             </tr>
@@ -1390,22 +1434,37 @@
           return;
         }
 
-        els.tbodyRelatorioNf.innerHTML = registros.map(p => `
-          <tr>
-            <td><strong>${esc(p.numero_pedido)}</strong></td>
-            <td>${esc(p.data_pedido)}</td>
-            <td>${esc(p.cliente_nome)}</td>
-            <td><strong>${esc(p.cpf_cnpj || "Não informado")}</strong></td>
-            <td>${esc(p.tipo_documento)}</td>
-            <td>
-              <span class="badge ${p.emitida ? "badge-ok" : "badge-warn"}">
-                ${esc(p.status_nf)}
-              </span>
-            </td>
-            <td>${esc(p.chave_nf || p.observacoes || "—")}</td>
-            <td style="text-align:right;"><strong>${fmtMoeda(p.valor_total)}</strong></td>
-          </tr>
-        `).join("");
+        els.tbodyRelatorioNf.innerHTML = registros.map(p => {
+          const localIe = [p.cidade_uf, p.inscricao_estadual ? `IE: ${p.inscricao_estadual}` : ""].filter(Boolean).join(" • ");
+          const pagTxt = [p.forma_pagamento, p.condicao_pagamento].filter(Boolean).join(" • ") || "—";
+          const detalhesHtml = incluirItens
+            ? `<span class="rel-itens-detalhe">${esc(montarResumoItensLinha(p))}</span>`
+            : "";
+
+          return `
+            <tr>
+              <td>
+                <strong>${esc(p.numero_pedido)}</strong>
+                <span class="sub-valor">${esc(p.data_pedido)}</span>
+              </td>
+              <td>
+                <strong>${esc(p.cliente_nome)}</strong>
+                ${localIe ? `<span class="sub-valor">${esc(localIe)}</span>` : ""}
+                ${detalhesHtml}
+              </td>
+              <td><strong>${esc(p.cpf_cnpj || "Não informado")}</strong></td>
+              <td>
+                ${esc(p.tipo_documento)}<br/>
+                <span class="badge ${p.emitida ? "badge-ok" : "badge-warn"}" style="margin-top:3px;">
+                  ${esc(p.status_nf)}
+                </span>
+              </td>
+              <td>${esc(pagTxt)}</td>
+              <td>${esc(p.chave_nf || p.observacoes || "—")}</td>
+              <td style="text-align:right;"><strong>${fmtMoeda(p.valor_total)}</strong></td>
+            </tr>
+          `;
+        }).join("");
       }
 
       [
@@ -1421,12 +1480,10 @@
         }
       });
 
-      if (els.btnAtualizarRelatorioNf) {
-        els.btnAtualizarRelatorioNf.addEventListener("click", renderizarRelatorioNf);
-      }
       if (els.relRefMes) els.relRefMes.addEventListener("change", renderizarRelatorioNf);
       if (els.relFiltroStatus) els.relFiltroStatus.addEventListener("change", renderizarRelatorioNf);
       if (els.relFiltroDoc) els.relFiltroDoc.addEventListener("input", renderizarRelatorioNf);
+      if (els.relDetalharItens) els.relDetalharItens.addEventListener("change", renderizarRelatorioNf);
 
       if (els.btnImprimirRelatorioNf) {
         els.btnImprimirRelatorioNf.addEventListener("click", () => {
