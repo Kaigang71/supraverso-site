@@ -50,6 +50,7 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
+    /* Cabeçalho estático (não fixo / sem position: sticky) */
     .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
@@ -59,9 +60,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      position: sticky;
-      top: 0;
-      z-index: 20;
+      position: static;
     }
 
     .brand {
@@ -154,6 +153,61 @@
       max-width: 1400px;
       margin: 0 auto;
       padding: 22px 20px 44px;
+    }
+
+    /* Tela de bloqueio / verificação de acesso */
+    .lock-wrapper {
+      max-width: 520px;
+      margin: 34px auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    body.light-theme .lock-wrapper {
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    .lock-wrapper h2 {
+      font-size: 20px;
+      margin-bottom: 6px;
+    }
+
+    .lock-wrapper p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-family: inherit;
     }
 
     .card {
@@ -274,22 +328,26 @@
     body.light-theme .msg-err { color: #dc2626; }
     body.light-theme .msg-ok { color: #16a34a; }
 
+    .hidden {
+      display: none !important;
+    }
+
     @media (max-width: 640px) {
       .topbar { padding: 12px 14px; }
       .container { padding: 16px 14px 36px; }
     }
   </style>
 </head>
-<body>
+<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/">
   <script src="config.js" onerror="void(0)"></script>
-  <script src="pcp-core.js"></script>
+  <script src="pcp-core.js" onerror="void(0)"></script>
 
   <header class="topbar">
     <div class="brand">
       <span class="brand-badge">PCP</span>
       <div>
         <div class="brand-title">Supraverso PCP</div>
-        <div class="brand-sub">15 Páginas • Catálogo da Linha &amp; Preços de Referência</div>
+        <div class="brand-sub" id="pcpHeaderSub">15 Páginas • Catálogo da Linha &amp; Preços de Referência</div>
       </div>
     </div>
 
@@ -310,12 +368,57 @@
       <a href="custos-compras-fin-001.html" class="nav-link">FIN-001 Custos</a>
       <a href="ambi-001.html" class="nav-link">AMBI-001 Reversa</a>
       <button type="button" class="btn" id="btnTema" aria-label="Alternar tema claro e escuro">Tema: Escuro</button>
-      <button type="button" class="btn btn-danger" id="btnBloquear">Bloquear PCP</button>
+      <button type="button" class="btn btn-danger hidden" id="btnBloquear">Bloquear PCP</button>
     </nav>
   </header>
 
   <main class="container">
-    <section id="pcpProdutosApp">
+    <!-- VERIFICAÇÃO DE ACESSO E SEGURANÇA DA PÁGINA -->
+    <section class="lock-wrapper" id="pcpLockScreen">
+      <h2>Acesso Restrito — Catálogo da Linha &amp; Preços</h2>
+      <p>
+        Verificação de segurança ativa. Informe suas credenciais e a <strong>senha exclusiva do PCP</strong>
+        para liberar Produtos e Preços de Referência com segurança (URL e chave pública pré-preenchidas e persistidas).
+      </p>
+
+      <form id="pcpUnlockForm">
+        <div class="form-group">
+          <label for="sbUrl">URL do Projeto Supabase</label>
+          <input type="text" id="sbUrl" value="https://rtgcghxajmgqyvnlcarr.supabase.co" placeholder="https://xxxx.supabase.co" required />
+        </div>
+
+        <div class="form-group">
+          <label for="sbAnonKey">Anon / Publishable Key do Supabase</label>
+          <input type="text" id="sbAnonKey" value="sb_publishable_n7ZAcxaJkmK0kH6hgMH6Rw_Bvy96jyG" placeholder="sb_publishable_..." required />
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="sbEmail">E-mail de Usuário Autenticado</label>
+            <input type="email" id="sbEmail" autocomplete="username" placeholder="usuario@dominio.com" required />
+          </div>
+
+          <div class="form-group">
+            <label for="sbPassword">Senha da Conta Supabase</label>
+            <input type="password" id="sbPassword" autocomplete="current-password" placeholder="••••••••" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="pcpAccessPassword">Senha Própria do PCP</label>
+          <input type="password" id="pcpAccessPassword" placeholder="Digite a senha exclusiva do PCP" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 11px;">
+          Verificar Segurança e Entrar no Catálogo
+        </button>
+
+        <div id="lockMsg" class="msg"></div>
+      </form>
+    </section>
+
+    <!-- CONTEÚDO PROTEGIDO DE PRODUTOS E PREÇOS -->
+    <section id="pcpProdutosApp" class="hidden">
       <div class="card-header" style="margin-bottom: 18px;">
         <div>
           <h1 style="font-size: 22px;">Produtos da Linha &amp; Preços de Referência por Display</h1>
@@ -367,12 +470,31 @@
 
   <script>
     (function () {
+      const DEFAULT_SB_URL = "https://rtgcghxajmgqyvnlcarr.supabase.co";
+      const DEFAULT_SB_KEY = "sb_publishable_n7ZAcxaJkmK0kH6hgMH6Rw_Bvy96jyG";
+
       const TEMA_KEY = "supraverso_pcp_tema";
+      const FORM_CACHE_KEY = "supraverso_pcp_form_cache_v1";
       const core = window.SupraversoPCP || {};
+
+      let sessaoAtiva = null;
+      let produtosCache = [];
+      let fichasCache = [];
+      let itensLinhaCache = [];
 
       const els = {
         btnTema: document.getElementById("btnTema"),
         btnBloquear: document.getElementById("btnBloquear"),
+        lockScreen: document.getElementById("pcpLockScreen"),
+        produtosApp: document.getElementById("pcpProdutosApp"),
+        unlockForm: document.getElementById("pcpUnlockForm"),
+        sbUrl: document.getElementById("sbUrl"),
+        sbAnonKey: document.getElementById("sbAnonKey"),
+        sbEmail: document.getElementById("sbEmail"),
+        sbPassword: document.getElementById("sbPassword"),
+        pcpAccessPassword: document.getElementById("pcpAccessPassword"),
+        lockMsg: document.getElementById("lockMsg"),
+        pcpHeaderSub: document.getElementById("pcpHeaderSub"),
         pcpSessaoInfo: document.getElementById("pcpSessaoInfo"),
         btnSalvarTodosPrecos: document.getElementById("btnSalvarTodosPrecos"),
         btnRecarregarTudo: document.getElementById("btnRecarregarTudo"),
@@ -391,36 +513,21 @@
       function aplicarTemaLocal(tema, btn) {
         const isLight = tema === "light";
         document.body.classList.toggle("light-theme", isLight);
-        document.body.dataset.theme = isLight ? "light" : "dark";
+        document.documentElement.dataset.theme = isLight ? "light" : "dark";
         if (btn) btn.textContent = isLight ? "Tema: Claro" : "Tema: Escuro";
         try { localStorage.setItem(TEMA_KEY, isLight ? "light" : "dark"); } catch (_) {}
       }
 
       aplicarTemaLocal(lerTemaSalvo(), els.btnTema);
+      document.addEventListener("DOMContentLoaded", () => aplicarTemaLocal(lerTemaSalvo(), els.btnTema));
+      window.addEventListener("load", () => aplicarTemaLocal(lerTemaSalvo(), els.btnTema));
+
       if (els.btnTema) {
-        els.btnTema.addEventListener("click", () => {
+        els.btnTema.addEventListener("click", (ev) => {
+          ev.preventDefault();
           const proximo = document.body.classList.contains("light-theme") ? "dark" : "light";
           aplicarTemaLocal(proximo, els.btnTema);
         });
-      }
-
-      const sessaoAtiva = typeof core.exigirAcessoPcp === "function"
-        ? core.exigirAcessoPcp("index.html")
-        : true;
-      if (!sessaoAtiva) return;
-
-      let produtosCache = [];
-      let fichasCache = [];
-      let itensLinhaCache = [];
-
-      function bloquear() {
-        if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
-        window.location.replace("index.html");
-      }
-
-      function fmtMoeda(v) {
-        if (typeof core.formatarMoeda === "function") return core.formatarMoeda(v);
-        return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
       }
 
       function esc(v) {
@@ -428,6 +535,89 @@
         return String(v ?? "").replace(/[&<>"']/g, (m) => ({
           "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
         }[m]));
+      }
+
+      function fmtMoeda(v) {
+        if (typeof core.formatarMoeda === "function") return core.formatarMoeda(v);
+        return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      }
+
+      function salvarCacheCampos(url, anonKey, email) {
+        const finalUrl = (url || "").trim() || DEFAULT_SB_URL;
+        const finalKey = (anonKey || "").trim() || DEFAULT_SB_KEY;
+        const finalEmail = (email || "").trim();
+        try {
+          localStorage.setItem(FORM_CACHE_KEY, JSON.stringify({
+            url: finalUrl,
+            anonKey: finalKey,
+            email: finalEmail
+          }));
+        } catch (_) {}
+        if (typeof core.salvarConfig === "function") {
+          core.salvarConfig(finalUrl, finalKey, finalEmail);
+        }
+      }
+
+      function lerCacheCampos() {
+        const globalCfg = window.SUPRAVERSO_PCP_CONFIG || {};
+        const salvoCore = typeof core.lerConfigSalva === "function" ? core.lerConfigSalva() : {};
+        let salvoLocal = {};
+        try {
+          salvoLocal = JSON.parse(localStorage.getItem(FORM_CACHE_KEY) || "{}") || {};
+        } catch (_) {}
+
+        return {
+          url: (salvoLocal.url || salvoCore.url || globalCfg.url || globalCfg.supabaseUrl || DEFAULT_SB_URL).trim(),
+          anonKey: (salvoLocal.anonKey || salvoCore.anonKey || globalCfg.anonKey || globalCfg.supabaseAnonKey || DEFAULT_SB_KEY).trim(),
+          email: (salvoLocal.email || salvoCore.email || globalCfg.email || "").trim()
+        };
+      }
+
+      function preencherEPersistirConexao() {
+        const inicial = lerCacheCampos();
+        const urlFinal = inicial.url || DEFAULT_SB_URL;
+        const keyFinal = inicial.anonKey || DEFAULT_SB_KEY;
+
+        if (els.sbUrl) {
+          els.sbUrl.value = urlFinal;
+          els.sbUrl.defaultValue = urlFinal;
+        }
+        if (els.sbAnonKey) {
+          els.sbAnonKey.value = keyFinal;
+          els.sbAnonKey.defaultValue = keyFinal;
+        }
+        if (els.sbEmail && inicial.email) {
+          els.sbEmail.value = inicial.email;
+        }
+        salvarCacheCampos(urlFinal, keyFinal, inicial.email);
+      }
+
+      function verificarSegurancaPagina() {
+        if (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
+          return { segura: false, motivo: "Conexão não HTTPS detectada. Utilize HTTPS para acessar o PCP." };
+        }
+        return { segura: true, motivo: "HTTPS / Ambiente Seguro" };
+      }
+
+      function bloquearSessaoLocal() {
+        sessaoAtiva = null;
+        if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
+        if (typeof core.limparSessaoSupabase === "function") core.limparSessaoSupabase();
+        if (els.pcpAccessPassword) els.pcpAccessPassword.value = "";
+        if (els.sbPassword) els.sbPassword.value = "";
+        if (els.produtosApp) els.produtosApp.classList.add("hidden");
+        if (els.btnBloquear) els.btnBloquear.classList.add("hidden");
+        if (els.lockScreen) els.lockScreen.classList.remove("hidden");
+        preencherEPersistirConexao();
+        if (els.pcpHeaderSub) els.pcpHeaderSub.textContent = "15 Páginas • Catálogo da Linha & Preços de Referência • Bloqueado";
+        if (els.lockMsg) {
+          els.lockMsg.textContent = "Sessão do PCP bloqueada com segurança.";
+          els.lockMsg.className = "msg";
+        }
+      }
+
+      if (els.btnBloquear) {
+        els.btnBloquear.addEventListener("click", bloquearSessaoLocal);
       }
 
       function calcularCustoFicha(produtoId) {
@@ -502,6 +692,7 @@
       }
 
       function renderTabela() {
+        if (!els.tbodyProdutos) return;
         if (!itensLinhaCache.length) {
           els.tbodyProdutos.innerHTML = `
             <tr>
@@ -573,8 +764,12 @@
       }
 
       async function carregarDados() {
-        els.msgProdutos.textContent = "";
-        els.msgProdutos.className = "msg";
+        if (!sessaoAtiva || typeof core.buscarTabelaPcp !== "function") return;
+        const seg = verificarSegurancaPagina();
+        if (els.msgProdutos) {
+          els.msgProdutos.textContent = "";
+          els.msgProdutos.className = "msg";
+        }
         try {
           const [prods, fichas] = await Promise.all([
             core.buscarTabelaPcp(sessaoAtiva, "pcp_produtos", "order=sku.asc,criado_em.asc&limit=100"),
@@ -584,16 +779,21 @@
           fichasCache = Array.isArray(fichas) ? fichas : [];
           montarLinhaProdutos();
           renderTabela();
-          els.pcpSessaoInfo.textContent =
-            `Usuário: ${sessaoAtiva.email || "Ativo"} • ${itensLinhaCache.length} produto(s) carregado(s) da linha (pcp_produtos + pcp_fichas_tecnicas)`;
+          if (els.pcpSessaoInfo) {
+            els.pcpSessaoInfo.textContent =
+              `${seg.motivo} • Usuário: ${sessaoAtiva.email || "Ativo"} • ${itensLinhaCache.length} produto(s) carregado(s) da linha (pcp_produtos + pcp_fichas_tecnicas)`;
+          }
         } catch (err) {
-          els.msgProdutos.textContent = `Erro ao carregar produtos da linha: ${err.message}`;
-          els.msgProdutos.className = "msg msg-err";
+          if (els.msgProdutos) {
+            els.msgProdutos.textContent = `Erro ao carregar produtos da linha: ${err.message}`;
+            els.msgProdutos.className = "msg msg-err";
+          }
           renderTabela();
         }
       }
 
       async function salvarItemLinha(id) {
+        if (!sessaoAtiva) return;
         const row = els.tbodyProdutos.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
         const atual = itensLinhaCache.find((x) => x.id === id);
         if (!row || !atual) return;
@@ -617,51 +817,153 @@
         atual.observacoes = novaObs;
       }
 
-      els.tbodyProdutos.addEventListener("input", (e) => {
-        const campo = e.target.getAttribute("data-campo");
-        if (campo === "preco_venda" || campo === "kits_display") {
-          atualizarSubtextoLinha(e.target.closest("tr"));
-        }
-      });
-
-      els.tbodyProdutos.addEventListener("click", async (e) => {
-        const btn = e.target.closest('button[data-acao="salvar-linha"]');
-        if (!btn) return;
-        const id = btn.getAttribute("data-id");
-        els.msgProdutos.textContent = "Gravando preço por display e quantidade de kits no Supabase...";
-        els.msgProdutos.className = "msg";
-
-        try {
-          await salvarItemLinha(id);
-          els.msgProdutos.textContent = "Preço por display e quantidade de kits gravados em pcp_produtos.";
-          els.msgProdutos.className = "msg msg-ok";
-        } catch (err) {
-          els.msgProdutos.textContent = `Erro ao gravar: ${err.message}`;
-          els.msgProdutos.className = "msg msg-err";
-        }
-      });
-
-      els.btnSalvarTodosPrecos.addEventListener("click", async () => {
-        if (!itensLinhaCache.length) return;
-        els.msgProdutos.textContent = "Gravando todos os preços por display no Supabase...";
-        els.msgProdutos.className = "msg";
-
-        try {
-          for (const item of itensLinhaCache) {
-            await salvarItemLinha(item.id);
+      if (els.tbodyProdutos) {
+        els.tbodyProdutos.addEventListener("input", (e) => {
+          const campo = e.target.getAttribute("data-campo");
+          if (campo === "preco_venda" || campo === "kits_display") {
+            atualizarSubtextoLinha(e.target.closest("tr"));
           }
-          els.msgProdutos.textContent = "Todos os preços por display e quantidades de kits foram gravados com sucesso.";
-          els.msgProdutos.className = "msg msg-ok";
-        } catch (err) {
-          els.msgProdutos.textContent = `Erro ao gravar linha: ${err.message}`;
-          els.msgProdutos.className = "msg msg-err";
+        });
+
+        els.tbodyProdutos.addEventListener("click", async (e) => {
+          const btn = e.target.closest('button[data-acao="salvar-linha"]');
+          if (!btn) return;
+          const id = btn.getAttribute("data-id");
+          if (els.msgProdutos) {
+            els.msgProdutos.textContent = "Gravando preço por display e quantidade de kits no Supabase...";
+            els.msgProdutos.className = "msg";
+          }
+
+          try {
+            await salvarItemLinha(id);
+            if (els.msgProdutos) {
+              els.msgProdutos.textContent = "Preço por display e quantidade de kits gravados em pcp_produtos.";
+              els.msgProdutos.className = "msg msg-ok";
+            }
+          } catch (err) {
+            if (els.msgProdutos) {
+              els.msgProdutos.textContent = `Erro ao gravar: ${err.message}`;
+              els.msgProdutos.className = "msg msg-err";
+            }
+          }
+        });
+      }
+
+      if (els.btnSalvarTodosPrecos) {
+        els.btnSalvarTodosPrecos.addEventListener("click", async () => {
+          if (!itensLinhaCache.length) return;
+          if (els.msgProdutos) {
+            els.msgProdutos.textContent = "Gravando todos os preços por display no Supabase...";
+            els.msgProdutos.className = "msg";
+          }
+
+          try {
+            for (const item of itensLinhaCache) {
+              await salvarItemLinha(item.id);
+            }
+            if (els.msgProdutos) {
+              els.msgProdutos.textContent = "Todos os preços por display e quantidades de kits foram gravados com sucesso.";
+              els.msgProdutos.className = "msg msg-ok";
+            }
+          } catch (err) {
+            if (els.msgProdutos) {
+              els.msgProdutos.textContent = `Erro ao gravar linha: ${err.message}`;
+              els.msgProdutos.className = "msg msg-err";
+            }
+          }
+        });
+      }
+
+      if (els.btnRecarregarTudo) {
+        els.btnRecarregarTudo.addEventListener("click", carregarDados);
+      }
+
+      function liberarConteudoProdutos(authCfg) {
+        sessaoAtiva = authCfg;
+        const seg = verificarSegurancaPagina();
+        if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(true);
+        if (els.lockScreen) els.lockScreen.classList.add("hidden");
+        if (els.produtosApp) els.produtosApp.classList.remove("hidden");
+        if (els.btnBloquear) els.btnBloquear.classList.remove("hidden");
+        if (els.pcpHeaderSub) {
+          els.pcpHeaderSub.textContent = `15 Páginas • Catálogo da Linha & Preços • ${seg.motivo}`;
         }
-      });
+        carregarDados();
+      }
 
-      els.btnBloquear.addEventListener("click", bloquear);
-      els.btnRecarregarTudo.addEventListener("click", carregarDados);
+      if (els.sbUrl) els.sbUrl.addEventListener("change", () => salvarCacheCampos(els.sbUrl.value, els.sbAnonKey ? els.sbAnonKey.value : "", els.sbEmail ? els.sbEmail.value : ""));
+      if (els.sbAnonKey) els.sbAnonKey.addEventListener("change", () => salvarCacheCampos(els.sbUrl ? els.sbUrl.value : "", els.sbAnonKey.value, els.sbEmail ? els.sbEmail.value : ""));
+      if (els.sbEmail) els.sbEmail.addEventListener("change", () => salvarCacheCampos(els.sbUrl ? els.sbUrl.value : "", els.sbAnonKey ? els.sbAnonKey.value : "", els.sbEmail.value));
 
-      carregarDados();
+      if (els.unlockForm) {
+        els.unlockForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const seg = verificarSegurancaPagina();
+          if (!seg.segura) {
+            if (els.lockMsg) {
+              els.lockMsg.textContent = seg.motivo;
+              els.lockMsg.className = "msg msg-err";
+            }
+            return;
+          }
+
+          if (els.lockMsg) {
+            els.lockMsg.textContent = "Verificando segurança, autenticação e senha do PCP...";
+            els.lockMsg.className = "msg";
+          }
+
+          if (els.sbUrl && !els.sbUrl.value.trim()) els.sbUrl.value = DEFAULT_SB_URL;
+          if (els.sbAnonKey && !els.sbAnonKey.value.trim()) els.sbAnonKey.value = DEFAULT_SB_KEY;
+
+          const url = els.sbUrl ? els.sbUrl.value.trim() : DEFAULT_SB_URL;
+          const anonKey = els.sbAnonKey ? els.sbAnonKey.value.trim() : DEFAULT_SB_KEY;
+          const email = els.sbEmail ? els.sbEmail.value.trim() : "";
+          const password = els.sbPassword ? els.sbPassword.value : "";
+          const senhaPcp = els.pcpAccessPassword ? els.pcpAccessPassword.value : "";
+
+          salvarCacheCampos(url, anonKey, email);
+
+          try {
+            if (typeof core.autenticarSupabase !== "function" || typeof core.chamarRpcPcp !== "function") {
+              throw new Error("Módulo pcp-core.js não carregado.");
+            }
+            const authCfg = await core.autenticarSupabase(url, anonKey, email, password);
+            const senhaValida = await core.chamarRpcPcp(authCfg, "pcp_validar_senha", { p_senha: senhaPcp });
+
+            if (!senhaValida) {
+              throw new Error("Senha exclusiva do PCP inválida.");
+            }
+
+            if (els.lockMsg) els.lockMsg.textContent = "";
+            liberarConteudoProdutos(authCfg);
+          } catch (err) {
+            if (els.lockMsg) {
+              els.lockMsg.textContent = err.message || "Não foi possível liberar o Catálogo de Produtos.";
+              els.lockMsg.className = "msg msg-err";
+            }
+          }
+        });
+      }
+
+      preencherEPersistirConexao();
+      const segInicial = verificarSegurancaPagina();
+      if (!segInicial.segura && els.lockMsg) {
+        els.lockMsg.textContent = segInicial.motivo;
+        els.lockMsg.className = "msg msg-err";
+      }
+
+      const sessaoSalva = typeof core.lerSessaoSupabaseSalva === "function" ? core.lerSessaoSupabaseSalva() : null;
+      const desbloqueadoSalvo = typeof core.estaDesbloqueado === "function" ? core.estaDesbloqueado() : false;
+
+      if (segInicial.segura && desbloqueadoSalvo && sessaoSalva) {
+        liberarConteudoProdutos(sessaoSalva);
+      } else {
+        if (els.produtosApp) els.produtosApp.classList.add("hidden");
+        if (els.lockScreen) els.lockScreen.classList.remove("hidden");
+        if (els.pcpHeaderSub) {
+          els.pcpHeaderSub.textContent = `${segInicial.motivo} • Acesso restrito pendente de validação`;
+        }
+      }
     })();
   </script>
 </body>
