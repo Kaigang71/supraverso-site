@@ -6,12 +6,14 @@
   const STORAGE_TEMA = "supraverso_pcp_tema";
   const LEGACY_TEMA = "supraverso_crm_tema";
 
-  // Chaves compatíveis com a sessão autenticada do CRM
+  // Chaves compatíveis com a sessão autenticada do CRM e identificação do usuário
   const CRM_URL_KEY = "supraverso_sb_url";
   const CRM_ANON_KEY = "supraverso_sb_key";
   const CRM_TOKEN_KEY = "supraverso_access_token";
   const CRM_SESSION_KEY = "supraverso_auth_session";
   const CRM_EMAIL_KEY = "supraverso_auth_email";
+  const CRM_USER_ID_KEY = "supraverso_user_id";
+  const CRM_PERFIL_KEY = "supraverso_perfil";
 
   let sessaoMemoria = null;
 
@@ -108,17 +110,39 @@
       ""
     ).trim();
 
-    return { url, anonKey, email };
+    const userId = (
+      salva.userId ||
+      localStorage.getItem(CRM_USER_ID_KEY) ||
+      getCookie(CRM_USER_ID_KEY) ||
+      ""
+    ).trim();
+
+    const perfil = (
+      salva.perfil ||
+      localStorage.getItem(CRM_PERFIL_KEY) ||
+      getCookie(CRM_PERFIL_KEY) ||
+      ""
+    ).trim();
+
+    return { url, anonKey, email, userId, perfil };
   }
 
-  function salvarConfig(url, anonKey, email) {
+  function salvarConfig(url, anonKey, email, userId = "", perfil = "") {
     const limpaUrl = String(url || "").trim().replace(/\/+$/, "");
     const limpaKey = String(anonKey || "").trim();
     const limpaEmail = String(email || "").trim();
+    const limpaUserId = String(userId || localStorage.getItem(CRM_USER_ID_KEY) || getCookie(CRM_USER_ID_KEY) || "").trim();
+    const limpaPerfil = String(perfil || localStorage.getItem(CRM_PERFIL_KEY) || getCookie(CRM_PERFIL_KEY) || "").trim();
 
     localStorage.setItem(
       STORAGE_CFG,
-      JSON.stringify({ url: limpaUrl, anonKey: limpaKey, email: limpaEmail })
+      JSON.stringify({
+        url: limpaUrl,
+        anonKey: limpaKey,
+        email: limpaEmail,
+        userId: limpaUserId,
+        perfil: limpaPerfil
+      })
     );
     if (limpaUrl) {
       localStorage.setItem(CRM_URL_KEY, limpaUrl);
@@ -132,6 +156,14 @@
       localStorage.setItem(CRM_EMAIL_KEY, limpaEmail);
       setCookie(CRM_EMAIL_KEY, limpaEmail, 90);
     }
+    if (limpaUserId) {
+      localStorage.setItem(CRM_USER_ID_KEY, limpaUserId);
+      setCookie(CRM_USER_ID_KEY, limpaUserId, 90);
+    }
+    if (limpaPerfil) {
+      localStorage.setItem(CRM_PERFIL_KEY, limpaPerfil);
+      setCookie(CRM_PERFIL_KEY, limpaPerfil, 90);
+    }
   }
 
   function lerSessaoSupabaseSalva() {
@@ -142,6 +174,8 @@
     const cfg = lerConfigSalva();
     let token = "";
     let email = cfg.email;
+    let userId = cfg.userId;
+    let perfil = cfg.perfil;
     let expiresAt = 0;
 
     if (window.SupraversoAuth && typeof window.SupraversoAuth.getAccessToken === "function") {
@@ -158,6 +192,8 @@
         if (parsed) {
           token = token || parsed.access_token || "";
           email = parsed.email || email;
+          userId = parsed.user_id || parsed.userId || userId;
+          perfil = parsed.perfil || perfil;
           expiresAt = Number(parsed.expires_at || 0);
         }
       } catch (_) {}
@@ -183,7 +219,9 @@
       baseUrl: cfg.url,
       anonKey: cfg.anonKey,
       accessToken: token,
-      email
+      email,
+      userId,
+      perfil
     };
     return sessaoMemoria;
   }
@@ -195,21 +233,26 @@
       localStorage.setItem(CRM_TOKEN_KEY, sessao.accessToken);
       setCookie(CRM_TOKEN_KEY, sessao.accessToken, 7);
     }
-    localStorage.setItem(
-      CRM_SESSION_KEY,
-      JSON.stringify({
-        access_token: sessao.accessToken || "",
-        email: sessao.email || ""
-      })
-    );
-    setCookie(
-      CRM_SESSION_KEY,
-      JSON.stringify({
-        access_token: sessao.accessToken || "",
-        email: sessao.email || ""
-      }),
-      7
-    );
+    if (sessao.email) {
+      localStorage.setItem(CRM_EMAIL_KEY, sessao.email);
+      setCookie(CRM_EMAIL_KEY, sessao.email, 90);
+    }
+    if (sessao.userId) {
+      localStorage.setItem(CRM_USER_ID_KEY, sessao.userId);
+      setCookie(CRM_USER_ID_KEY, sessao.userId, 90);
+    }
+    if (sessao.perfil) {
+      localStorage.setItem(CRM_PERFIL_KEY, sessao.perfil);
+      setCookie(CRM_PERFIL_KEY, sessao.perfil, 90);
+    }
+    const payloadSessao = {
+      access_token: sessao.accessToken || "",
+      email: sessao.email || "",
+      user_id: sessao.userId || "",
+      perfil: sessao.perfil || ""
+    };
+    localStorage.setItem(CRM_SESSION_KEY, JSON.stringify(payloadSessao));
+    setCookie(CRM_SESSION_KEY, JSON.stringify(payloadSessao), 7);
   }
 
   function estaDesbloqueado() {
@@ -244,7 +287,7 @@
    */
   function exigirAcessoPcp(redirectUrl = "index.html") {
     const sessao = lerSessaoSupabaseSalva();
-    if (!estaDesbloqueado() || !sessao) {
+    if (!estaDesbloqueado() || !sessao || !sessao.accessToken) {
       marcarDesbloqueado(false);
       window.location.replace(redirectUrl);
       return null;
@@ -273,15 +316,25 @@
       .replace(/"/g, "&quot;");
   }
 
-  async function autenticarSupabase(url, anonKey, email, password) {
+  function montarHeadersAuth(apiKey, bearerToken = "") {
+    const headers = {
+      "Content-Type": "application/json",
+      "apikey": apiKey
+    };
+    const token = String(bearerToken || "").trim();
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    } else if (apiKey && !String(apiKey).startsWith("sb_publishable_")) {
+      headers["Authorization"] = `Bearer ${apiKey}`;
+    }
+    return headers;
+  }
+
+  async function autenticarSupabase(url, anonKey, email, password, extraMeta = {}) {
     const baseUrl = String(url || "").trim().replace(/\/+$/, "");
     const resp = await fetch(`${baseUrl}/auth/v1/token?grant_type=password`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "apikey": anonKey,
-        "Authorization": `Bearer ${anonKey}`
-      },
+      headers: montarHeadersAuth(anonKey, anonKey),
       body: JSON.stringify({ email, password })
     });
     const data = await resp.json().catch(() => ({}));
@@ -292,20 +345,21 @@
       baseUrl,
       anonKey,
       accessToken: data.access_token,
-      email: data.user?.email || email
+      email: data.user?.email || email,
+      userId: data.user?.id || extraMeta.userId || "",
+      perfil: extraMeta.perfil || localStorage.getItem(CRM_PERFIL_KEY) || getCookie(CRM_PERFIL_KEY) || ""
     };
     salvarSessaoSupabase(sessao);
     return sessao;
   }
 
   async function chamarRpcPcp(cfg, fnName, params) {
-    const resp = await fetch(`${cfg.baseUrl}/rest/v1/rpc/${fnName}`, {
+    const baseUrl = String(cfg.baseUrl || cfg.url || "").trim().replace(/\/+$/, "");
+    const apiKey = cfg.anonKey;
+    const token = cfg.accessToken || "";
+    const resp = await fetch(`${baseUrl}/rest/v1/rpc/${fnName}`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "apikey": cfg.anonKey,
-        "Authorization": `Bearer ${cfg.accessToken}`
-      },
+      headers: montarHeadersAuth(apiKey, token),
       body: JSON.stringify(params || {})
     });
     if (!resp.ok) {
