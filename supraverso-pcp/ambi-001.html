@@ -346,6 +346,68 @@
       border-top: 2px solid var(--border);
     }
 
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--surface-2);
+    }
+
+    .badge-ok {
+      background: rgba(22, 163, 74, 0.18);
+      color: #86efac;
+    }
+
+    .badge-warn {
+      background: rgba(217, 119, 6, 0.20);
+      color: #fcd34d;
+    }
+
+    .badge-alerta {
+      background: rgba(220, 38, 38, 0.18);
+      color: #fca5a5;
+    }
+
+    .diff-chip {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin: 2px 2px 0 0;
+    }
+
+    .audit-filtros {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: end;
+    }
+
+    .audit-filtros label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .audit-filtros input,
+    .audit-filtros select {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      font-family: inherit;
+    }
+
     .guia-lista {
       display: grid;
       gap: 8px;
@@ -375,7 +437,7 @@
     }
   </style>
 </head>
-<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/">
+<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/" data-pcp-page="ambi-001.html">
   <script src="config.js" onerror="void(0)"></script>
   <script src="pcp-core.js" onerror="void(0)"></script>
 
@@ -600,6 +662,47 @@
         </div>
       </section>
 
+      <!-- LOG DE AUDITORIA NO SERVIDOR (pcp_audit_log) -->
+      <section class="card" id="secaoLogAuditoriaAmb">
+        <div class="sec-banner">
+          <span>LOG DE AUDITORIA — QUEM MODIFICOU O QUÊ (AMB-001 / SERVIDOR SUPABASE)</span>
+          <button type="button" class="btn" id="btnAtualizarLogAmb">Atualizar Log</button>
+        </div>
+        <div class="card-body">
+          <div class="audit-filtros">
+            <div>
+              <label for="filtroLogUsuarioAmb">Usuário / Responsável</label>
+              <input type="text" id="filtroLogUsuarioAmb" placeholder="Ex.: e-mail ou ID" />
+            </div>
+            <div>
+              <label for="filtroLogAcaoAmb">Ação</label>
+              <select id="filtroLogAcaoAmb">
+                <option value="">Todas as ações</option>
+                <option value="CRIAR">CRIAR</option>
+                <option value="ATUALIZAR">ATUALIZAR</option>
+                <option value="EXCLUIR">EXCLUIR</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data / Hora</th>
+                  <th>Quem Modificou</th>
+                  <th>Ação</th>
+                  <th>Tabela / Lote</th>
+                  <th>O Que Foi Modificado</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyLogAmb">
+                <tr><td colspan="5" style="color:var(--muted);">Carregando log do servidor...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- 3. GUIA EXPLICATIVO -->
       <section class="card">
         <div class="sec-banner">
@@ -645,6 +748,10 @@
       const btnRestaurarPadrao = document.getElementById("btnRestaurarPadrao");
       const pcpSessaoInfo = document.getElementById("pcpSessaoInfo");
       const msgAmb = document.getElementById("msgAmb");
+      const btnAtualizarLog = document.getElementById("btnAtualizarLogAmb");
+      const filtroLogUsuario = document.getElementById("filtroLogUsuarioAmb");
+      const filtroLogAcao = document.getElementById("filtroLogAcaoAmb");
+      const tbodyLog = document.getElementById("tbodyLogAmb");
 
       function lerTema() {
         try {
@@ -813,6 +920,78 @@
         return String(v ?? "").replace(/[&<>"']/g, (m) => ({
           "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
         }[m]));
+      }
+
+      function formatarDataHoraLog(isoStr) {
+        if (!isoStr) return "—";
+        const dt = new Date(isoStr);
+        if (Number.isNaN(dt.getTime())) return String(isoStr);
+        return dt.toLocaleString("pt-BR");
+      }
+
+      function descreverAlteracoes(log) {
+        const diff = log.alteracoes && typeof log.alteracoes === "object" ? log.alteracoes : {};
+        const chaves = Object.keys(diff);
+        if (chaves.length) {
+          return chaves.map((campo) => {
+            const deVal = diff[campo]?.antes;
+            const paraVal = diff[campo]?.depois;
+            const deStr = typeof deVal === "object" ? JSON.stringify(deVal) : String(deVal ?? "—");
+            const paraStr = typeof paraVal === "object" ? JSON.stringify(paraVal) : String(paraVal ?? "—");
+            return `<span class="diff-chip"><strong>${esc(campo)}</strong>: ${esc(deStr)} → <strong>${esc(paraStr)}</strong></span>`;
+          }).join(" ");
+        }
+        return `<span>${esc(log.resumo || log.acao || "Alteração registrada")}</span>`;
+      }
+
+      async function registrarAuditoriaServidor(tabela, registroId, acao, dadosAnteriores, dadosNovos, resumo) {
+        if (!sessaoAtiva || typeof core.registrarLogModificacao !== "function") return;
+        const diff = typeof core.calcularDiffCampos === "function"
+          ? core.calcularDiffCampos(dadosAnteriores || {}, dadosNovos || {})
+          : {};
+        await core.registrarLogModificacao(sessaoAtiva, {
+          tabela,
+          registro_id: registroId || "",
+          acao,
+          pagina: "ambi-001.html",
+          dados_anteriores: dadosAnteriores || null,
+          dados_novos: dadosNovos || null,
+          alteracoes: diff,
+          resumo
+        });
+        await renderizarLogServidor();
+      }
+
+      async function renderizarLogServidor() {
+        if (!sessaoAtiva || !tbodyLog || typeof core.buscarLogsAuditoria !== "function") return;
+        const filtros = {
+          usuario: (filtroLogUsuario?.value || "").trim(),
+          tabela: "",
+          acao: (filtroLogAcao?.value || "").trim()
+        };
+
+        try {
+          const logs = await core.buscarLogsAuditoria(sessaoAtiva, filtros);
+          const filtrados = logs.filter((l) => l.tabela === TABELA_LOTES || l.tabela === TABELA_CFG);
+          if (!filtrados.length) {
+            tbodyLog.innerHTML = `<tr><td colspan="5" style="color:var(--muted);">Nenhuma alteração registrada no servidor para AMB-001.</td></tr>`;
+            return;
+          }
+          tbodyLog.innerHTML = filtrados.slice(0, 60).map((l) => {
+            const cls = l.acao === "EXCLUIR" ? "badge-alerta" : (l.acao === "CRIAR" ? "badge-ok" : "badge-warn");
+            return `
+              <tr>
+                <td>${esc(formatarDataHoraLog(l.criado_em))}</td>
+                <td><strong>${esc(l.usuario_email || "desconhecido")}</strong></td>
+                <td><span class="badge ${cls}">${esc(l.acao || "ATUALIZAR")}</span></td>
+                <td><strong>${esc(l.tabela || TABELA_LOTES)}</strong><br><span style="color:var(--muted);font-size:11px;">${esc(l.registro_id || "")}</span></td>
+                <td>${descreverAlteracoes(l)}</td>
+              </tr>
+            `;
+          }).join("");
+        } catch (err) {
+          tbodyLog.innerHTML = `<tr><td colspan="5" class="msg-err">Erro ao consultar log no servidor: ${esc(err.message)}</td></tr>`;
+        }
       }
 
       function inferirTipoFrasco(prod) {
@@ -1038,8 +1217,9 @@
           }
 
           render();
+          await renderizarLogServidor();
           if (pcpSessaoInfo) {
-            pcpSessaoInfo.textContent = `SISREV / IMA-SC • ${seg.motivo} • Usuário: ${sessaoAtiva.email || "Ativo"} • ${catalogoProdutos.length} produto(s) • ${estado.lotes.length} lote(s)`;
+            pcpSessaoInfo.textContent = `SISREV / IMA-SC • ${seg.motivo} • Usuário: ${sessaoAtiva.email || "Ativo"} • ${catalogoProdutos.length} produto(s) • ${estado.lotes.length} lote(s) • pcp_audit_log`;
           }
         } catch (_) {}
       }
@@ -1116,6 +1296,7 @@
 
       if (btnSalvarPremissas) {
         btnSalvarPremissas.addEventListener("click", async () => {
+          const premissasAnteriores = { ...estado.premissas };
           lerPremissasDosInputs();
           render();
           if (!sessaoAtiva || typeof core.inserirRegistroPcp !== "function") {
@@ -1147,9 +1328,12 @@
           try {
             if (estado.configId && typeof core.atualizarRegistroPcp === "function") {
               await core.atualizarRegistroPcp(sessaoAtiva, TABELA_CFG, estado.configId, payload);
+              await registrarAuditoriaServidor(TABELA_CFG, estado.configId, "ATUALIZAR", premissasAnteriores, estado.premissas, "Premissas de logística reversa atualizadas");
             } else {
               const res = await core.inserirRegistroPcp(sessaoAtiva, TABELA_CFG, payload);
+              const idCriado = Array.isArray(res) && res[0] && res[0].id ? res[0].id : "PADRAO";
               if (Array.isArray(res) && res[0] && res[0].id) estado.configId = res[0].id;
+              await registrarAuditoriaServidor(TABELA_CFG, idCriado, "CRIAR", null, estado.premissas, "Premissas de logística reversa salvas");
             }
             msgAmb.textContent = "Premissas e preços por material salvos no Supabase.";
             msgAmb.className = "msg msg-ok";
@@ -1176,27 +1360,31 @@
             nota: notaTecnicaInput ? notaTecnicaInput.value.trim() : ""
           };
 
+          const payloadLote = {
+            lote_fabricacao: novoItem.lote,
+            codigo_produto: novoItem.cod,
+            frasco_desc: novoItem.frasco,
+            tipo_frasco: novoItem.tipo,
+            unid_envasadas: novoItem.unid,
+            nota_tecnica: novoItem.nota
+          };
+
           if (sessaoAtiva && typeof core.inserirRegistroPcp === "function") {
             const calc = calcularLote(novoItem, estado.premissas);
             try {
               const inserido = await core.inserirRegistroPcp(sessaoAtiva, TABELA_LOTES, {
-                lote_fabricacao: novoItem.lote,
-                codigo_produto: novoItem.cod,
-                frasco_desc: novoItem.frasco,
-                tipo_frasco: novoItem.tipo,
-                unid_envasadas: novoItem.unid,
+                ...payloadLote,
                 vidro_kg: calc.vidroKg,
                 plastico_kg: calc.plasticoKg,
                 metal_kg: calc.metalKg,
                 papel_kg: calc.papelKg,
                 massa_total_kg: calc.massaTotal,
                 massa_compensar_kg: calc.massaComp,
-                custo_compensacao: calc.custoComp,
-                nota_tecnica: novoItem.nota
+                custo_compensacao: calc.custoComp
               });
-              if (Array.isArray(inserido) && inserido[0] && inserido[0].id) {
-                novoItem.id = inserido[0].id;
-              }
+              const idCriado = Array.isArray(inserido) && inserido[0] && inserido[0].id ? inserido[0].id : novoItem.id;
+              novoItem.id = idCriado;
+              await registrarAuditoriaServidor(TABELA_LOTES, idCriado, "CRIAR", null, payloadLote, `Lote reverso adicionado — ${novoItem.lote} (${novoItem.cod})`);
               msgAmb.textContent = `Lote ${novoItem.lote} salvo no banco.`;
               msgAmb.className = "msg msg-ok";
             } catch (err) {
@@ -1215,16 +1403,24 @@
         const btn = e.target.closest("[data-del]");
         if (!btn) return;
         const id = btn.dataset.del;
+        const itemAnterior = estado.lotes.find((x) => x.id === id) || null;
         estado.lotes = estado.lotes.filter((x) => x.id !== id);
         render();
         if (sessaoAtiva && typeof core.excluirRegistroPcp === "function" && id && !id.startsWith("l-")) {
-          try { await core.excluirRegistroPcp(sessaoAtiva, TABELA_LOTES, id); } catch (_) {}
+          try {
+            await core.excluirRegistroPcp(sessaoAtiva, TABELA_LOTES, id);
+            await registrarAuditoriaServidor(TABELA_LOTES, id, "EXCLUIR", itemAnterior, null, `Lote reverso excluído — ${itemAnterior?.lote || id}`);
+          } catch (_) {}
         }
       });
 
       if (btnAtualizarBanco) {
         btnAtualizarBanco.addEventListener("click", carregarDadosBanco);
       }
+
+      if (btnAtualizarLog) btnAtualizarLog.addEventListener("click", renderizarLogServidor);
+      if (filtroLogUsuario) filtroLogUsuario.addEventListener("input", renderizarLogServidor);
+      if (filtroLogAcao) filtroLogAcao.addEventListener("change", renderizarLogServidor);
 
       if (btnRestaurarPadrao) {
         btnRestaurarPadrao.addEventListener("click", () => {
