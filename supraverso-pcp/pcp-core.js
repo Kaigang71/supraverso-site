@@ -45,7 +45,12 @@
 
   function aplicarTema(tema, botaoEl) {
     const isLight = tema === "light";
-    document.body.classList.toggle("light-theme", isLight);
+    if (document.body) {
+      document.body.classList.toggle("light-theme", isLight);
+    }
+    if (document.documentElement) {
+      document.documentElement.dataset.theme = isLight ? "light" : "dark";
+    }
     if (botaoEl) {
       botaoEl.textContent = isLight ? "Tema: Claro" : "Tema: Escuro";
       botaoEl.setAttribute("aria-pressed", String(isLight));
@@ -67,7 +72,7 @@
   }
 
   function alternarTema(botaoEl) {
-    const nextIsLight = !document.body.classList.contains("light-theme");
+    const nextIsLight = document.body ? !document.body.classList.contains("light-theme") : false;
     const novoTema = nextIsLight ? "light" : "dark";
     localStorage.setItem(STORAGE_TEMA, novoTema);
     setCookie(STORAGE_TEMA, novoTema, 90);
@@ -82,7 +87,7 @@
     } catch (_) {
       salva = {};
     }
-    const globalCfg = window.SUPRAVERSO_CONFIG || {};
+    const globalCfg = window.SUPRAVERSO_CONFIG || window.SUPRAVERSO_PCP_CONFIG || {};
     const url = (
       salva.url ||
       localStorage.getItem(CRM_URL_KEY) ||
@@ -217,6 +222,7 @@
 
     sessaoMemoria = {
       baseUrl: cfg.url,
+      url: cfg.url,
       anonKey: cfg.anonKey,
       accessToken: token,
       email,
@@ -227,8 +233,24 @@
   }
 
   function salvarSessaoSupabase(sessao) {
-    sessaoMemoria = sessao;
     if (!sessao) return;
+    const baseUrl = String(sessao.baseUrl || sessao.url || lerConfigSalva().url || "").trim().replace(/\/+$/, "");
+    const anonKey = String(sessao.anonKey || lerConfigSalva().anonKey || "").trim();
+    sessaoMemoria = {
+      ...sessao,
+      baseUrl,
+      url: baseUrl,
+      anonKey
+    };
+    if (baseUrl || anonKey || sessao.email || sessao.userId || sessao.perfil) {
+      salvarConfig(
+        baseUrl || lerConfigSalva().url,
+        anonKey || lerConfigSalva().anonKey,
+        sessao.email || lerConfigSalva().email,
+        sessao.userId || lerConfigSalva().userId,
+        sessao.perfil || lerConfigSalva().perfil
+      );
+    }
     if (sessao.accessToken) {
       localStorage.setItem(CRM_TOKEN_KEY, sessao.accessToken);
       setCookie(CRM_TOKEN_KEY, sessao.accessToken, 7);
@@ -249,10 +271,22 @@
       access_token: sessao.accessToken || "",
       email: sessao.email || "",
       user_id: sessao.userId || "",
-      perfil: sessao.perfil || ""
+      perfil: sessao.perfil || "",
+      expires_at: Number(sessao.expiresAt || sessao.expires_at || 0)
     };
     localStorage.setItem(CRM_SESSION_KEY, JSON.stringify(payloadSessao));
     setCookie(CRM_SESSION_KEY, JSON.stringify(payloadSessao), 7);
+  }
+
+  function limparSessaoSupabase() {
+    sessaoMemoria = null;
+    try {
+      localStorage.removeItem(CRM_TOKEN_KEY);
+      localStorage.removeItem(CRM_SESSION_KEY);
+      sessionStorage.removeItem(CRM_TOKEN_KEY);
+      deleteCookie(CRM_TOKEN_KEY);
+      deleteCookie(CRM_SESSION_KEY);
+    } catch (_) {}
   }
 
   function estaDesbloqueado() {
@@ -269,26 +303,28 @@
       setCookie(STORAGE_PCP_UNLOCK, "1", 7);
       sessionStorage.setItem(STORAGE_PCP_UNLOCK, "1");
     } else {
-      sessaoMemoria = null;
+      marcarDesbloqueadoLimpo();
+    }
+  }
+
+  function marcarDesbloqueadoLimpo() {
+    sessaoMemoria = null;
+    try {
       localStorage.removeItem(STORAGE_PCP_UNLOCK);
       sessionStorage.removeItem(STORAGE_PCP_UNLOCK);
       deleteCookie(STORAGE_PCP_UNLOCK);
       localStorage.removeItem(CRM_TOKEN_KEY);
       localStorage.removeItem(CRM_SESSION_KEY);
+      sessionStorage.removeItem(CRM_TOKEN_KEY);
       deleteCookie(CRM_TOKEN_KEY);
       deleteCookie(CRM_SESSION_KEY);
-    }
+    } catch (_) {}
   }
 
-  /**
-   * Para páginas internas do PCP (produtos, simulacoes, operacao):
-   * Se já há sessão autenticada + liberação do PCP ativa, retorna a sessão sem pedir senha de novo.
-   * Se não houver acesso válido, redireciona para index.html (onde fica a entrada/senha).
-   */
   function exigirAcessoPcp(redirectUrl = "index.html") {
     const sessao = lerSessaoSupabaseSalva();
     if (!estaDesbloqueado() || !sessao || !sessao.accessToken) {
-      marcarDesbloqueado(false);
+      marcarDesbloqueadoLimpo();
       window.location.replace(redirectUrl);
       return null;
     }
@@ -313,7 +349,8 @@
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 
   function montarHeadersAuth(apiKey, bearerToken = "") {
@@ -330,6 +367,19 @@
     return headers;
   }
 
+  function resolverContextoRest(cfg) {
+    const salva = lerConfigSalva();
+    const sessao = sessaoMemoria || {};
+    const fonte = cfg || sessao;
+    const baseUrl = String(fonte.baseUrl || fonte.url || sessao.baseUrl || salva.url || "").trim().replace(/\/+$/, "");
+    const anonKey = String(fonte.anonKey || sessao.anonKey || salva.anonKey || "").trim();
+    const accessToken = String(fonte.accessToken || sessao.accessToken || "").trim();
+    if (!baseUrl || !anonKey) {
+      throw new Error("Configuração Supabase (URL / chave pública) ausente para operação no PCP.");
+    }
+    return { baseUrl, anonKey, accessToken };
+  }
+
   async function autenticarSupabase(url, anonKey, email, password, extraMeta = {}) {
     const baseUrl = String(url || "").trim().replace(/\/+$/, "");
     const resp = await fetch(`${baseUrl}/auth/v1/token?grant_type=password`, {
@@ -343,40 +393,52 @@
     }
     const sessao = {
       baseUrl,
+      url: baseUrl,
       anonKey,
       accessToken: data.access_token,
       email: data.user?.email || email,
       userId: data.user?.id || extraMeta.userId || "",
-      perfil: extraMeta.perfil || localStorage.getItem(CRM_PERFIL_KEY) || getCookie(CRM_PERFIL_KEY) || ""
+      perfil: extraMeta.perfil || localStorage.getItem(CRM_PERFIL_KEY) || getCookie(CRM_PERFIL_KEY) || "",
+      expiresAt: Number(data.expires_at || 0)
     };
     salvarSessaoSupabase(sessao);
     return sessao;
   }
 
-  async function chamarRpcPcp(cfg, fnName, params) {
-    const baseUrl = String(cfg.baseUrl || cfg.url || "").trim().replace(/\/+$/, "");
-    const apiKey = cfg.anonKey;
-    const token = cfg.accessToken || "";
+  async function chamarRpcPcp(cfg, fnName, params = {}) {
+    const { baseUrl, anonKey, accessToken } = resolverContextoRest(cfg);
     const resp = await fetch(`${baseUrl}/rest/v1/rpc/${fnName}`, {
       method: "POST",
-      headers: montarHeadersAuth(apiKey, token),
+      headers: montarHeadersAuth(anonKey, accessToken),
       body: JSON.stringify(params || {})
     });
     if (!resp.ok) {
       const errText = await resp.text().catch(() => "");
       throw new Error(errText || `Erro ao executar ${fnName}`);
     }
-    return resp.json();
+    const text = await resp.text().catch(() => "");
+    if (!text) return null;
+    try {
+      return JSON.parse(text);
+    } catch (_) {
+      return text;
+    }
   }
 
   async function buscarTabelaPcp(cfg, tabela, queryParams = "") {
+    const { baseUrl, anonKey, accessToken } = resolverContextoRest(cfg);
     const sufixo = queryParams ? `?${queryParams}` : "";
-    const resp = await fetch(`${cfg.baseUrl}/rest/v1/${tabela}${sufixo}`, {
+    const headers = {
+      "apikey": anonKey
+    };
+    if (accessToken) {
+      headers["Authorization"] = `Bearer ${accessToken}`;
+    } else if (anonKey && !String(anonKey).startsWith("sb_publishable_")) {
+      headers["Authorization"] = `Bearer ${anonKey}`;
+    }
+    const resp = await fetch(`${baseUrl}/rest/v1/${tabela}${sufixo}`, {
       method: "GET",
-      headers: {
-        "apikey": cfg.anonKey,
-        "Authorization": `Bearer ${cfg.accessToken}`
-      }
+      headers
     });
     if (!resp.ok) {
       const errText = await resp.text().catch(() => "");
@@ -386,12 +448,11 @@
   }
 
   async function inserirRegistroPcp(cfg, tabela, payload) {
-    const resp = await fetch(`${cfg.baseUrl}/rest/v1/${tabela}`, {
+    const { baseUrl, anonKey, accessToken } = resolverContextoRest(cfg);
+    const resp = await fetch(`${baseUrl}/rest/v1/${tabela}`, {
       method: "POST",
       headers: {
-        "Content-Type": "application/json",
-        "apikey": cfg.anonKey,
-        "Authorization": `Bearer ${cfg.accessToken}`,
+        ...montarHeadersAuth(anonKey, accessToken),
         "Prefer": "return=representation"
       },
       body: JSON.stringify(payload)
@@ -404,12 +465,11 @@
   }
 
   async function atualizarRegistroPcp(cfg, tabela, id, payload) {
-    const resp = await fetch(`${cfg.baseUrl}/rest/v1/${tabela}?id=eq.${encodeURIComponent(id)}`, {
+    const { baseUrl, anonKey, accessToken } = resolverContextoRest(cfg);
+    const resp = await fetch(`${baseUrl}/rest/v1/${tabela}?id=eq.${encodeURIComponent(id)}`, {
       method: "PATCH",
       headers: {
-        "Content-Type": "application/json",
-        "apikey": cfg.anonKey,
-        "Authorization": `Bearer ${cfg.accessToken}`,
+        ...montarHeadersAuth(anonKey, accessToken),
         "Prefer": "return=representation"
       },
       body: JSON.stringify(payload)
@@ -422,12 +482,10 @@
   }
 
   async function excluirRegistroPcp(cfg, tabela, id) {
-    const resp = await fetch(`${cfg.baseUrl}/rest/v1/${tabela}?id=eq.${encodeURIComponent(id)}`, {
+    const { baseUrl, anonKey, accessToken } = resolverContextoRest(cfg);
+    const resp = await fetch(`${baseUrl}/rest/v1/${tabela}?id=eq.${encodeURIComponent(id)}`, {
       method: "DELETE",
-      headers: {
-        "apikey": cfg.anonKey,
-        "Authorization": `Bearer ${cfg.accessToken}`
-      }
+      headers: montarHeadersAuth(anonKey, accessToken)
     });
     if (!resp.ok) {
       const errText = await resp.text().catch(() => "");
@@ -447,6 +505,7 @@
     salvarConfig,
     lerSessaoSupabaseSalva,
     salvarSessaoSupabase,
+    limparSessaoSupabase,
     estaDesbloqueado,
     marcarDesbloqueado,
     exigirAcessoPcp,

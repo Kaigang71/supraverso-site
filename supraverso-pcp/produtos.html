@@ -613,6 +613,7 @@
           <div class="card-header" style="margin-bottom: 10px;">
             <div class="card-title" id="fichaNfTitulo">Ficha da NF &amp; Exportação para Emissor Sebrae</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn" id="btnAdicionarItemNf">+ Item</button>
               <button type="button" class="btn btn-primary" id="btnCopiarSebrae">Copiar p/ Sebrae</button>
               <button type="button" class="btn" id="btnExportarCsvSebrae">Baixar CSV Sebrae</button>
               <button type="button" class="btn" id="btnExportarJsonSebrae">Baixar JSON NF</button>
@@ -705,10 +706,11 @@
                   <th>Vlr. Unit.</th>
                   <th>Desc.</th>
                   <th>Total Item</th>
+                  <th>Ação</th>
                 </tr>
               </thead>
               <tbody id="pcpNfItensBody">
-                <tr><td colspan="8" style="color: var(--muted);">Selecione ou inicie uma ficha de NF.</td></tr>
+                <tr><td colspan="9" style="color: var(--muted);">Selecione ou inicie uma ficha de NF.</td></tr>
               </tbody>
             </table>
           </div>
@@ -850,9 +852,9 @@
       <!-- CATÁLOGO DE PRODUTOS E PREÇOS DE REFERÊNCIA (PCP) -->
       <div class="card" id="secCatalogoProdutos">
         <div class="card-header">
-          <div class="card-title">Catálogo de Produtos &amp; Kits da Linha (pcp_produtos)</div>
+          <div class="card-title">Catálogo Completo de Produtos &amp; Kits da Linha (pcp_produtos)</div>
           <span style="font-size: 12px; color: var(--muted);">
-            Informe o <strong>Preço Ref. Display (R$)</strong> e a <strong>Qtd. Kits / Display</strong> (10 kits p/ 5 mL • 6 kits p/ 30 mL).
+            Todos os produtos cadastrados são exibidos. Informe o <strong>Preço Ref. Display (R$)</strong> e a <strong>Qtd. Kits / Display</strong> (10 kits p/ 5 mL • 6 kits p/ 30 mL).
           </span>
         </div>
 
@@ -946,6 +948,7 @@
         pcpNfItensBody: document.getElementById("pcpNfItensBody"),
         pcpNfObs: document.getElementById("pcpNfObs"),
         pcpNfTotalResumo: document.getElementById("pcpNfTotalResumo"),
+        btnAdicionarItemNf: document.getElementById("btnAdicionarItemNf"),
         btnSalvarFichaNfPcp: document.getElementById("btnSalvarFichaNfPcp"),
         btnCopiarSebrae: document.getElementById("btnCopiarSebrae"),
         btnExportarCsvSebrae: document.getElementById("btnExportarCsvSebrae"),
@@ -980,11 +983,15 @@
       }
 
       function aplicarTemaLocal(tema, btn) {
-        const isLight = tema === "light";
-        document.body.classList.toggle("light-theme", isLight);
-        document.documentElement.dataset.theme = isLight ? "light" : "dark";
-        if (btn) btn.textContent = isLight ? "Tema: Claro" : "Tema: Escuro";
-        try { localStorage.setItem(TEMA_KEY, isLight ? "light" : "dark"); } catch (_) {}
+        if (typeof core.aplicarTema === "function") {
+          core.aplicarTema(tema, btn);
+        } else {
+          const isLight = tema === "light";
+          document.body.classList.toggle("light-theme", isLight);
+          if (btn) btn.textContent = isLight ? "Tema: Claro" : "Tema: Escuro";
+        }
+        document.documentElement.dataset.theme = tema === "light" ? "light" : "dark";
+        try { localStorage.setItem(TEMA_KEY, tema === "light" ? "light" : "dark"); } catch (_) {}
       }
 
       aplicarTemaLocal(lerTemaSalvo(), els.btnTema);
@@ -1034,7 +1041,7 @@
       }
 
       function lerCacheCampos() {
-        const globalCfg = window.SUPRAVERSO_PCP_CONFIG || {};
+        const globalCfg = window.SUPRAVERSO_PCP_CONFIG || window.SUPRAVERSO_CONFIG || {};
         const salvoCore = typeof core.lerConfigSalva === "function" ? core.lerConfigSalva() : {};
         let salvoLocal = {};
         try {
@@ -1042,8 +1049,8 @@
         } catch (_) {}
 
         return {
-          url: (salvoLocal.url || salvoCore.url || globalCfg.url || globalCfg.supabaseUrl || DEFAULT_SB_URL).trim(),
-          anonKey: (salvoLocal.anonKey || salvoCore.anonKey || globalCfg.anonKey || globalCfg.supabaseAnonKey || DEFAULT_SB_KEY).trim(),
+          url: (salvoLocal.url || salvoCore.url || globalCfg.url || globalCfg.supabaseUrl || globalCfg.SUPABASE_URL || DEFAULT_SB_URL).trim(),
+          anonKey: (salvoLocal.anonKey || salvoCore.anonKey || globalCfg.anonKey || globalCfg.supabaseAnonKey || globalCfg.SUPABASE_ANON_KEY || DEFAULT_SB_KEY).trim(),
           email: (salvoLocal.email || salvoCore.email || globalCfg.email || "").trim()
         };
       }
@@ -1076,6 +1083,10 @@
 
       function bloquearSessaoLocal() {
         sessaoAtiva = null;
+        produtosCache = [];
+        fichasCache = [];
+        itensLinhaCache = [];
+        pedidoNfSelecionadoId = null;
         if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
         if (typeof core.limparSessaoSupabase === "function") core.limparSessaoSupabase();
         if (els.pcpAccessPassword) els.pcpAccessPassword.value = "";
@@ -1139,12 +1150,13 @@
         const somaItens = itens.reduce((acc, it) => acc + Math.max(0, it.qtd * it.valor_unit - it.desconto), 0);
         const frete = Number(raw.frete_valor || 0) || 0;
         const descGeral = Number(raw.desconto_geral || 0) || 0;
-        const totalCalc = raw.valor_total !== undefined && raw.valor_total !== null
+        const hasExplicitTotal = raw.valor_total !== undefined && raw.valor_total !== null && raw.valor_total !== "";
+        const totalCalc = hasExplicitTotal
           ? Number(raw.valor_total) || 0
           : Math.max(0, somaItens - descGeral + frete);
 
         const statusRaw = String(raw.status_nf || raw.status || "Aguardando emissão").trim();
-        const emitida = /emitid/i.test(statusRaw);
+        const emitida = /emitid/i.test(statusRaw) || Boolean(raw.emitida);
 
         return {
           id: String(raw.id || `nf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`),
@@ -1187,8 +1199,8 @@
         }
 
         const mapa = new Map();
-        remotos.forEach(p => mapa.set(String(p.numero_pedido || p.id), p));
-        locais.forEach(p => mapa.set(String(p.numero_pedido || p.id), p));
+        remotos.forEach(p => mapa.set(String(p.id || p.numero_pedido), p));
+        locais.forEach(p => mapa.set(String(p.id || p.numero_pedido), p));
 
         pedidosNfCache = Array.from(mapa.values());
         renderizarListasNotasNf();
@@ -1492,6 +1504,38 @@
         });
       }
 
+      function recalcularTotalFichaNaTela(pedBase) {
+        let somaItens = 0;
+        let temItensPreenchidos = false;
+        if (els.pcpNfItensBody) {
+          els.pcpNfItensBody.querySelectorAll("tr[data-nf-item-idx]").forEach(tr => {
+            const desc = tr.querySelector('[data-item-campo="descricao"]')?.value.trim() || "";
+            const ncm = tr.querySelector('[data-item-campo="ncm"]')?.value.trim() || "";
+            const qtd = Number(tr.querySelector('[data-item-campo="qtd"]')?.value || 0);
+            const unit = Number(tr.querySelector('[data-item-campo="valor_unit"]')?.value || 0);
+            const descVal = Number(tr.querySelector('[data-item-campo="desconto"]')?.value || 0);
+            const sub = Math.max(0, qtd * unit - descVal);
+            const cell = tr.querySelector(".nf-item-sub-cell");
+            if (cell) cell.textContent = fmtMoeda(sub);
+            if (desc || ncm || qtd > 0 || unit > 0) {
+              temItensPreenchidos = true;
+              somaItens += sub;
+            }
+          });
+        }
+
+        const frete = Number(pedBase?.frete_valor || 0) || 0;
+        const descGeral = Number(pedBase?.desconto_geral || 0) || 0;
+        const totalLiquido = temItensPreenchidos
+          ? Math.max(0, somaItens - descGeral + frete)
+          : (Number(pedBase?.valor_total) || 0);
+
+        if (els.pcpNfTotalResumo) {
+          els.pcpNfTotalResumo.textContent = `Total Líquido NF: ${fmtMoeda(totalLiquido)}`;
+        }
+        return totalLiquido;
+      }
+
       function renderizarItensFichaPcp() {
         if (!els.pcpNfItensBody) return;
         const ped = pedidosNfCache.find(p => String(p.id) === String(pedidoNfSelecionadoId));
@@ -1499,51 +1543,74 @@
 
         if (!itens.length) {
           els.pcpNfItensBody.innerHTML = `
-            <tr><td colspan="8" style="color: var(--muted);">Nenhum item nesta ficha de NF.</td></tr>
+            <tr><td colspan="9" style="color: var(--muted);">Nenhum item nesta ficha de NF. Clique em "+ Item" para adicionar.</td></tr>
           `;
-          if (els.pcpNfTotalResumo) els.pcpNfTotalResumo.textContent = `Total Líquido NF: ${fmtMoeda(0)}`;
+          recalcularTotalFichaNaTela(ped);
           return;
         }
 
-        let somaItens = 0;
         els.pcpNfItensBody.innerHTML = itens.map((it, idx) => {
           const qtd = Number(it.qtd || 0);
           const unit = Number(it.valor_unit || 0);
           const desc = Number(it.desconto || 0);
           const sub = Math.max(0, qtd * unit - desc);
-          somaItens += sub;
 
           return `
             <tr data-nf-item-idx="${idx}">
               <td>
-                <input type="text" class="input-inline" style="width:190px;" data-item-campo="descricao" value="${esc(it.descricao)}" />
+                <input type="text" class="input-inline" style="width:185px;" data-item-campo="descricao" value="${esc(it.descricao)}" />
               </td>
               <td>
-                <input type="text" class="input-inline" style="width:96px;" data-item-campo="sku_pcp" value="${esc(it.sku_pcp)}" placeholder="SKU" />
+                <input type="text" class="input-inline" style="width:94px;" data-item-campo="sku_pcp" value="${esc(it.sku_pcp)}" placeholder="SKU" />
               </td>
               <td>
-                <input type="text" class="input-inline" style="width:104px;" data-item-campo="ncm" value="${esc(it.ncm)}" placeholder="Ex.: 33049990" />
+                <input type="text" class="input-inline" style="width:102px;" data-item-campo="ncm" value="${esc(it.ncm)}" placeholder="Ex.: 33049990" />
               </td>
               <td>
-                <input type="text" class="input-inline" style="width:56px;" data-item-campo="unidade" value="${esc(it.unidade || "UN")}" />
+                <input type="text" class="input-inline" style="width:54px;" data-item-campo="unidade" value="${esc(it.unidade || "UN")}" />
               </td>
               <td>
                 <input type="number" step="0.01" min="0" class="input-inline" style="width:72px;" data-item-campo="qtd" value="${qtd}" />
               </td>
               <td>
-                <input type="number" step="0.01" min="0" class="input-inline" style="width:92px;" data-item-campo="valor_unit" value="${unit.toFixed(2)}" />
+                <input type="number" step="0.01" min="0" class="input-inline" style="width:90px;" data-item-campo="valor_unit" value="${unit.toFixed(2)}" />
               </td>
               <td>
-                <input type="number" step="0.01" min="0" class="input-inline" style="width:82px;" data-item-campo="desconto" value="${desc.toFixed(2)}" />
+                <input type="number" step="0.01" min="0" class="input-inline" style="width:80px;" data-item-campo="desconto" value="${desc.toFixed(2)}" />
               </td>
               <td><strong class="nf-item-sub-cell">${fmtMoeda(sub)}</strong></td>
+              <td>
+                <button type="button" class="btn btn-danger" data-acao-item="remover-item" data-idx="${idx}" title="Remover item">×</button>
+              </td>
             </tr>
           `;
         }).join("");
 
-        const totalFinal = ped && Number(ped.valor_total) > 0 ? Number(ped.valor_total) : somaItens;
-        if (els.pcpNfTotalResumo) {
-          els.pcpNfTotalResumo.textContent = `Total Líquido NF: ${fmtMoeda(totalFinal)}`;
+        recalcularTotalFichaNaTela(ped);
+      }
+
+      function adicionarItemNaFichaPcp() {
+        const atual = coletarFichaAtualPcp();
+        atual.itens = Array.isArray(atual.itens) ? atual.itens : [];
+        atual.itens.push({
+          descricao: "",
+          sku_pcp: "",
+          ncm: "",
+          unidade: "UN",
+          qtd: 1,
+          valor_unit: 0,
+          desconto: 0
+        });
+        persistirPedidoAtualNoCache(atual);
+      }
+
+      function removerItemNaFichaPcp(idx) {
+        const atual = coletarFichaAtualPcp();
+        const lista = Array.isArray(atual.itens) ? [...atual.itens] : [];
+        if (idx >= 0 && idx < lista.length) {
+          lista.splice(idx, 1);
+          atual.itens = lista;
+          persistirPedidoAtualNoCache(atual);
         }
       }
 
@@ -1564,7 +1631,7 @@
         if (els.pcpNfCidadeUf) els.pcpNfCidadeUf.value = ped.cidade_uf || "";
         if (els.pcpNfContato) els.pcpNfContato.value = ped.contato_nf || "";
         if (els.pcpNfPagamento) {
-          els.pcpNfPagamento.value = [ped.forma_pagamento, ped.condicao_pagamento].filter(Boolean).join(" - ");
+          els.pcpNfPagamento.value = ped.forma_pagamento || ped.condicao_pagamento || "";
         }
         if (els.pcpNfEndereco) els.pcpNfEndereco.value = ped.endereco || "";
         if (els.pcpNfChaveNumero) els.pcpNfChaveNumero.value = ped.chave_nf || "";
@@ -1598,6 +1665,7 @@
         const base = pedidosNfCache.find(p => String(p.id) === String(pedidoNfSelecionadoId)) || normalizarPedidoNf({});
         const itensColetados = [];
         let somaBrutaLiquida = 0;
+        let temItens = false;
 
         if (els.pcpNfItensBody) {
           els.pcpNfItensBody.querySelectorAll("tr[data-nf-item-idx]").forEach(tr => {
@@ -1610,7 +1678,8 @@
             const desconto = Number(tr.querySelector('[data-item-campo="desconto"]')?.value || 0);
             const sub = Math.max(0, qtd * unit - desconto);
 
-            if (desc || qtd > 0 || unit > 0 || ncm) {
+            if (desc || sku || ncm || qtd > 0 || unit > 0 || desconto > 0) {
+              temItens = true;
               somaBrutaLiquida += sub;
               itensColetados.push({
                 descricao: desc || "Item",
@@ -1629,6 +1698,11 @@
           ? "NF Emitida"
           : (els.pcpNfStatus?.value || base.status_nf || "Aguardando emissão");
         const emitida = forcarEmitida === true ? true : /emitid/i.test(statusSelecionado);
+        const frete = Number(base.frete_valor || 0) || 0;
+        const descGeral = Number(base.desconto_geral || 0) || 0;
+        const totalCalculado = temItens
+          ? Math.max(0, somaBrutaLiquida - descGeral + frete)
+          : (Number(base.valor_total) || 0);
 
         return {
           ...base,
@@ -1645,12 +1719,12 @@
           cidade_uf: (els.pcpNfCidadeUf?.value || "").trim(),
           contato_nf: (els.pcpNfContato?.value || "").trim(),
           forma_pagamento: (els.pcpNfPagamento?.value || "").trim(),
-          condicao_pagamento: "",
+          condicao_pagamento: base.condicao_pagamento || "",
           endereco: (els.pcpNfEndereco?.value || "").trim(),
           chave_nf: (els.pcpNfChaveNumero?.value || "").trim(),
           observacoes: (els.pcpNfObs?.value || "").trim(),
-          itens: itensColetados.length ? itensColetados : base.itens,
-          valor_total: somaBrutaLiquida > 0 ? somaBrutaLiquida : (Number(base.valor_total) || 0)
+          itens: itensColetados,
+          valor_total: totalCalculado
         };
       }
 
@@ -1689,7 +1763,7 @@
           `--- ITENS ---`,
           linhasItens || "(Sem itens)",
           `--- PAGAMENTO & OBSERVAÇÕES ---`,
-          `Pagamento / Banco: ${ped.forma_pagamento || "—"}`,
+          `Pagamento / Banco: ${[ped.forma_pagamento, ped.condicao_pagamento].filter(Boolean).join(" • ") || "—"}`,
           `Total Líquido: ${fmtMoeda(ped.valor_total)}`,
           ped.chave_nf ? `Ref. NF / Chave: ${ped.chave_nf}` : "",
           ped.observacoes ? `Observações: ${ped.observacoes}` : ""
@@ -1737,9 +1811,10 @@
           rows.push([
             ped.numero_pedido, ped.data_pedido, ped.tipo_documento, ped.cliente_nome,
             ped.cpf_cnpj, ped.inscricao_estadual, ped.endereco, ped.cep, ped.cidade_uf,
-            ped.contato_nf, ped.forma_pagamento, i + 1, it.descricao || "", it.sku_pcp || "",
-            it.ncm || "", it.unidade || "UN", qtd, unit.toFixed(2), desc.toFixed(2),
-            sub.toFixed(2), Number(ped.valor_total || 0).toFixed(2), ped.observacoes
+            ped.contato_nf, [ped.forma_pagamento, ped.condicao_pagamento].filter(Boolean).join(" • "),
+            i + 1, it.descricao || "", it.sku_pcp || "", it.ncm || "", it.unidade || "UN",
+            qtd, unit.toFixed(2), desc.toFixed(2), sub.toFixed(2),
+            Number(ped.valor_total || 0).toFixed(2), ped.observacoes
           ].map(escapeCsv).join(";"));
         });
 
@@ -1771,15 +1846,22 @@
 
       if (els.pcpNfItensBody) {
         els.pcpNfItensBody.addEventListener("input", (e) => {
-          const tr = e.target.closest("tr[data-nf-item-idx]");
-          if (!tr) return;
-          const qtd = Number(tr.querySelector('[data-item-campo="qtd"]')?.value || 0);
-          const unit = Number(tr.querySelector('[data-item-campo="valor_unit"]')?.value || 0);
-          const desc = Number(tr.querySelector('[data-item-campo="desconto"]')?.value || 0);
-          const sub = Math.max(0, qtd * unit - desc);
-          const cell = tr.querySelector(".nf-item-sub-cell");
-          if (cell) cell.textContent = fmtMoeda(sub);
+          if (e.target.closest("tr[data-nf-item-idx]")) {
+            const base = pedidosNfCache.find(p => String(p.id) === String(pedidoNfSelecionadoId));
+            recalcularTotalFichaNaTela(base);
+          }
         });
+
+        els.pcpNfItensBody.addEventListener("click", (e) => {
+          const btnRemover = e.target.closest('button[data-acao-item="remover-item"]');
+          if (!btnRemover) return;
+          const idx = Number(btnRemover.getAttribute("data-idx"));
+          if (!Number.isNaN(idx)) removerItemNaFichaPcp(idx);
+        });
+      }
+
+      if (els.btnAdicionarItemNf) {
+        els.btnAdicionarItemNf.addEventListener("click", adicionarItemNaFichaPcp);
       }
 
       if (els.btnSalvarFichaNfPcp) {
@@ -1892,13 +1974,15 @@
       }
 
       function montarLinhaProdutos() {
-        const comFicha = produtosCache.filter((p) =>
-          fichasCache.some((ft) => ft.produto_id === p.id)
-        );
-        const baseLista = comFicha.length ? comFicha : produtosCache;
-        const limitados = baseLista.slice(0, 4);
+        // Mostra todos os produtos de pcp_produtos, priorizando os que possuem ficha técnica sem ocultar nenhum
+        const ordenados = [...produtosCache].sort((a, b) => {
+          const aTemFt = fichasCache.some((ft) => ft.produto_id === a.id) ? 0 : 1;
+          const bTemFt = fichasCache.some((ft) => ft.produto_id === b.id) ? 0 : 1;
+          if (aTemFt !== bTemFt) return aTemFt - bTemFt;
+          return String(a.sku || "").localeCompare(String(b.sku || ""), "pt-BR");
+        });
 
-        itensLinhaCache = limitados.map((p) => {
+        itensLinhaCache = ordenados.map((p) => {
           const custoFicha = calcularCustoFicha(p.id);
           const custoBase = custoFicha !== null && custoFicha > 0
             ? custoFicha
@@ -2013,8 +2097,8 @@
 
         try {
           const [prods, fichas] = await Promise.all([
-            core.buscarTabelaPcp(sessaoAtiva, "pcp_produtos", "order=sku.asc,criado_em.asc&limit=100"),
-            core.buscarTabelaPcp(sessaoAtiva, "pcp_fichas_tecnicas", "order=ordem.asc,criado_em.asc&limit=500")
+            core.buscarTabelaPcp(sessaoAtiva, "pcp_produtos", "order=sku.asc,criado_em.asc&limit=500"),
+            core.buscarTabelaPcp(sessaoAtiva, "pcp_fichas_tecnicas", "order=ordem.asc,criado_em.asc&limit=1000")
           ]);
           produtosCache = Array.isArray(prods) ? prods : [];
           fichasCache = Array.isArray(fichas) ? fichas : [];
@@ -2022,7 +2106,7 @@
           renderTabela();
           if (els.pcpSessaoInfo) {
             els.pcpSessaoInfo.textContent =
-              `${seg.motivo} • Usuário: ${sessaoAtiva.email || "Ativo"} • ${itensLinhaCache.length} produto(s) da linha • ${pedidosNfCache.filter(p => !p.emitida).length} nota(s) pendente(s) p/ Sebrae`;
+              `${seg.motivo} • Usuário: ${sessaoAtiva.email || "Ativo"} • ${itensLinhaCache.length} produto(s) no catálogo • ${pedidosNfCache.filter(p => !p.emitida).length} nota(s) pendente(s) p/ Sebrae`;
           }
         } catch (err) {
           setMsg(els.msgProdutos, `Erro ao carregar produtos da linha: ${err.message}`, "msg-err");
