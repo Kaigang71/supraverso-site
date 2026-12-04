@@ -248,6 +248,11 @@
       font-weight: 700;
       padding: 8px 12px;
       border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     body.light-theme .sec-banner-dark {
@@ -592,12 +597,55 @@
       margin-bottom: 10px;
     }
 
+    .audit-box {
+      padding: 12px 14px;
+    }
+
+    .audit-filtros {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: end;
+    }
+
+    .audit-filtros label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .audit-filtros input,
+    .audit-filtros select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      font-family: inherit;
+    }
+
+    .diff-chip {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin: 2px 2px 0 0;
+      white-space: normal;
+    }
+
     .hidden {
       display: none !important;
     }
   </style>
 </head>
-<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/">
+<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/" data-pcp-page="fichas-tecnicas.html">
   <script src="config.js" onerror="void(0)"></script>
   <script src="pcp-core.js" onerror="void(0)"></script>
 
@@ -636,7 +684,7 @@
     <section class="lock-wrapper" id="pcpLockScreen">
       <h2>Acesso Restrito — Fichas Técnicas &amp; RT (FT-001 a 004)</h2>
       <p>
-        Verificação de segurança ativa. Informe suas credenciais ou a <strong>senha exclusiva do PCP</strong>
+        Verificação de segurança ativa. Informe suas credenciais e a <strong>senha exclusiva do PCP</strong>
         para liberar a página com segurança (URL e chave pública pré-preenchidas e persistidas).
       </p>
 
@@ -786,6 +834,56 @@
         </div>
       </section>
 
+      <!-- LOG DE MODIFICAÇÕES: QUEM MODIFICOU O QUÊ -->
+      <section class="card" id="secaoLogModificacoes">
+        <div class="sec-banner-dark">
+          <span>LOG DE AUDITORIA — QUEM MODIFICOU O QUÊ (FICHAS TÉCNICAS &amp; PRODUTOS)</span>
+          <button type="button" class="btn" id="btnAtualizarLog">Atualizar Log</button>
+        </div>
+        <div class="audit-box">
+          <div class="audit-filtros">
+            <div>
+              <label for="filtroLogUsuario">Usuário / Responsável</label>
+              <input type="text" id="filtroLogUsuario" placeholder="Ex.: e-mail ou ID" />
+            </div>
+            <div>
+              <label for="filtroLogTabela">Tabela</label>
+              <select id="filtroLogTabela">
+                <option value="">Todas as tabelas</option>
+                <option value="pcp_produtos">pcp_produtos</option>
+                <option value="pcp_fichas_tecnicas">pcp_fichas_tecnicas</option>
+              </select>
+            </div>
+            <div>
+              <label for="filtroLogAcao">Ação</label>
+              <select id="filtroLogAcao">
+                <option value="">Todas as ações</option>
+                <option value="CRIAR">CRIAR</option>
+                <option value="ATUALIZAR">ATUALIZAR</option>
+                <option value="EXCLUIR">EXCLUIR</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data / Hora</th>
+                  <th>Quem Modificou</th>
+                  <th>Ação</th>
+                  <th>Tabela / Registro</th>
+                  <th>O Que Foi Modificado</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyLogAuditoria">
+                <tr><td colspan="5" style="color:var(--muted);">Nenhuma modificação registrada ainda.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <section class="card">
         <div class="sec-banner">
           <span>QUADRO OPCIONAL — DEFINIÇÃO DE PARÂMETROS E VALIDAÇÃO TÉCNICA DAS FORMULAÇÕES PELO QUÍMICO (RT)</span>
@@ -861,7 +959,12 @@
         pcpSessaoInfo: document.getElementById("pcpSessaoInfo"),
         statusBancoResumo: document.getElementById("statusBancoResumo"),
         listaFichas: document.getElementById("listaFichas"),
-        tbodyRt: document.getElementById("tbodyRt")
+        tbodyRt: document.getElementById("tbodyRt"),
+        btnAtualizarLog: document.getElementById("btnAtualizarLog"),
+        filtroLogUsuario: document.getElementById("filtroLogUsuario"),
+        filtroLogTabela: document.getElementById("filtroLogTabela"),
+        filtroLogAcao: document.getElementById("filtroLogAcao"),
+        tbodyLogAuditoria: document.getElementById("tbodyLogAuditoria")
       };
 
       function lerTema() {
@@ -1102,6 +1205,67 @@
         });
       }
 
+      function formatarDataHoraLog(isoStr) {
+        if (!isoStr) return "—";
+        const dt = new Date(isoStr);
+        if (Number.isNaN(dt.getTime())) return String(isoStr);
+        return dt.toLocaleString("pt-BR");
+      }
+
+      function descreverAlteracoes(log) {
+        const diff = log.alteracoes && typeof log.alteracoes === "object" ? log.alteracoes : {};
+        const chaves = Object.keys(diff);
+        if (chaves.length) {
+          return chaves.map((campo) => {
+            const deVal = diff[campo]?.antes;
+            const paraVal = diff[campo]?.depois;
+            const deStr = typeof deVal === "object" ? JSON.stringify(deVal) : String(deVal ?? "—");
+            const paraStr = typeof paraVal === "object" ? JSON.stringify(paraVal) : String(paraVal ?? "—");
+            return `<span class="diff-chip"><strong>${esc(campo)}</strong>: ${esc(deStr)} → <strong>${esc(paraStr)}</strong></span>`;
+          }).join(" ");
+        }
+        return `<span>${esc(log.resumo || log.acao || "Registro alterado")}</span>`;
+      }
+
+      async function renderizarLogAuditoria() {
+        if (!els.tbodyLogAuditoria || typeof core.buscarLogsAuditoria !== "function") return;
+        const filtros = {
+          usuario: (els.filtroLogUsuario?.value || "").trim(),
+          tabela: els.filtroLogTabela?.value || ""
+        };
+        const acaoFiltro = (els.filtroLogAcao?.value || "").trim().toUpperCase();
+
+        let logs = await core.buscarLogsAuditoria(sessaoAtiva, filtros);
+        if (acaoFiltro) {
+          logs = logs.filter((l) => String(l.acao || "").toUpperCase() === acaoFiltro);
+        }
+
+        if (!logs.length) {
+          els.tbodyLogAuditoria.innerHTML = `
+            <tr><td colspan="5" style="color:var(--muted);">Nenhuma modificação encontrada para os filtros atuais.</td></tr>
+          `;
+          return;
+        }
+
+        els.tbodyLogAuditoria.innerHTML = logs.slice(0, 60).map((l) => {
+          const badgeCls = l.acao === "EXCLUIR" ? "badge-warn" : "badge-ok";
+          return `
+            <tr>
+              <td>${esc(formatarDataHoraLog(l.criado_em))}</td>
+              <td><strong>${esc(l.usuario_email || "desconhecido")}</strong></td>
+              <td><span class="badge ${badgeCls}">${esc(l.acao || "MODIFICACAO")}</span></td>
+              <td><strong>${esc(l.tabela || "—")}</strong>${l.registro_id ? `<br/><span style="color:var(--muted);font-size:11px;">ID: ${esc(l.registro_id)}</span>` : ""}</td>
+              <td style="white-space:normal;">${descreverAlteracoes(l)}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      if (els.btnAtualizarLog) els.btnAtualizarLog.addEventListener("click", renderizarLogAuditoria);
+      if (els.filtroLogUsuario) els.filtroLogUsuario.addEventListener("input", renderizarLogAuditoria);
+      if (els.filtroLogTabela) els.filtroLogTabela.addEventListener("change", renderizarLogAuditoria);
+      if (els.filtroLogAcao) els.filtroLogAcao.addEventListener("change", renderizarLogAuditoria);
+
       function obterCustoBancoPorNome(nomeItem, fallbackUnit) {
         const chave = (nomeItem || "").trim().toLowerCase();
         const matches = comprasDb.filter((c) => (c.item_nome || "").trim().toLowerCase() === chave);
@@ -1245,6 +1409,9 @@
               custo_unitario_estimado: ficha.custoUnitarioEstimado,
               ativo: true,
               observacoes: `Criado via ${ficha.ft}`
+            }, {
+              pagina: "fichas-tecnicas.html",
+              resumo: `Criação de produto ${ficha.sku} (${ficha.ft})`
             });
             produtoId = Array.isArray(criados) ? criados[0]?.id : criados?.id;
           } else {
@@ -1254,6 +1421,10 @@
               volume_ml: ficha.frascoMl,
               custo_unitario_estimado: ficha.custoUnitarioEstimado,
               ativo: true
+            }, {
+              pagina: "fichas-tecnicas.html",
+              dados_anteriores: ficha.prodDb,
+              resumo: `Atualização de custo/ficha de ${ficha.sku} (${ficha.ft})`
             });
           }
 
@@ -1263,7 +1434,11 @@
 
           const itensExistentes = fichasDb.filter((x) => x.produto_id === produtoId);
           for (const antigo of itensExistentes) {
-            await core.excluirRegistroPcp(sessaoAtiva, "pcp_fichas_tecnicas", antigo.id);
+            await core.excluirRegistroPcp(sessaoAtiva, "pcp_fichas_tecnicas", antigo.id, {
+              pagina: "fichas-tecnicas.html",
+              dados_anteriores: antigo,
+              resumo: `Substituição de item ${antigo.insumo_nome || antigo.id} da ficha ${ficha.sku}`
+            });
           }
 
           const todosItens = [
@@ -1290,7 +1465,10 @@
           ];
 
           for (const payloadItem of todosItens) {
-            await core.inserirRegistroPcp(sessaoAtiva, "pcp_fichas_tecnicas", payloadItem);
+            await core.inserirRegistroPcp(sessaoAtiva, "pcp_fichas_tecnicas", payloadItem, {
+              pagina: "fichas-tecnicas.html",
+              resumo: `Item ${payloadItem.insumo_nome} gravado na ficha ${ficha.sku}`
+            });
           }
 
           statusPorSku[sku] = { tipo: "ok", texto: `Gravado em pcp_produtos e pcp_fichas_tecnicas (${todosItens.length} itens).` };
@@ -1298,6 +1476,7 @@
         } catch (err) {
           statusPorSku[sku] = { tipo: "err", texto: err.message };
           renderFichas();
+          await renderizarLogAuditoria();
         }
       }
 
@@ -1486,6 +1665,7 @@
           }
         }
         renderFichas();
+        await renderizarLogAuditoria();
       }
 
       const nfListaFormula = document.getElementById("nfListaFormula");
@@ -1682,6 +1862,9 @@
                 custo_unitario_estimado: d.totalUnitario,
                 ativo: true,
                 observacoes: obsMeta
+              }, {
+                pagina: "fichas-tecnicas.html",
+                resumo: `Novo produto ${d.sku} (${d.ft})`
               });
               produtoId = Array.isArray(criados) ? criados[0]?.id : criados?.id;
             } else {
@@ -1692,6 +1875,10 @@
                 custo_unitario_estimado: d.totalUnitario,
                 ativo: true,
                 observacoes: obsMeta
+              }, {
+                pagina: "fichas-tecnicas.html",
+                dados_anteriores: prodExistente,
+                resumo: `Atualização de produto ${d.sku} (${d.ft})`
               });
             }
 
@@ -1701,7 +1888,11 @@
 
             const itensExistentes = fichasDb.filter((x) => x.produto_id === produtoId);
             for (const antigo of itensExistentes) {
-              await core.excluirRegistroPcp(sessaoAtiva, "pcp_fichas_tecnicas", antigo.id);
+              await core.excluirRegistroPcp(sessaoAtiva, "pcp_fichas_tecnicas", antigo.id, {
+                pagina: "fichas-tecnicas.html",
+                dados_anteriores: antigo,
+                resumo: `Remoção de item ${antigo.insumo_nome || antigo.id} da ficha ${d.sku}`
+              });
             }
 
             const linhasDb = [
@@ -1728,7 +1919,10 @@
             ];
 
             for (const linha of linhasDb) {
-              await core.inserirRegistroPcp(sessaoAtiva, "pcp_fichas_tecnicas", linha);
+              await core.inserirRegistroPcp(sessaoAtiva, "pcp_fichas_tecnicas", linha, {
+                pagina: "fichas-tecnicas.html",
+                resumo: `Item ${linha.insumo_nome} inserido na ficha ${d.sku}`
+              });
             }
 
             statusPorSku[d.sku] = { tipo: "ok", texto: `Gravado no banco (${linhasDb.length} itens).` };
@@ -1738,6 +1932,7 @@
           } catch (err) {
             nfStatusMsg.textContent = `Erro ao gravar: ${err.message}`;
             nfStatusMsg.className = "msg-err";
+            await renderizarLogAuditoria();
           }
         });
       }
@@ -1777,6 +1972,7 @@
         limparNovoProduto();
         renderRt();
         renderFichas();
+        renderizarLogAuditoria();
         carregarDadosBanco(true);
       }
 
