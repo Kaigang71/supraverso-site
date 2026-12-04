@@ -330,6 +330,49 @@
       color: #b45309;
     }
 
+    .badge-alerta {
+      background: rgba(220, 38, 38, 0.18);
+      color: #fca5a5;
+    }
+
+    .audit-filtros {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: end;
+    }
+
+    .audit-filtros label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .audit-filtros input,
+    .audit-filtros select {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      font-family: inherit;
+    }
+
+    .diff-chip {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin: 2px 2px 0 0;
+    }
+
     .msg {
       margin-top: 10px;
       font-size: 12.5px;
@@ -346,7 +389,7 @@
     }
   </style>
 </head>
-<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/">
+<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/" data-pcp-page="qualidade-reg-005-006-008.html">
   <script src="config.js" onerror="void(0)"></script>
   <script src="pcp-core.js" onerror="void(0)"></script>
 
@@ -703,6 +746,54 @@
           </table>
         </div>
       </section>
+
+      <!-- Log de Auditoria no Servidor (pcp_audit_log) -->
+      <section class="card" id="secaoLogAuditoriaQualidade">
+        <div class="card-header">
+          <div class="card-title">Log de Auditoria — Quem Modificou o Quê (REG-005/006/008 / Servidor Supabase)</div>
+          <button type="button" class="btn" id="btnAtualizarLogQualidade">Atualizar Log</button>
+        </div>
+        <div class="audit-filtros">
+          <div>
+            <label for="filtroLogUsuarioQualidade">Usuário / Responsável</label>
+            <input type="text" id="filtroLogUsuarioQualidade" placeholder="Ex.: e-mail ou ID" />
+          </div>
+          <div>
+            <label for="filtroLogTabelaQualidade">Tabela</label>
+            <select id="filtroLogTabelaQualidade">
+              <option value="">Todas (005 / 006 / 008)</option>
+              <option value="pcp_qualidade_limpeza">pcp_qualidade_limpeza (REG-005)</option>
+              <option value="pcp_qualidade_residuos">pcp_qualidade_residuos (REG-006)</option>
+              <option value="pcp_qualidade_ncs">pcp_qualidade_ncs (REG-008)</option>
+            </select>
+          </div>
+          <div>
+            <label for="filtroLogAcaoQualidade">Ação</label>
+            <select id="filtroLogAcaoQualidade">
+              <option value="">Todas as ações</option>
+              <option value="CRIAR">CRIAR</option>
+              <option value="ATUALIZAR">ATUALIZAR</option>
+              <option value="EXCLUIR">EXCLUIR</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data / Hora</th>
+                <th>Quem Modificou</th>
+                <th>Ação</th>
+                <th>Tabela / Registro</th>
+                <th>O Que Foi Modificado</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyLogQualidade">
+              <tr><td colspan="5" style="color:var(--muted);">Carregando log do servidor...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </section>
   </main>
 
@@ -716,6 +807,7 @@
       const TABELA_LIMP = "pcp_qualidade_limpeza";
       const TABELA_RES = "pcp_qualidade_residuos";
       const TABELA_NCS = "pcp_qualidade_ncs";
+      const TABELAS_QUALIDADE = [TABELA_LIMP, TABELA_RES, TABELA_NCS];
       const core = window.SupraversoPCP || {};
 
       let sessaoAtiva = null;
@@ -736,7 +828,12 @@
         pcpSessaoInfo: document.getElementById("pcpSessaoInfo"),
         msgLimp: document.getElementById("msgLimp"),
         msgRes: document.getElementById("msgRes"),
-        msgNc: document.getElementById("msgNc")
+        msgNc: document.getElementById("msgNc"),
+        btnAtualizarLog: document.getElementById("btnAtualizarLogQualidade"),
+        filtroLogUsuario: document.getElementById("filtroLogUsuarioQualidade"),
+        filtroLogTabela: document.getElementById("filtroLogTabelaQualidade"),
+        filtroLogAcao: document.getElementById("filtroLogAcaoQualidade"),
+        tbodyLog: document.getElementById("tbodyLogQualidade")
       };
 
       function lerTema() {
@@ -866,6 +963,81 @@
         return String(v ?? "").replace(/[&<>"']/g, (m) => ({
           "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
         }[m]));
+      }
+
+      function formatarDataHoraLog(isoStr) {
+        if (!isoStr) return "—";
+        const dt = new Date(isoStr);
+        if (Number.isNaN(dt.getTime())) return String(isoStr);
+        return dt.toLocaleString("pt-BR");
+      }
+
+      function descreverAlteracoes(log) {
+        const diff = log.alteracoes && typeof log.alteracoes === "object" ? log.alteracoes : {};
+        const chaves = Object.keys(diff);
+        if (chaves.length) {
+          return chaves.map((campo) => {
+            const deVal = diff[campo]?.antes;
+            const paraVal = diff[campo]?.depois;
+            const deStr = typeof deVal === "object" ? JSON.stringify(deVal) : String(deVal ?? "—");
+            const paraStr = typeof paraVal === "object" ? JSON.stringify(paraVal) : String(paraVal ?? "—");
+            return `<span class="diff-chip"><strong>${esc(campo)}</strong>: ${esc(deStr)} → <strong>${esc(paraStr)}</strong></span>`;
+          }).join(" ");
+        }
+        return `<span>${esc(log.resumo || log.acao || "Alteração registrada")}</span>`;
+      }
+
+      async function registrarAuditoriaServidor(tabela, registroId, acao, dadosAnteriores, dadosNovos, resumo) {
+        if (!sessaoAtiva || typeof core.registrarLogModificacao !== "function") return;
+        const diff = typeof core.calcularDiffCampos === "function"
+          ? core.calcularDiffCampos(dadosAnteriores || {}, dadosNovos || {})
+          : {};
+        await core.registrarLogModificacao(sessaoAtiva, {
+          tabela,
+          registro_id: registroId || "",
+          acao,
+          pagina: "qualidade-reg-005-006-008.html",
+          dados_anteriores: dadosAnteriores || null,
+          dados_novos: dadosNovos || null,
+          alteracoes: diff,
+          resumo
+        });
+        await renderizarLogServidor();
+      }
+
+      async function renderizarLogServidor() {
+        if (!sessaoAtiva || !els.tbodyLog || typeof core.buscarLogsAuditoria !== "function") return;
+        const tabelaFiltro = (els.filtroLogTabela?.value || "").trim();
+        const filtros = {
+          usuario: (els.filtroLogUsuario?.value || "").trim(),
+          tabela: tabelaFiltro || undefined,
+          acao: (els.filtroLogAcao?.value || "").trim()
+        };
+
+        try {
+          let logs = await core.buscarLogsAuditoria(sessaoAtiva, filtros);
+          if (!tabelaFiltro) {
+            logs = logs.filter((l) => TABELAS_QUALIDADE.includes(l.tabela));
+          }
+          if (!logs.length) {
+            els.tbodyLog.innerHTML = `<tr><td colspan="5" style="color:var(--muted);">Nenhuma alteração registrada no servidor para Qualidade (005/006/008).</td></tr>`;
+            return;
+          }
+          els.tbodyLog.innerHTML = logs.slice(0, 60).map((l) => {
+            const cls = l.acao === "EXCLUIR" ? "badge-alerta" : (l.acao === "CRIAR" ? "badge-ok" : "badge-warn");
+            return `
+              <tr>
+                <td>${esc(formatarDataHoraLog(l.criado_em))}</td>
+                <td><strong>${esc(l.usuario_email || "desconhecido")}</strong></td>
+                <td><span class="badge ${cls}">${esc(l.acao || "ATUALIZAR")}</span></td>
+                <td><strong>${esc(l.tabela || "—")}</strong><br><span style="color:var(--muted);font-size:11px;">${esc(l.registro_id || "")}</span></td>
+                <td>${descreverAlteracoes(l)}</td>
+              </tr>
+            `;
+          }).join("");
+        } catch (err) {
+          els.tbodyLog.innerHTML = `<tr><td colspan="5" class="msg-err">Erro ao consultar log no servidor: ${esc(err.message)}</td></tr>`;
+        }
       }
 
       function normalizarLimpeza(row) {
@@ -1070,10 +1242,11 @@
         }
 
         renderTudo();
+        await renderizarLogServidor();
 
         const seg = verificarSegurancaPagina();
         if (els.pcpSessaoInfo) {
-          els.pcpSessaoInfo.textContent = `${seg.motivo} • Usuário: ${sessaoAtiva.email || "Ativo"} • 005: ${estado.limpezas.length} | 006: ${estado.residuos.length} | 008: ${estado.ncs.length}`;
+          els.pcpSessaoInfo.textContent = `${seg.motivo} • Usuário: ${sessaoAtiva.email || "Ativo"} • 005: ${estado.limpezas.length} | 006: ${estado.residuos.length} | 008: ${estado.ncs.length} • pcp_audit_log`;
         }
       }
 
@@ -1097,7 +1270,10 @@
         };
 
         try {
-          await core.inserirRegistroPcp(sessaoAtiva, TABELA_LIMP, payload);
+          const criado = await core.inserirRegistroPcp(sessaoAtiva, TABELA_LIMP, payload);
+          const idCriado = Array.isArray(criado) ? criado[0]?.id : criado?.id;
+          await registrarAuditoriaServidor(TABELA_LIMP, idCriado || "", "CRIAR", null, payload, `Limpeza REG-005 (${payload.id_equipamento}): ${payload.condicao_final}`);
+
           document.getElementById("limpProdAnt").value = "";
           document.getElementById("limpMetodo").value = "";
           document.getElementById("limpObs").value = "";
@@ -1131,7 +1307,10 @@
         };
 
         try {
-          await core.inserirRegistroPcp(sessaoAtiva, TABELA_RES, payload);
+          const criado = await core.inserirRegistroPcp(sessaoAtiva, TABELA_RES, payload);
+          const idCriado = Array.isArray(criado) ? criado[0]?.id : criado?.id;
+          await registrarAuditoriaServidor(TABELA_RES, idCriado || "", "CRIAR", null, payload, `Resíduo REG-006: ${payload.tipo_residuo} (${payload.qtd_aprox})`);
+
           document.getElementById("resTipo").value = "";
           document.getElementById("resOrigem").value = "";
           document.getElementById("resQtd").value = "";
@@ -1168,7 +1347,10 @@
         };
 
         try {
-          await core.inserirRegistroPcp(sessaoAtiva, TABELA_NCS, payload);
+          const criado = await core.inserirRegistroPcp(sessaoAtiva, TABELA_NCS, payload);
+          const idCriado = Array.isArray(criado) ? criado[0]?.id : criado?.id;
+          await registrarAuditoriaServidor(TABELA_NCS, idCriado || "", "CRIAR", null, payload, `Ocorrência ${payload.numero_nc} (REG-008): ${payload.status_nc}`);
+
           document.getElementById("ncItem").value = "";
           document.getElementById("ncDesc").value = "";
           document.getElementById("ncAcaoImediata").value = "";
@@ -1187,10 +1369,13 @@
         if (!sessaoAtiva) return;
         const delLimp = e.target.closest("[data-del-limp]");
         if (delLimp && delLimp.dataset.delLimp) {
+          const id = delLimp.dataset.delLimp;
+          const alvo = estado.limpezas.find((x) => String(x.id) === String(id)) || null;
           els.msgLimp.textContent = "Excluindo limpeza...";
           els.msgLimp.className = "msg";
           try {
-            await core.excluirRegistroPcp(sessaoAtiva, TABELA_LIMP, delLimp.dataset.delLimp);
+            await core.excluirRegistroPcp(sessaoAtiva, TABELA_LIMP, id);
+            await registrarAuditoriaServidor(TABELA_LIMP, id, "EXCLUIR", alvo, null, `Limpeza REG-005 excluída: ${alvo?.idEquip || id}`);
             await carregarTudoQualidade();
             els.msgLimp.textContent = "Limpeza excluída com sucesso.";
             els.msgLimp.className = "msg msg-ok";
@@ -1203,10 +1388,13 @@
 
         const delRes = e.target.closest("[data-del-res]");
         if (delRes && delRes.dataset.delRes) {
+          const id = delRes.dataset.delRes;
+          const alvo = estado.residuos.find((x) => String(x.id) === String(id)) || null;
           els.msgRes.textContent = "Excluindo resíduo...";
           els.msgRes.className = "msg";
           try {
-            await core.excluirRegistroPcp(sessaoAtiva, TABELA_RES, delRes.dataset.delRes);
+            await core.excluirRegistroPcp(sessaoAtiva, TABELA_RES, id);
+            await registrarAuditoriaServidor(TABELA_RES, id, "EXCLUIR", alvo, null, `Resíduo REG-006 excluído: ${alvo?.tipo || id}`);
             await carregarTudoQualidade();
             els.msgRes.textContent = "Resíduo excluído com sucesso.";
             els.msgRes.className = "msg msg-ok";
@@ -1219,10 +1407,13 @@
 
         const delNc = e.target.closest("[data-del-nc]");
         if (delNc && delNc.dataset.delNc) {
+          const id = delNc.dataset.delNc;
+          const alvo = estado.ncs.find((x) => String(x.id) === String(id)) || null;
           els.msgNc.textContent = "Excluindo ocorrência...";
           els.msgNc.className = "msg";
           try {
-            await core.excluirRegistroPcp(sessaoAtiva, TABELA_NCS, delNc.dataset.delNc);
+            await core.excluirRegistroPcp(sessaoAtiva, TABELA_NCS, id);
+            await registrarAuditoriaServidor(TABELA_NCS, id, "EXCLUIR", alvo, null, `Ocorrência ${alvo?.numero || id} (REG-008) excluída`);
             await carregarTudoQualidade();
             els.msgNc.textContent = "Ocorrência excluída com sucesso.";
             els.msgNc.className = "msg msg-ok";
@@ -1239,6 +1430,11 @@
           await carregarTudoQualidade();
         });
       }
+
+      if (els.btnAtualizarLog) els.btnAtualizarLog.addEventListener("click", renderizarLogServidor);
+      if (els.filtroLogUsuario) els.filtroLogUsuario.addEventListener("input", renderizarLogServidor);
+      if (els.filtroLogTabela) els.filtroLogTabela.addEventListener("change", renderizarLogServidor);
+      if (els.filtroLogAcao) els.filtroLogAcao.addEventListener("change", renderizarLogServidor);
 
       const hoje = new Date().toISOString().slice(0, 10);
       document.getElementById("limpData").value = hoje;
