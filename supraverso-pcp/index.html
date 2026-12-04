@@ -565,21 +565,29 @@
           <input type="text" id="sbAnonKey" value="sb_publishable_n7ZAcxaJkmK0kH6hgMH6Rw_Bvy96jyG" placeholder="sb_publishable_..." required />
         </div>
 
-        <div class="grid-2">
-          <div class="form-group">
-            <label for="sbEmail">E-mail de Usuário Autenticado</label>
-            <input type="email" id="sbEmail" autocomplete="username" placeholder="usuario@dominio.com" required />
+        <div class="form-group">
+          <label for="pcpUsuarioSelect">Usuário do PCP (carregado do banco)</label>
+          <select id="pcpUsuarioSelect" aria-label="Selecionar usuário do PCP">
+            <option value="">Carregando usuários do PCP...</option>
+          </select>
+          <input type="email" id="sbEmail" autocomplete="username" class="hidden" required />
+          <input type="hidden" id="sbUserId" />
+          <input type="hidden" id="sbPerfil" />
+          <div id="pcpUserMetaHint" style="font-size:11.5px;color:var(--muted);margin-top:4px;">
+            Selecione o usuário para carregar e-mail e ID automaticamente.
           </div>
+        </div>
 
+        <div class="grid-2">
           <div class="form-group">
             <label for="sbPassword">Senha da Conta Supabase</label>
             <input type="password" id="sbPassword" autocomplete="current-password" placeholder="••••••••" required />
           </div>
-        </div>
 
-        <div class="form-group">
-          <label for="pcpAccessPassword">Senha Própria do PCP</label>
-          <input type="password" id="pcpAccessPassword" placeholder="Digite a senha exclusiva do PCP" required />
+          <div class="form-group">
+            <label for="pcpAccessPassword">Senha Própria do PCP</label>
+            <input type="password" id="pcpAccessPassword" placeholder="Digite a senha exclusiva do PCP" required />
+          </div>
         </div>
 
         <button type="submit" class="btn btn-primary" style="width: 100%; padding: 11px;">
@@ -811,7 +819,11 @@
         unlockForm: document.getElementById("pcpUnlockForm"),
         sbUrl: document.getElementById("sbUrl"),
         sbAnonKey: document.getElementById("sbAnonKey"),
+        pcpUsuarioSelect: document.getElementById("pcpUsuarioSelect"),
         sbEmail: document.getElementById("sbEmail"),
+        sbUserId: document.getElementById("sbUserId"),
+        sbPerfil: document.getElementById("sbPerfil"),
+        pcpUserMetaHint: document.getElementById("pcpUserMetaHint"),
         sbPassword: document.getElementById("sbPassword"),
         pcpAccessPassword: document.getElementById("pcpAccessPassword"),
         lockMsg: document.getElementById("lockMsg"),
@@ -860,6 +872,7 @@
 
       let sessaoAtiva = null;
       let todasOpsCache = [...opsExemploPadrao];
+      let usuariosPcpCache = [];
 
       function lerTema() {
         try {
@@ -1044,19 +1057,24 @@
         }).join("");
       }
 
-      function salvarCacheCampos(url, anonKey, email) {
+      function salvarCacheCampos(url, anonKey, email, userId = "", perfil = "") {
         const finalUrl = (url || "").trim() || DEFAULT_SB_URL;
         const finalKey = (anonKey || "").trim() || DEFAULT_SB_KEY;
         const finalEmail = (email || "").trim();
+        const finalUserId = (userId || (els.sbUserId && els.sbUserId.value) || "").trim();
+        const finalPerfil = (perfil || (els.sbPerfil && els.sbPerfil.value) || "").trim();
+
         try {
           localStorage.setItem(FORM_CACHE_KEY, JSON.stringify({
             url: finalUrl,
             anonKey: finalKey,
-            email: finalEmail
+            email: finalEmail,
+            userId: finalUserId,
+            perfil: finalPerfil
           }));
         } catch (_) {}
         if (typeof pcp.salvarConfig === "function") {
-          pcp.salvarConfig(finalUrl, finalKey, finalEmail);
+          pcp.salvarConfig(finalUrl, finalKey, finalEmail, finalUserId, finalPerfil);
         }
       }
 
@@ -1071,7 +1089,9 @@
         return {
           url: (salvoLocal.url || salvoCore.url || globalCfg.url || globalCfg.supabaseUrl || DEFAULT_SB_URL).trim(),
           anonKey: (salvoLocal.anonKey || salvoCore.anonKey || globalCfg.anonKey || globalCfg.supabaseAnonKey || DEFAULT_SB_KEY).trim(),
-          email: (salvoLocal.email || salvoCore.email || globalCfg.email || "").trim()
+          email: (salvoLocal.email || salvoCore.email || globalCfg.email || "").trim(),
+          userId: (salvoLocal.userId || salvoCore.userId || "").trim(),
+          perfil: (salvoLocal.perfil || salvoCore.perfil || "").trim()
         };
       }
 
@@ -1087,8 +1107,102 @@
         if (inicial.email) {
           els.sbEmail.value = inicial.email;
         }
+        if (inicial.userId && els.sbUserId) {
+          els.sbUserId.value = inicial.userId;
+        }
+        if (inicial.perfil && els.sbPerfil) {
+          els.sbPerfil.value = inicial.perfil;
+        }
 
-        salvarCacheCampos(urlFinal, keyFinal, inicial.email);
+        salvarCacheCampos(urlFinal, keyFinal, inicial.email, inicial.userId, inicial.perfil);
+      }
+
+      function aplicarUsuarioPcpSelecionado(userIdAlvo = "", focarSenha = false) {
+        if (!els.pcpUsuarioSelect) return;
+        const alvoId = userIdAlvo || els.pcpUsuarioSelect.value || "";
+        const usr = usuariosPcpCache.find((u) => String(u.id) === String(alvoId));
+
+        if (!usr) {
+          els.sbEmail.value = "";
+          if (els.sbUserId) els.sbUserId.value = "";
+          if (els.sbPerfil) els.sbPerfil.value = "";
+          if (els.pcpUserMetaHint) {
+            els.pcpUserMetaHint.textContent = "Selecione o usuário para carregar e-mail e ID automaticamente.";
+          }
+          return;
+        }
+
+        els.pcpUsuarioSelect.value = String(usr.id);
+        els.sbEmail.value = usr.email || "";
+        if (els.sbUserId) els.sbUserId.value = usr.id || "";
+        if (els.sbPerfil) els.sbPerfil.value = usr.perfil || "";
+
+        salvarCacheCampos(els.sbUrl.value, els.sbAnonKey.value, usr.email, usr.id, usr.perfil);
+
+        if (els.pcpUserMetaHint) {
+          els.pcpUserMetaHint.textContent = `E-mail: ${usr.email} • ID: ${usr.id} • Perfil: ${usr.perfil}`;
+        }
+        if (focarSenha && els.sbPassword) {
+          els.sbPassword.focus();
+        }
+      }
+
+      async function carregarDropdownUsuariosPcp() {
+        if (!els.pcpUsuarioSelect) return;
+        try {
+          const baseUrl = (els.sbUrl.value || DEFAULT_SB_URL).trim().replace(/\/+$/, "");
+          const apiKey = (els.sbAnonKey.value || DEFAULT_SB_KEY).trim();
+          const headers = {
+            "Content-Type": "application/json",
+            "apikey": apiKey
+          };
+          if (apiKey && !apiKey.startsWith("sb_publishable_")) {
+            headers["Authorization"] = `Bearer ${apiKey}`;
+          }
+
+          const resp = await fetch(`${baseUrl}/rest/v1/rpc/listar_usuarios_login`, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ p_sistema: "pcp" })
+          });
+
+          const txt = await resp.text();
+          let lista = [];
+          try {
+            lista = txt ? JSON.parse(txt) : [];
+          } catch (_) {
+            throw new Error(txt || `HTTP ${resp.status}`);
+          }
+
+          if (!resp.ok || !Array.isArray(lista)) {
+            throw new Error(lista?.message || lista?.error || `HTTP ${resp.status}`);
+          }
+
+          usuariosPcpCache = lista;
+          if (!lista.length) {
+            els.pcpUsuarioSelect.innerHTML = `<option value="">Nenhum usuário ativo para PCP</option>`;
+            return;
+          }
+
+          els.pcpUsuarioSelect.innerHTML =
+            `<option value="">-- Selecione o usuário do PCP --</option>` +
+            lista.map((u) => `<option value="${esc(u.id)}">${esc(u.nome_completo)} (${esc(u.email)})</option>`).join("");
+
+          const cacheAtual = lerCacheCampos();
+          const match =
+            lista.find((u) => cacheAtual.userId && String(u.id) === String(cacheAtual.userId)) ||
+            lista.find((u) => cacheAtual.email && String(u.email).toLowerCase() === String(cacheAtual.email).toLowerCase()) ||
+            lista[0];
+
+          if (match) {
+            aplicarUsuarioPcpSelecionado(match.id, false);
+          }
+        } catch (err) {
+          els.pcpUsuarioSelect.innerHTML = `<option value="">Erro ao carregar usuários do PCP</option>`;
+          if (els.pcpUserMetaHint) {
+            els.pcpUserMetaHint.textContent = `Falha ao carregar usuários (${err.message}).`;
+          }
+        }
       }
 
       function definirEstadoCarregando(textoStatus) {
@@ -1112,7 +1226,6 @@
       function bloquearPcp() {
         sessaoAtiva = null;
         if (typeof pcp.marcarDesbloqueado === "function") pcp.marcarDesbloqueado(false);
-        if (typeof pcp.limparSessaoSupabase === "function") pcp.limparSessaoSupabase();
         els.pcpAccessPassword.value = "";
         els.sbPassword.value = "";
         els.cardTrocarSenha.classList.add("hidden");
@@ -1120,6 +1233,7 @@
         els.btnBloquear.classList.add("hidden");
         els.lockScreen.classList.remove("hidden");
         preencherEPersistirConexao();
+        carregarDropdownUsuariosPcp();
         els.lockMsg.textContent = "Sessão do PCP bloqueada.";
         els.lockMsg.className = "msg";
       }
@@ -1153,7 +1267,8 @@
           const listaMov = Array.isArray(insumosMov) ? insumosMov : [];
           const listaReversaDb = Array.isArray(reversaLotes) ? reversaLotes : [];
 
-          els.pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email} • Dados sincronizados com o banco`;
+          const perfilTxt = sessaoAtiva.perfil ? ` • Perfil: ${sessaoAtiva.perfil}` : "";
+          els.pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email}${perfilTxt} • Dados sincronizados com o banco`;
 
           const totalProdutos = listaProdutos.length;
           const ativosProdutos = listaProdutos.filter((p) => p.ativo !== false).length;
@@ -1259,12 +1374,20 @@
         });
       }
 
+      if (els.pcpUsuarioSelect) {
+        els.pcpUsuarioSelect.addEventListener("change", () => {
+          aplicarUsuarioPcpSelecionado(els.pcpUsuarioSelect.value, true);
+        });
+      }
+
       els.sbUrl.addEventListener("change", () => {
         salvarCacheCampos(els.sbUrl.value, els.sbAnonKey.value, els.sbEmail.value);
+        carregarDropdownUsuariosPcp();
       });
 
       els.sbAnonKey.addEventListener("change", () => {
         salvarCacheCampos(els.sbUrl.value, els.sbAnonKey.value, els.sbEmail.value);
+        carregarDropdownUsuariosPcp();
       });
 
       els.sbEmail.addEventListener("change", () => {
@@ -1282,16 +1405,24 @@
         const url = els.sbUrl.value.trim();
         const anonKey = els.sbAnonKey.value.trim();
         const email = els.sbEmail.value.trim();
+        const userId = els.sbUserId ? els.sbUserId.value.trim() : "";
+        const perfil = els.sbPerfil ? els.sbPerfil.value.trim() : "";
         const password = els.sbPassword.value;
         const senhaPcp = els.pcpAccessPassword.value;
 
-        salvarCacheCampos(url, anonKey, email);
+        if (!email) {
+          els.lockMsg.textContent = "Selecione um usuário do PCP na lista antes de entrar.";
+          els.lockMsg.className = "msg msg-err";
+          return;
+        }
+
+        salvarCacheCampos(url, anonKey, email, userId, perfil);
 
         try {
           if (typeof pcp.autenticarSupabase !== "function" || typeof pcp.chamarRpcPcp !== "function") {
             throw new Error("Módulo pcp-core.js não carregado.");
           }
-          const authCfg = await pcp.autenticarSupabase(url, anonKey, email, password);
+          const authCfg = await pcp.autenticarSupabase(url, anonKey, email, password, { userId, perfil });
           const senhaValida = await pcp.chamarRpcPcp(authCfg, "pcp_validar_senha", { p_senha: senhaPcp });
 
           if (!senhaValida) {
@@ -1373,13 +1504,16 @@
         els.cardTrocarSenha.classList.add("hidden");
       });
 
-      preencherEPersistirConexao();
+      (async function initPcpIndex() {
+        preencherEPersistirConexao();
+        await carregarDropdownUsuariosPcp();
 
-      const sessaoExistente = typeof pcp.lerSessaoSupabaseSalva === "function" ? pcp.lerSessaoSupabaseSalva() : null;
-      const desbloqueado = typeof pcp.estaDesbloqueado === "function" ? pcp.estaDesbloqueado() : false;
-      if (desbloqueado && sessaoExistente) {
-        mostrarDashboard(sessaoExistente);
-      }
+        const sessaoExistente = typeof pcp.lerSessaoSupabaseSalva === "function" ? pcp.lerSessaoSupabaseSalva() : null;
+        const desbloqueado = typeof pcp.estaDesbloqueado === "function" ? pcp.estaDesbloqueado() : false;
+        if (desbloqueado && sessaoExistente) {
+          mostrarDashboard(sessaoExistente);
+        }
+      })();
     })();
   </script>
 </body>
