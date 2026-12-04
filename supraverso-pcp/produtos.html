@@ -405,6 +405,30 @@
       color: #b45309;
     }
 
+    .audit-diff-item {
+      display: block;
+      font-size: 12px;
+      margin-top: 2px;
+    }
+
+    .audit-val-old {
+      color: #fca5a5;
+      text-decoration: line-through;
+    }
+
+    .audit-val-new {
+      color: #86efac;
+      font-weight: 600;
+    }
+
+    body.light-theme .audit-val-old {
+      color: #b91c1c;
+    }
+
+    body.light-theme .audit-val-new {
+      color: #15803d;
+    }
+
     .msg {
       margin-top: 12px;
       font-size: 13px;
@@ -436,6 +460,7 @@
       #pcpLockScreen,
       #secPedidosNfSebrae,
       #secCatalogoProdutos,
+      #secAuditoriaProdutos,
       .no-print {
         display: none !important;
       }
@@ -882,6 +907,56 @@
 
         <div id="msgProdutos" class="msg"></div>
       </div>
+
+      <!-- LOG DE AUDITORIA — QUEM MODIFICOU O QUÊ (SUPABASE pcp_audit_log) -->
+      <div class="card" id="secAuditoriaProdutos">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Log de Auditoria — Quem Modificou o Quê</div>
+            <span style="font-size: 12px; color: var(--muted);">
+              Histórico persistido diretamente no Supabase (<code>pcp_audit_log</code>) para criação, alteração e exclusão no catálogo e fichas de NF.
+            </span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn" id="btnAtualizarAuditoria">Atualizar log</button>
+          </div>
+        </div>
+
+        <div class="filtros-bar">
+          <div>
+            <label class="field-label" for="filtroAuditAcao">Filtrar por ação</label>
+            <select id="filtroAuditAcao" class="field-input">
+              <option value="TODAS">Todas as ações</option>
+              <option value="CRIAR">CRIAR</option>
+              <option value="ATUALIZAR">ATUALIZAR</option>
+              <option value="EXCLUIR">EXCLUIR</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="filtroAuditBusca">Buscar por usuário, SKU, pedido ou campo</label>
+            <input type="text" id="filtroAuditBusca" class="field-input" placeholder="Ex.: e-mail, SKU, PED-2026 ou preco_venda" />
+          </div>
+        </div>
+
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Data / Hora</th>
+                <th>Usuário</th>
+                <th>Ação</th>
+                <th>Origem / Registro</th>
+                <th>O que foi alterado (Antes → Depois)</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyAuditoriaProdutos">
+              <tr><td colspan="5" style="color: var(--muted);">Carregando log de auditoria do Supabase...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div id="msgAuditoria" class="msg"></div>
+      </div>
     </section>
   </main>
 
@@ -900,6 +975,7 @@
       let fichasCache = [];
       let itensLinhaCache = [];
       let pedidosNfCache = [];
+      let logsAuditoriaCache = [];
       let pedidoNfSelecionadoId = null;
       let mostrarHistoricoEmitidas = false;
       let periodoRelatorioAtual = "mensal";
@@ -971,7 +1047,12 @@
         relKpiPendente: document.getElementById("relKpiPendente"),
         relKpiTotal: document.getElementById("relKpiTotal"),
         tbodyRelatorioNf: document.getElementById("tbodyRelatorioNf"),
-        relTotalRodape: document.getElementById("relTotalRodape")
+        relTotalRodape: document.getElementById("relTotalRodape"),
+        btnAtualizarAuditoria: document.getElementById("btnAtualizarAuditoria"),
+        filtroAuditAcao: document.getElementById("filtroAuditAcao"),
+        filtroAuditBusca: document.getElementById("filtroAuditBusca"),
+        tbodyAuditoriaProdutos: document.getElementById("tbodyAuditoriaProdutos"),
+        msgAuditoria: document.getElementById("msgAuditoria")
       };
 
       function lerTemaSalvo() {
@@ -1016,6 +1097,13 @@
       function fmtMoeda(v) {
         if (typeof core.formatarMoeda === "function") return core.formatarMoeda(v);
         return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      }
+
+      function fmtDataHora(v) {
+        if (!v) return "—";
+        const dt = new Date(v);
+        if (Number.isNaN(dt.getTime())) return String(v);
+        return dt.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "medium" });
       }
 
       function setMsg(el, txt, tipo = "") {
@@ -1086,6 +1174,7 @@
         produtosCache = [];
         fichasCache = [];
         itensLinhaCache = [];
+        logsAuditoriaCache = [];
         pedidoNfSelecionadoId = null;
         if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
         if (typeof core.limparSessaoSupabase === "function") core.limparSessaoSupabase();
@@ -1104,6 +1193,150 @@
 
       if (els.btnBloquear) {
         els.btnBloquear.addEventListener("click", bloquearSessaoLocal);
+      }
+
+      // --- LOG DE AUDITORIA NO SUPABASE (pcp_audit_log) ---
+      async function gravarAuditoriaSupabase({ acao, tabela, registroId, resumo, dadosAnteriores, dadosNovos }) {
+        if (!sessaoAtiva || typeof core.registrarLogModificacao !== "function") return;
+        const diffLocal = typeof core.calcularDiffCampos === "function"
+          ? core.calcularDiffCampos(dadosAnteriores, dadosNovos)
+          : null;
+
+        try {
+          await core.registrarLogModificacao(sessaoAtiva, {
+            tabela: tabela || "produtos.html",
+            registro_id: registroId || null,
+            acao: acao || "ATUALIZAR",
+            usuario_email: sessaoAtiva.email || null,
+            usuario_id: sessaoAtiva.user_id || sessaoAtiva.id || null,
+            dados_anteriores: dadosAnteriores ?? null,
+            dados_novos: dadosNovos ?? null,
+            diff_campos: diffLocal || (resumo ? { resumo } : null)
+          });
+        } catch (err) {
+          setMsg(els.msgAuditoria, `Aviso de auditoria: ${err.message}`, "msg-err");
+        }
+      }
+
+      function formatarValorAuditoria(v) {
+        if (v === null || v === undefined || v === "") return "—";
+        if (typeof v === "object") return JSON.stringify(v);
+        return String(v);
+      }
+
+      function renderizarDiffAuditoria(log) {
+        const diff = log.diff_campos;
+        if (diff && typeof diff === "object" && !Array.isArray(diff)) {
+          const chaves = Object.keys(diff);
+          if (chaves.length) {
+            return chaves.map((campo) => {
+              const entry = diff[campo];
+              if (entry && typeof entry === "object" && ("antes" in entry || "depois" in entry)) {
+                return `
+                  <span class="audit-diff-item">
+                    <strong>${esc(campo)}:</strong>
+                    <span class="audit-val-old">${esc(formatarValorAuditoria(entry.antes))}</span>
+                    →
+                    <span class="audit-val-new">${esc(formatarValorAuditoria(entry.depois))}</span>
+                  </span>
+                `;
+              }
+              return `<span class="audit-diff-item"><strong>${esc(campo)}:</strong> ${esc(formatarValorAuditoria(entry))}</span>`;
+            }).join("");
+          }
+        }
+
+        const antes = log.dados_anteriores;
+        const depois = log.dados_novos;
+        if (antes && depois && typeof antes === "object" && typeof depois === "object") {
+          const todasChaves = Array.from(new Set([...Object.keys(antes), ...Object.keys(depois)]));
+          const alteradas = todasChaves.filter((k) => JSON.stringify(antes[k]) !== JSON.stringify(depois[k]));
+          if (alteradas.length) {
+            return alteradas.map((k) => `
+              <span class="audit-diff-item">
+                <strong>${esc(k)}:</strong>
+                <span class="audit-val-old">${esc(formatarValorAuditoria(antes[k]))}</span>
+                →
+                <span class="audit-val-new">${esc(formatarValorAuditoria(depois[k]))}</span>
+              </span>
+            `).join("");
+          }
+        }
+
+        if (depois && typeof depois === "object") {
+          return `<span class="audit-diff-item">${esc(JSON.stringify(depois))}</span>`;
+        }
+        return `<span style="color:var(--muted);">Sem detalhes de campos</span>`;
+      }
+
+      function renderizarTabelaAuditoria() {
+        if (!els.tbodyAuditoriaProdutos) return;
+        const acaoFiltro = (els.filtroAuditAcao?.value || "TODAS").toUpperCase();
+        const termo = (els.filtroAuditBusca?.value || "").trim().toLowerCase();
+
+        const filtrados = logsAuditoriaCache.filter((log) => {
+          const acaoLog = String(log.acao || "").toUpperCase();
+          if (acaoFiltro !== "TODAS" && acaoLog !== acaoFiltro) return false;
+          if (termo) {
+            const alvo = [
+              log.usuario_email,
+              log.acao,
+              log.tabela,
+              log.registro_id,
+              JSON.stringify(log.diff_campos || ""),
+              JSON.stringify(log.dados_novos || "")
+            ].join(" ").toLowerCase();
+            if (!alvo.includes(termo)) return false;
+          }
+          return true;
+        });
+
+        if (!filtrados.length) {
+          els.tbodyAuditoriaProdutos.innerHTML = `
+            <tr><td colspan="5" style="color: var(--muted);">Nenhum registro de auditoria encontrado para o filtro selecionado.</td></tr>
+          `;
+          return;
+        }
+
+        els.tbodyAuditoriaProdutos.innerHTML = filtrados.map((log) => {
+          const acaoUpper = String(log.acao || "ATUALIZAR").toUpperCase();
+          const badgeCls = acaoUpper === "EXCLUIR" ? "badge-warn" : "badge-ok";
+          return `
+            <tr>
+              <td style="white-space:nowrap;">${esc(fmtDataHora(log.criado_em || log.created_at))}</td>
+              <td>${esc(log.usuario_email || "Usuário autenticado")}</td>
+              <td><span class="badge ${badgeCls}">${esc(acaoUpper)}</span></td>
+              <td>
+                <strong>${esc(log.tabela || "—")}</strong>
+                ${log.registro_id ? `<span class="sub-valor">ID: ${esc(log.registro_id)}</span>` : ""}
+              </td>
+              <td>${renderizarDiffAuditoria(log)}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      async function carregarAuditoriaProdutos() {
+        if (!sessaoAtiva || typeof core.buscarLogsAuditoria !== "function") return;
+        setMsg(els.msgAuditoria, "");
+        try {
+          const logs = await core.buscarLogsAuditoria(sessaoAtiva, { limite: 120 });
+          logsAuditoriaCache = Array.isArray(logs) ? logs : [];
+          renderizarTabelaAuditoria();
+        } catch (err) {
+          setMsg(els.msgAuditoria, `Erro ao carregar log de auditoria no Supabase: ${err.message}`, "msg-err");
+          renderizarTabelaAuditoria();
+        }
+      }
+
+      if (els.btnAtualizarAuditoria) {
+        els.btnAtualizarAuditoria.addEventListener("click", carregarAuditoriaProdutos);
+      }
+      if (els.filtroAuditAcao) {
+        els.filtroAuditAcao.addEventListener("change", renderizarTabelaAuditoria);
+      }
+      if (els.filtroAuditBusca) {
+        els.filtroAuditBusca.addEventListener("input", renderizarTabelaAuditoria);
       }
 
       // --- LÓGICA DE PEDIDOS DE NF (CRM -> PCP -> EMISSOR SEBRAE) ---
@@ -1211,7 +1444,7 @@
           if (primeiraPendente) {
             carregarPedidoNaFichaPcp(primeiraPendente.id);
           } else {
-            prepararNovaFichaNfPcp();
+            prepararNovaFichaNfPcp(false);
           }
         } else {
           renderizarItensFichaPcp();
@@ -1604,13 +1837,24 @@
         persistirPedidoAtualNoCache(atual);
       }
 
-      function removerItemNaFichaPcp(idx) {
+      async function removerItemNaFichaPcp(idx) {
         const atual = coletarFichaAtualPcp();
         const lista = Array.isArray(atual.itens) ? [...atual.itens] : [];
         if (idx >= 0 && idx < lista.length) {
+          const itemRemovido = lista[idx];
           lista.splice(idx, 1);
+          const antes = { pedido: atual.numero_pedido, item_removido: itemRemovido };
           atual.itens = lista;
+          const depois = { pedido: atual.numero_pedido, qtd_itens_restantes: lista.length };
           persistirPedidoAtualNoCache(atual);
+          await gravarAuditoriaSupabase({
+            acao: "EXCLUIR",
+            tabela: "ficha_nf_itens (produtos.html)",
+            registroId: atual.id,
+            dadosAnteriores: antes,
+            dadosNovos: depois
+          });
+          await carregarAuditoriaProdutos();
         }
       }
 
@@ -1640,7 +1884,7 @@
         renderizarItensFichaPcp();
       }
 
-      function prepararNovaFichaNfPcp() {
+      async function prepararNovaFichaNfPcp(registrarLog = true) {
         const novoId = `loc_nf_${Date.now()}`;
         const seq = String(pedidosNfCache.length + 1).padStart(3, "0");
         const ano = new Date().getFullYear();
@@ -1659,6 +1903,35 @@
         renderizarListasNotasNf();
         renderizarRelatorioNf();
         setMsg(els.msgNotasNf, "Nova ficha de NF criada com campos vazios para preenchimento e exportação ao Sebrae.", "msg-ok");
+
+        if (registrarLog) {
+          await gravarAuditoriaSupabase({
+            acao: "CRIAR",
+            tabela: "ficha_nf (produtos.html)",
+            registroId: novo.id,
+            dadosAnteriores: null,
+            dadosNovos: {
+              numero_pedido: novo.numero_pedido,
+              tipo_documento: novo.tipo_documento,
+              status_nf: novo.status_nf
+            }
+          });
+          await carregarAuditoriaProdutos();
+        }
+      }
+
+      function resumoPedidoParaLog(ped) {
+        if (!ped) return null;
+        return {
+          numero_pedido: ped.numero_pedido,
+          cliente_nome: ped.cliente_nome,
+          cpf_cnpj: ped.cpf_cnpj,
+          status_nf: ped.status_nf,
+          chave_nf: ped.chave_nf,
+          valor_total: Number(ped.valor_total || 0),
+          qtd_itens: Array.isArray(ped.itens) ? ped.itens.length : 0,
+          ncms: Array.isArray(ped.itens) ? ped.itens.map(i => i.ncm).filter(Boolean).join(", ") : ""
+        };
       }
 
       function coletarFichaAtualPcp(forcarEmitida = null) {
@@ -1865,18 +2138,36 @@
       }
 
       if (els.btnSalvarFichaNfPcp) {
-        els.btnSalvarFichaNfPcp.addEventListener("click", () => {
+        els.btnSalvarFichaNfPcp.addEventListener("click", async () => {
+          const anterior = pedidosNfCache.find(p => String(p.id) === String(pedidoNfSelecionadoId));
           const atualizado = coletarFichaAtualPcp();
           persistirPedidoAtualNoCache(atualizado);
           setMsg(els.msgNotasNf, `Ficha ${atualizado.numero_pedido} salva com NCM e dados atualizados.`, "msg-ok");
+          await gravarAuditoriaSupabase({
+            acao: "ATUALIZAR",
+            tabela: "ficha_nf (produtos.html)",
+            registroId: atualizado.id,
+            dadosAnteriores: resumoPedidoParaLog(anterior),
+            dadosNovos: resumoPedidoParaLog(atualizado)
+          });
+          await carregarAuditoriaProdutos();
         });
       }
 
       if (els.btnMarcarComoEmitidaPcp) {
-        els.btnMarcarComoEmitidaPcp.addEventListener("click", () => {
+        els.btnMarcarComoEmitidaPcp.addEventListener("click", async () => {
+          const anterior = pedidosNfCache.find(p => String(p.id) === String(pedidoNfSelecionadoId));
           const emitida = coletarFichaAtualPcp(true);
           persistirPedidoAtualNoCache(emitida);
           setMsg(els.msgNotasNf, `Pedido ${emitida.numero_pedido} marcado como NF Emitida e movido para o histórico (oculto por padrão).`, "msg-ok");
+          await gravarAuditoriaSupabase({
+            acao: "ATUALIZAR",
+            tabela: "ficha_nf (produtos.html)",
+            registroId: emitida.id,
+            dadosAnteriores: resumoPedidoParaLog(anterior),
+            dadosNovos: resumoPedidoParaLog(emitida)
+          });
+          await carregarAuditoriaProdutos();
         });
       }
 
@@ -1893,7 +2184,7 @@
       }
 
       if (els.btnNovaFichaNfPcp) {
-        els.btnNovaFichaNfPcp.addEventListener("click", prepararNovaFichaNfPcp);
+        els.btnNovaFichaNfPcp.addEventListener("click", () => prepararNovaFichaNfPcp(true));
       }
 
       if (els.btnAlternarHistoricoNf) {
@@ -1929,10 +2220,18 @@
         } else if (acao === "sebrae") {
           copiarDadosParaSebraePorId(id);
         } else if (acao === "emitir") {
+          const anterior = pedidosNfCache.find(p => String(p.id) === String(id));
           carregarPedidoNaFichaPcp(id);
           const emitida = coletarFichaAtualPcp(true);
           persistirPedidoAtualNoCache(emitida);
           setMsg(els.msgNotasNf, `Pedido ${emitida.numero_pedido} marcado como NF Emitida e ocultado da fila padrão.`, "msg-ok");
+          gravarAuditoriaSupabase({
+            acao: "ATUALIZAR",
+            tabela: "ficha_nf (produtos.html)",
+            registroId: emitida.id,
+            dadosAnteriores: resumoPedidoParaLog(anterior),
+            dadosNovos: resumoPedidoParaLog(emitida)
+          }).then(carregarAuditoriaProdutos);
         }
       }
 
@@ -1974,7 +2273,6 @@
       }
 
       function montarLinhaProdutos() {
-        // Mostra todos os produtos de pcp_produtos, priorizando os que possuem ficha técnica sem ocultar nenhum
         const ordenados = [...produtosCache].sort((a, b) => {
           const aTemFt = fichasCache.some((ft) => ft.produto_id === a.id) ? 0 : 1;
           const bTemFt = fichasCache.some((ft) => ft.produto_id === b.id) ? 0 : 1;
@@ -2112,6 +2410,8 @@
           setMsg(els.msgProdutos, `Erro ao carregar produtos da linha: ${err.message}`, "msg-err");
           renderTabela();
         }
+
+        await carregarAuditoriaProdutos();
       }
 
       async function salvarItemLinha(id) {
@@ -2119,6 +2419,14 @@
         const row = els.tbodyProdutos.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
         const atual = itensLinhaCache.find((x) => x.id === id);
         if (!row || !atual) return;
+
+        const dadosAnteriores = {
+          sku: atual.sku,
+          nome: atual.nome,
+          linha: atual.linha,
+          preco_venda: Number(atual.preco_venda || 0),
+          kits_display: Number(atual.kitsDisplay || 1)
+        };
 
         const novoPrecoDisplay = Number(row.querySelector('[data-campo="preco_venda"]')?.value || 0);
         const novaLinha = row.querySelector('[data-campo="linha"]')?.value.trim() || "Isopro";
@@ -2133,10 +2441,27 @@
         };
 
         await core.atualizarRegistroPcp(sessaoAtiva, "pcp_produtos", id, payload);
+
+        const dadosNovos = {
+          sku: atual.sku,
+          nome: atual.nome,
+          linha: novaLinha,
+          preco_venda: novoPrecoDisplay,
+          kits_display: novaQtdKits
+        };
+
         atual.preco_venda = novoPrecoDisplay;
         atual.linha = novaLinha;
         atual.kitsDisplay = novaQtdKits;
         atual.observacoes = novaObs;
+
+        await gravarAuditoriaSupabase({
+          acao: "ATUALIZAR",
+          tabela: "pcp_produtos",
+          registroId: id,
+          dadosAnteriores,
+          dadosNovos
+        });
       }
 
       if (els.tbodyProdutos) {
@@ -2155,6 +2480,7 @@
 
           try {
             await salvarItemLinha(id);
+            await carregarAuditoriaProdutos();
             setMsg(els.msgProdutos, "Preço por display e quantidade de kits gravados em pcp_produtos.", "msg-ok");
           } catch (err) {
             setMsg(els.msgProdutos, `Erro ao gravar: ${err.message}`, "msg-err");
@@ -2171,6 +2497,7 @@
             for (const item of itensLinhaCache) {
               await salvarItemLinha(item.id);
             }
+            await carregarAuditoriaProdutos();
             setMsg(els.msgProdutos, "Todos os preços por display e quantidades de kits foram gravados com sucesso.", "msg-ok");
           } catch (err) {
             setMsg(els.msgProdutos, `Erro ao gravar linha: ${err.message}`, "msg-err");
