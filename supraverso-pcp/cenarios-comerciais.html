@@ -422,12 +422,80 @@
       color: var(--text);
     }
 
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--surface-2);
+    }
+
+    .badge-ok {
+      background: rgba(22, 163, 74, 0.2);
+      color: #86efac;
+    }
+
+    body.light-theme .badge-ok {
+      background: rgba(22, 163, 74, 0.14);
+      color: #15803d;
+    }
+
+    .badge-warn {
+      background: rgba(217, 119, 6, 0.22);
+      color: #fcd34d;
+    }
+
+    body.light-theme .badge-warn {
+      background: rgba(217, 119, 6, 0.15);
+      color: #b45309;
+    }
+
+    .audit-filtros {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: end;
+    }
+
+    .audit-filtros label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .audit-filtros input,
+    .audit-filtros select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      font-family: inherit;
+    }
+
+    .diff-chip {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin: 2px 2px 0 0;
+      white-space: normal;
+    }
+
     .hidden {
       display: none !important;
     }
   </style>
 </head>
-<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/">
+<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/" data-pcp-page="cenarios-comerciais.html">
   <script src="config.js" onerror="void(0)"></script>
   <script src="pcp-core.js" onerror="void(0)"></script>
 
@@ -630,6 +698,47 @@
           </table>
         </div>
       </section>
+
+      <!-- LOG DE MODIFICAÇÕES: QUEM MODIFICOU O QUÊ -->
+      <section class="card" id="secaoLogModificacoes">
+        <div class="sec-banner-navy">
+          <span>LOG DE AUDITORIA — QUEM MODIFICOU O QUÊ (COM-001 CENÁRIOS COMERCIAIS)</span>
+          <button type="button" class="btn" id="btnAtualizarLog">Atualizar Log</button>
+        </div>
+        <div class="card-body">
+          <div class="audit-filtros">
+            <div>
+              <label for="filtroLogUsuario">Usuário / Responsável</label>
+              <input type="text" id="filtroLogUsuario" placeholder="Ex.: e-mail ou ID" />
+            </div>
+            <div>
+              <label for="filtroLogAcao">Ação</label>
+              <select id="filtroLogAcao">
+                <option value="">Todas as ações</option>
+                <option value="ATUALIZAR">ATUALIZAR</option>
+                <option value="SINCRONIZAR">SINCRONIZAR</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data / Hora</th>
+                  <th>Quem Modificou</th>
+                  <th>Ação</th>
+                  <th>Escopo / Linha</th>
+                  <th>O Que Foi Modificado</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyLogAuditoria">
+                <tr><td colspan="5" style="color: var(--muted);">Nenhuma modificação registrada no COM-001.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </section>
   </main>
 
@@ -660,6 +769,10 @@
       const btnSincronizarBanco = document.getElementById("btnSincronizarBanco");
       const capMensal5ml = document.getElementById("capMensal5ml");
       const statusSync = document.getElementById("statusSync");
+      const btnAtualizarLog = document.getElementById("btnAtualizarLog");
+      const filtroLogUsuario = document.getElementById("filtroLogUsuario");
+      const filtroLogAcao = document.getElementById("filtroLogAcao");
+      const tbodyLogAuditoria = document.getElementById("tbodyLogAuditoria");
 
       function lerTema() {
         try {
@@ -688,6 +801,81 @@
           aplicarTema(proximo);
         });
       }
+
+      function escaparHtmlSeguro(v) {
+        if (typeof core.escaparHtml === "function") return core.escaparHtml(v);
+        return String(v ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function formatarDataHoraLog(isoStr) {
+        if (!isoStr) return "—";
+        const dt = new Date(isoStr);
+        if (Number.isNaN(dt.getTime())) return String(isoStr);
+        return dt.toLocaleString("pt-BR");
+      }
+
+      function descreverAlteracoes(log) {
+        const diff = log.alteracoes && typeof log.alteracoes === "object" ? log.alteracoes : {};
+        const chaves = Object.keys(diff);
+        if (chaves.length) {
+          return chaves.map((campo) => {
+            const deVal = diff[campo]?.antes;
+            const paraVal = diff[campo]?.depois;
+            const deStr = typeof deVal === "object" ? JSON.stringify(deVal) : String(deVal ?? "—");
+            const paraStr = typeof paraVal === "object" ? JSON.stringify(paraVal) : String(paraVal ?? "—");
+            return `<span class="diff-chip"><strong>${escaparHtmlSeguro(campo)}</strong>: ${escaparHtmlSeguro(deStr)} → <strong>${escaparHtmlSeguro(paraStr)}</strong></span>`;
+          }).join(" ");
+        }
+        return `<span>${escaparHtmlSeguro(log.resumo || log.acao || "Alteração no COM-001")}</span>`;
+      }
+
+      async function renderizarLogAuditoria() {
+        if (!tbodyLogAuditoria || typeof core.buscarLogsAuditoria !== "function") return;
+        const sessao = sessaoAtiva || (typeof core.lerSessaoSupabaseSalva === "function" ? core.lerSessaoSupabaseSalva() : null);
+        if (!sessao) {
+          tbodyLogAuditoria.innerHTML = `<tr><td colspan="5" style="color: var(--muted);">Autentique-se para visualizar o log de modificações.</td></tr>`;
+          return;
+        }
+
+        const filtros = {
+          usuario: (filtroLogUsuario?.value || "").trim(),
+          tabela: "pcp_cenarios_comerciais"
+        };
+        const acaoFiltro = (filtroLogAcao?.value || "").trim().toUpperCase();
+
+        let logs = await core.buscarLogsAuditoria(sessao, filtros);
+        if (acaoFiltro) {
+          logs = logs.filter((l) => String(l.acao || "").toUpperCase() === acaoFiltro);
+        }
+
+        if (!logs.length) {
+          tbodyLogAuditoria.innerHTML = `
+            <tr><td colspan="5" style="color: var(--muted);">Nenhuma modificação registrada no COM-001.</td></tr>
+          `;
+          return;
+        }
+
+        tbodyLogAuditoria.innerHTML = logs.slice(0, 60).map((l) => {
+          const badgeCls = l.acao === "EXCLUIR" ? "badge-warn" : "badge-ok";
+          return `
+            <tr>
+              <td>${escaparHtmlSeguro(formatarDataHoraLog(l.criado_em))}</td>
+              <td><strong>${escaparHtmlSeguro(l.usuario_email || "desconhecido")}</strong></td>
+              <td><span class="badge ${badgeCls}">${escaparHtmlSeguro(l.acao || "ATUALIZAR")}</span></td>
+              <td>${escaparHtmlSeguro(l.registro_id || "com_001_v3")}</td>
+              <td style="white-space: normal;">${descreverAlteracoes(l)}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      if (btnAtualizarLog) btnAtualizarLog.addEventListener("click", renderizarLogAuditoria);
+      if (filtroLogUsuario) filtroLogUsuario.addEventListener("input", renderizarLogAuditoria);
+      if (filtroLogAcao) filtroLogAcao.addEventListener("change", renderizarLogAuditoria);
 
       function salvarCacheCampos(url, anonKey, email) {
         const finalUrl = (url || "").trim() || DEFAULT_SB_URL;
@@ -976,8 +1164,37 @@
         }
       } catch (_) {}
 
+      let ultimoSnapshotCom = {
+        cap5ml: estado.cap5ml,
+        qtds: Object.fromEntries(estado.linhas.map((l) => [l.id, l.qtdPorConjunto]))
+      };
+
       function salvar() {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(estado)); } catch (_) {}
+      }
+
+      let logDebounceTimer = null;
+      function registrarLogComDebounced(acao, registroId, resumo, snapshotAntes, snapshotDepois) {
+        const sessao = sessaoAtiva || (typeof core.lerSessaoSupabaseSalva === "function" ? core.lerSessaoSupabaseSalva() : null);
+        if (!sessao || typeof core.registrarLogModificacao !== "function") return;
+
+        clearTimeout(logDebounceTimer);
+        logDebounceTimer = setTimeout(async () => {
+          const diff = typeof core.calcularDiffCampos === "function"
+            ? core.calcularDiffCampos(snapshotAntes || {}, snapshotDepois || {})
+            : {};
+          await core.registrarLogModificacao(sessao, {
+            tabela: "pcp_cenarios_comerciais",
+            registro_id: registroId || "com_001_v3",
+            acao: acao || "ATUALIZAR",
+            pagina: "cenarios-comerciais.html",
+            dados_anteriores: snapshotAntes || null,
+            dados_novos: snapshotDepois || null,
+            alteracoes: diff,
+            resumo: resumo || "Parâmetros do COM-001 alterados"
+          });
+          await renderizarLogAuditoria();
+        }, 450);
       }
 
       function fmtBrl(v, dec = 2) {
@@ -1018,7 +1235,7 @@
         return soma > 0 ? Number(soma.toFixed(4)) : null;
       }
 
-      async function sincronizarComBanco() {
+      async function sincronizarComBanco(registrarAuditoria = false) {
         if (!sessaoAtiva || typeof core.buscarTabelaPcp !== "function") {
           if (statusSync) statusSync.textContent = "Base local ativa. Itens pendentes destacados em amarelo.";
           return;
@@ -1078,11 +1295,23 @@
           if (pcpSessaoInfo) {
             pcpSessaoInfo.textContent = `15 Páginas • ${seg.motivo} • Usuário: ${sessaoAtiva.email || "Ativo"} • ${atualizados} SKU(s) sincronizado(s)`;
           }
+
+          if (registrarAuditoria && typeof core.registrarLogModificacao === "function") {
+            await core.registrarLogModificacao(sessaoAtiva, {
+              tabela: "pcp_cenarios_comerciais",
+              registro_id: "com_001_v3",
+              acao: "SINCRONIZAR",
+              pagina: "cenarios-comerciais.html",
+              dados_novos: { skus_sincronizados: atualizados, cap5ml: estado.cap5ml },
+              resumo: `Sincronização com Supabase concluída (${atualizados} SKU(s))`
+            });
+          }
         } catch (err) {
           if (statusSync) {
             statusSync.textContent = `Aviso na sincronização (${err.message}). Valores locais mantidos e pendências em amarelo.`;
           }
         }
+        await renderizarLogAuditoria();
       }
 
       function calcularConjunto(l) {
@@ -1239,7 +1468,7 @@
         salvar();
       }
 
-      function liberarConteudoCom(cfg) {
+      async function liberarConteudoCom(cfg) {
         sessaoAtiva = cfg;
         const seg = verificarSegurancaPagina();
         if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(true);
@@ -1251,7 +1480,7 @@
         }
         if (capMensal5ml) capMensal5ml.value = String(estado.cap5ml);
         render();
-        sincronizarComBanco();
+        await sincronizarComBanco(false);
       }
 
       if (sbUrl) sbUrl.addEventListener("change", () => salvarCacheCampos(sbUrl.value, sbAnonKey ? sbAnonKey.value : "", sbEmail ? sbEmail.value : ""));
@@ -1298,7 +1527,7 @@
             }
 
             if (lockMsg) lockMsg.textContent = "";
-            liberarConteudoCom(authCfg);
+            await liberarConteudoCom(authCfg);
           } catch (err) {
             if (lockMsg) {
               lockMsg.textContent = err.message || "Não foi possível liberar o COM-001.";
@@ -1311,28 +1540,49 @@
       document.addEventListener("input", (e) => {
         const inp = e.target.closest("[data-qtd-linha]");
         if (inp) {
+          const antes = { ...ultimoSnapshotCom };
           const linha = estado.linhas.find((x) => x.id === inp.dataset.qtdLinha);
           if (linha) {
             linha.qtdPorConjunto = Math.max(1, Number(inp.value || 1));
             render();
+            const depois = {
+              cap5ml: estado.cap5ml,
+              qtds: Object.fromEntries(estado.linhas.map((l) => [l.id, l.qtdPorConjunto]))
+            };
+            ultimoSnapshotCom = depois;
+            registrarLogComDebounced("ATUALIZAR", linha.id, `Qtd./conjunto alterada em ${linha.nome}`, antes, depois);
           }
           return;
         }
         if (e.target.id === "capMensal5ml") {
+          const antes = { ...ultimoSnapshotCom };
           render();
+          const depois = {
+            cap5ml: estado.cap5ml,
+            qtds: Object.fromEntries(estado.linhas.map((l) => [l.id, l.qtdPorConjunto]))
+          };
+          ultimoSnapshotCom = depois;
+          registrarLogComDebounced("ATUALIZAR", "capacidade_5ml", "Capacidade mensal (kits) 5ml alterada", antes, depois);
         }
       });
 
       if (btnSincronizarBanco) {
-        btnSincronizarBanco.addEventListener("click", sincronizarComBanco);
+        btnSincronizarBanco.addEventListener("click", () => sincronizarComBanco(true));
       }
 
       if (btnRestaurarCom) {
-        btnRestaurarCom.addEventListener("click", () => {
+        btnRestaurarCom.addEventListener("click", async () => {
+          const antes = { ...ultimoSnapshotCom };
           estado = JSON.parse(JSON.stringify(dadosPadrao));
           if (capMensal5ml) capMensal5ml.value = String(estado.cap5ml);
           render();
-          sincronizarComBanco();
+          const depois = {
+            cap5ml: estado.cap5ml,
+            qtds: Object.fromEntries(estado.linhas.map((l) => [l.id, l.qtdPorConjunto]))
+          };
+          ultimoSnapshotCom = depois;
+          registrarLogComDebounced("ATUALIZAR", "com_001_v3", "Valores do COM-001 restaurados ao padrão", antes, depois);
+          await sincronizarComBanco(false);
         });
       }
 
