@@ -361,6 +361,30 @@
       color: #422006;
     }
 
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--surface-2);
+    }
+
+    .badge-ok {
+      background: rgba(22, 163, 74, 0.18);
+      color: #86efac;
+    }
+
+    .badge-warn {
+      background: rgba(217, 119, 6, 0.20);
+      color: #fcd34d;
+    }
+
+    .badge-alerta {
+      background: rgba(220, 38, 38, 0.18);
+      color: #fca5a5;
+    }
+
     .badge-amarelo {
       display: inline-block;
       padding: 2px 7px;
@@ -374,6 +398,44 @@
 
     body.light-theme .badge-amarelo {
       color: #854d0e;
+    }
+
+    .diff-chip {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin: 2px 2px 0 0;
+    }
+
+    .audit-filtros {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: end;
+    }
+
+    .audit-filtros label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .audit-filtros input,
+    .audit-filtros select {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      font-family: inherit;
     }
 
     .guia-grid {
@@ -415,7 +477,7 @@
     }
   </style>
 </head>
-<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/">
+<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/" data-pcp-page="custos-compras-fin-001.html">
   <script src="config.js" onerror="void(0)"></script>
   <script src="pcp-core.js" onerror="void(0)"></script>
 
@@ -683,6 +745,47 @@
         </div>
       </section>
 
+      <!-- LOG DE AUDITORIA NO SERVIDOR (pcp_audit_log) -->
+      <section class="card" id="secaoLogAuditoriaFin">
+        <div class="sec-banner-navy">
+          <span>LOG DE AUDITORIA — QUEM MODIFICOU O QUÊ (FIN-001 / SERVIDOR SUPABASE)</span>
+          <button type="button" class="btn" id="btnAtualizarLogFin">Atualizar Log</button>
+        </div>
+        <div class="card-body">
+          <div class="audit-filtros">
+            <div>
+              <label for="filtroLogUsuarioFin">Usuário / Responsável</label>
+              <input type="text" id="filtroLogUsuarioFin" placeholder="Ex.: e-mail ou ID" />
+            </div>
+            <div>
+              <label for="filtroLogAcaoFin">Ação</label>
+              <select id="filtroLogAcaoFin">
+                <option value="">Todas as ações</option>
+                <option value="CRIAR">CRIAR</option>
+                <option value="ATUALIZAR">ATUALIZAR</option>
+                <option value="EXCLUIR">EXCLUIR</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data / Hora</th>
+                  <th>Quem Modificou</th>
+                  <th>Ação</th>
+                  <th>Tabela / Registro</th>
+                  <th>O Que Foi Modificado</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyLogFin">
+                <tr><td colspan="5" style="color:var(--muted);">Carregando log do servidor...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- GUIA DE PREENCHIMENTO -->
       <section class="card">
         <div class="sec-banner-navy">
@@ -734,6 +837,10 @@
       const pcpSessaoInfo = document.getElementById("pcpSessaoInfo");
       const msgCmp = document.getElementById("msgCmp");
       const msgAtv = document.getElementById("msgAtv");
+      const btnAtualizarLog = document.getElementById("btnAtualizarLogFin");
+      const filtroLogUsuario = document.getElementById("filtroLogUsuarioFin");
+      const filtroLogAcao = document.getElementById("filtroLogAcaoFin");
+      const tbodyLog = document.getElementById("tbodyLogFin");
 
       function lerTema() {
         try {
@@ -902,6 +1009,77 @@
         return String(v ?? "").replace(/[&<>"']/g, (m) => ({
           "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
         }[m]));
+      }
+
+      function formatarDataHoraLog(isoStr) {
+        if (!isoStr) return "—";
+        const dt = new Date(isoStr);
+        if (Number.isNaN(dt.getTime())) return String(isoStr);
+        return dt.toLocaleString("pt-BR");
+      }
+
+      function descreverAlteracoes(log) {
+        const diff = log.alteracoes && typeof log.alteracoes === "object" ? log.alteracoes : {};
+        const chaves = Object.keys(diff);
+        if (chaves.length) {
+          return chaves.map((campo) => {
+            const deVal = diff[campo]?.antes;
+            const paraVal = diff[campo]?.depois;
+            const deStr = typeof deVal === "object" ? JSON.stringify(deVal) : String(deVal ?? "—");
+            const paraStr = typeof paraVal === "object" ? JSON.stringify(paraVal) : String(paraVal ?? "—");
+            return `<span class="diff-chip"><strong>${esc(campo)}</strong>: ${esc(deStr)} → <strong>${esc(paraStr)}</strong></span>`;
+          }).join(" ");
+        }
+        return `<span>${esc(log.resumo || log.acao || "Alteração registrada")}</span>`;
+      }
+
+      async function registrarAuditoriaServidor(tabela, registroId, acao, dadosAnteriores, dadosNovos, resumo) {
+        if (!sessaoAtiva || typeof core.registrarLogModificacao !== "function") return;
+        const diff = typeof core.calcularDiffCampos === "function"
+          ? core.calcularDiffCampos(dadosAnteriores || {}, dadosNovos || {})
+          : {};
+        await core.registrarLogModificacao(sessaoAtiva, {
+          tabela,
+          registro_id: registroId || "",
+          acao,
+          pagina: "custos-compras-fin-001.html",
+          dados_anteriores: dadosAnteriores || null,
+          dados_novos: dadosNovos || null,
+          alteracoes: diff,
+          resumo
+        });
+        await renderizarLogServidor();
+      }
+
+      async function renderizarLogServidor() {
+        if (!sessaoAtiva || !tbodyLog || typeof core.buscarLogsAuditoria !== "function") return;
+        const filtros = {
+          usuario: (filtroLogUsuario?.value || "").trim(),
+          tabela: TABELA_ATIVOS,
+          acao: (filtroLogAcao?.value || "").trim()
+        };
+
+        try {
+          const logs = await core.buscarLogsAuditoria(sessaoAtiva, filtros);
+          if (!logs.length) {
+            tbodyLog.innerHTML = `<tr><td colspan="5" style="color:var(--muted);">Nenhuma alteração registrada no servidor para FIN-001.</td></tr>`;
+            return;
+          }
+          tbodyLog.innerHTML = logs.slice(0, 60).map((l) => {
+            const cls = l.acao === "EXCLUIR" ? "badge-alerta" : (l.acao === "CRIAR" ? "badge-ok" : "badge-warn");
+            return `
+              <tr>
+                <td>${esc(formatarDataHoraLog(l.criado_em))}</td>
+                <td><strong>${esc(l.usuario_email || "desconhecido")}</strong></td>
+                <td><span class="badge ${cls}">${esc(l.acao || "ATUALIZAR")}</span></td>
+                <td><strong>${esc(l.tabela || TABELA_ATIVOS)}</strong><br><span style="color:var(--muted);font-size:11px;">${esc(l.registro_id || "")}</span></td>
+                <td>${descreverAlteracoes(l)}</td>
+              </tr>
+            `;
+          }).join("");
+        } catch (err) {
+          tbodyLog.innerHTML = `<tr><td colspan="5" class="msg-err">Erro ao consultar log no servidor: ${esc(err.message)}</td></tr>`;
+        }
       }
 
       function salvarLocal() {
@@ -1136,8 +1314,9 @@
           }
 
           render();
+          await renderizarLogServidor();
           if (pcpSessaoInfo) {
-            pcpSessaoInfo.textContent = `${seg.motivo} • Usuário: ${sessaoAtiva.email || "Ativo"} • ${estado.compras.length} insumo(s) • ${estado.ativos.length} ativo(s)/passivo(s) • ${(prodsRows || []).length} produto(s)`;
+            pcpSessaoInfo.textContent = `${seg.motivo} • Usuário: ${sessaoAtiva.email || "Ativo"} • ${estado.compras.length} insumo(s) • ${estado.ativos.length} ativo(s)/passivo(s) • pcp_audit_log`;
           }
         } catch (_) {}
       }
@@ -1250,22 +1429,24 @@
             uso: document.getElementById("atvUso").value.trim()
           };
 
+          const payloadAtivo = {
+            nome: novoAtivo.nome,
+            data_aquisicao: novoAtivo.data,
+            nf_doc: novoAtivo.nf,
+            fornecedor: novoAtivo.fornecedor,
+            valor_aquisicao: novoAtivo.valor,
+            vida_util_meses: novoAtivo.vida,
+            uso_processo: novoAtivo.uso
+          };
+
           if (sessaoAtiva && typeof core.inserirRegistroPcp === "function") {
             msgAtv.textContent = "Gravando ativo/passivo no Supabase...";
             msgAtv.className = "msg";
             try {
-              const inserido = await core.inserirRegistroPcp(sessaoAtiva, TABELA_ATIVOS, {
-                nome: novoAtivo.nome,
-                data_aquisicao: novoAtivo.data,
-                nf_doc: novoAtivo.nf,
-                fornecedor: novoAtivo.fornecedor,
-                valor_aquisicao: novoAtivo.valor,
-                vida_util_meses: novoAtivo.vida,
-                uso_processo: novoAtivo.uso
-              });
-              if (Array.isArray(inserido) && inserido[0] && inserido[0].id) {
-                novoAtivo.id = inserido[0].id;
-              }
+              const inserido = await core.inserirRegistroPcp(sessaoAtiva, TABELA_ATIVOS, payloadAtivo);
+              const idCriado = Array.isArray(inserido) && inserido[0] && inserido[0].id ? inserido[0].id : novoAtivo.id;
+              novoAtivo.id = idCriado;
+              await registrarAuditoriaServidor(TABELA_ATIVOS, idCriado, "CRIAR", null, payloadAtivo, `Ativo/passivo criado — ${novoAtivo.nome} (R$ ${novoAtivo.valor.toFixed(2)})`);
               msgAtv.textContent = `Ativo/passivo "${novoAtivo.nome}" salvo em ${TABELA_ATIVOS}.`;
               msgAtv.className = "msg msg-ok";
             } catch (err) {
@@ -1293,10 +1474,14 @@
         const delAtv = e.target.closest("[data-del-atv]");
         if (delAtv) {
           const id = delAtv.dataset.delAtv;
+          const itemAnterior = estado.ativos.find((a) => a.id === id) || null;
           estado.ativos = estado.ativos.filter((a) => a.id !== id);
           render();
           if (sessaoAtiva && typeof core.excluirRegistroPcp === "function" && id && !id.startsWith("a-")) {
-            try { await core.excluirRegistroPcp(sessaoAtiva, TABELA_ATIVOS, id); } catch (_) {}
+            try {
+              await core.excluirRegistroPcp(sessaoAtiva, TABELA_ATIVOS, id);
+              await registrarAuditoriaServidor(TABELA_ATIVOS, id, "EXCLUIR", itemAnterior, null, `Ativo/passivo excluído — ${itemAnterior?.nome || id}`);
+            } catch (_) {}
           }
         }
       });
@@ -1308,6 +1493,10 @@
       if (btnAtualizarBanco) {
         btnAtualizarBanco.addEventListener("click", carregarDadosBanco);
       }
+
+      if (btnAtualizarLog) btnAtualizarLog.addEventListener("click", renderizarLogServidor);
+      if (filtroLogUsuario) filtroLogUsuario.addEventListener("input", renderizarLogServidor);
+      if (filtroLogAcao) filtroLogAcao.addEventListener("change", renderizarLogServidor);
 
       if (btnRestaurarDados) {
         btnRestaurarDados.addEventListener("click", () => {
