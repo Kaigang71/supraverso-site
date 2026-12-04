@@ -57,7 +57,7 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
-.topbar {
+    .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
       padding: 12px 20px;
@@ -271,6 +271,59 @@
       font-weight: 700;
     }
 
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .badge-ok { background: rgba(22, 163, 74, 0.18); color: #86efac; }
+    .badge-warn { background: rgba(217, 119, 6, 0.22); color: #fcd34d; }
+    .badge-alerta { background: rgba(220, 38, 38, 0.18); color: #fca5a5; }
+
+    .audit-filtros {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: end;
+    }
+
+    .audit-filtros label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .audit-filtros input,
+    .audit-filtros select {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      font-family: inherit;
+    }
+
+    .diff-chip {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin: 2px 2px 0 0;
+      white-space: normal;
+    }
+
     .msg {
       margin-top: 8px;
       font-size: 12px;
@@ -306,7 +359,7 @@
     }
   </style>
 </head>
-<body>
+<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/" data-pcp-page="reg-001-insumos.html">
   <script src="config.js" onerror="void(0)"></script>
   <script src="pcp-core.js"></script>
 
@@ -501,6 +554,56 @@
       </div>
     </section>
 
+    <!-- Log de Auditoria no Servidor (pcp_audit_log) -->
+    <section class="card" id="secaoLogAuditoriaReg001">
+      <div class="sec-banner">
+        <span>LOG DE AUDITORIA — QUEM MODIFICOU O QUÊ (REG-001 / SERVIDOR SUPABASE)</span>
+        <button type="button" class="btn" id="btnAtualizarLogReg001">Atualizar Log</button>
+      </div>
+      <div class="card-body">
+        <div class="audit-filtros">
+          <div>
+            <label for="filtroLogUsuarioReg001">Usuário / Responsável</label>
+            <input type="text" id="filtroLogUsuarioReg001" placeholder="Ex.: e-mail ou ID" />
+          </div>
+          <div>
+            <label for="filtroLogTabelaReg001">Tabela</label>
+            <select id="filtroLogTabelaReg001">
+              <option value="">pcp_custos_compras e pcp_estoque</option>
+              <option value="pcp_custos_compras">pcp_custos_compras</option>
+              <option value="pcp_estoque">pcp_estoque</option>
+            </select>
+          </div>
+          <div>
+            <label for="filtroLogAcaoReg001">Ação</label>
+            <select id="filtroLogAcaoReg001">
+              <option value="">Todas as ações</option>
+              <option value="CRIAR">CRIAR</option>
+              <option value="ATUALIZAR">ATUALIZAR</option>
+              <option value="EXCLUIR">EXCLUIR</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data / Hora</th>
+                <th>Quem Modificou</th>
+                <th>Ação</th>
+                <th>Tabela / Registro</th>
+                <th>O Que Foi Modificado</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyLogReg001">
+              <tr><td colspan="5" style="color: var(--muted);">Carregando log do servidor...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- Guia de preenchimento -->
     <section class="card">
       <div class="sec-banner">
@@ -516,8 +619,8 @@
           <div>Os campos em amarelo claro indicam o consumo/saída das demais etapas (preparação, fracionamento e OPs), que entrarão automaticamente quando avançarmos para essas telas e fichas técnicas.</div>
         </div>
         <div class="guia-row">
-          <strong>3. Responsável:</strong>
-          <div>Aceita qualquer nome digitado livremente (com sugestão de <code>Marcos</code> e <code>Operador</code>).</div>
+          <strong>3. Responsável e Auditoria:</strong>
+          <div>Aceita qualquer nome digitado livremente (com sugestão de <code>Marcos</code> e <code>Operador</code>) e registra toda criação, atualização ou exclusão direto na tabela <code>pcp_audit_log</code> no servidor Supabase.</div>
         </div>
       </div>
     </section>
@@ -526,8 +629,15 @@
   <script>
     (function () {
       const core = window.SupraversoPCP;
-      const sessaoAtiva = core.exigirAcessoPcp("index.html");
-      if (!sessaoAtiva) return;
+      const sessaoAtiva = typeof core.exigirAcessoPcp === "function"
+        ? core.exigirAcessoPcp("index.html")
+        : (typeof core.lerSessaoSupabaseSalva === "function" ? core.lerSessaoSupabaseSalva() : null);
+
+      if (!sessaoAtiva) {
+        if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
+        window.location.replace("index.html");
+        return;
+      }
 
       let comprasCache = [];
       let estoqueCache = [];
@@ -560,7 +670,12 @@
         movObs: document.getElementById("movObs"),
         msgMov: document.getElementById("msgMov"),
         tbodyMovs: document.getElementById("tbodyMovs"),
-        resumoContador: document.getElementById("resumoContador")
+        resumoContador: document.getElementById("resumoContador"),
+        btnAtualizarLogReg001: document.getElementById("btnAtualizarLogReg001"),
+        filtroLogUsuarioReg001: document.getElementById("filtroLogUsuarioReg001"),
+        filtroLogTabelaReg001: document.getElementById("filtroLogTabelaReg001"),
+        filtroLogAcaoReg001: document.getElementById("filtroLogAcaoReg001"),
+        tbodyLogReg001: document.getElementById("tbodyLogReg001")
       };
 
       function bloquear() {
@@ -578,6 +693,81 @@
 
       function fmtMoeda(v) {
         return Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function formatarDataHoraLog(isoStr) {
+        if (!isoStr) return "—";
+        const dt = new Date(isoStr);
+        if (Number.isNaN(dt.getTime())) return String(isoStr);
+        return dt.toLocaleString("pt-BR");
+      }
+
+      function descreverAlteracoes(log) {
+        const diff = log.alteracoes && typeof log.alteracoes === "object" ? log.alteracoes : {};
+        const chaves = Object.keys(diff);
+        if (chaves.length) {
+          return chaves.map((campo) => {
+            const deVal = diff[campo]?.antes;
+            const paraVal = diff[campo]?.depois;
+            const deStr = typeof deVal === "object" ? JSON.stringify(deVal) : String(deVal ?? "—");
+            const paraStr = typeof paraVal === "object" ? JSON.stringify(paraVal) : String(paraVal ?? "—");
+            return `<span class="diff-chip"><strong>${core.escaparHtml(campo)}</strong>: ${core.escaparHtml(deStr)} → <strong>${core.escaparHtml(paraStr)}</strong></span>`;
+          }).join(" ");
+        }
+        return `<span>${core.escaparHtml(log.resumo || log.acao || "Alteração registrada")}</span>`;
+      }
+
+      async function registrarAuditoriaServidor(tabela, registroId, acao, dadosAnteriores, dadosNovos, resumo) {
+        if (typeof core.registrarLogModificacao !== "function") return;
+        const diff = typeof core.calcularDiffCampos === "function"
+          ? core.calcularDiffCampos(dadosAnteriores || {}, dadosNovos || {})
+          : {};
+        await core.registrarLogModificacao(sessaoAtiva, {
+          tabela,
+          registro_id: registroId || "",
+          acao,
+          pagina: "reg-001-insumos.html",
+          dados_anteriores: dadosAnteriores || null,
+          dados_novos: dadosNovos || null,
+          alteracoes: diff,
+          resumo
+        });
+        await renderizarLogServidor();
+      }
+
+      async function renderizarLogServidor() {
+        if (!els.tbodyLogReg001 || typeof core.buscarLogsAuditoria !== "function") return;
+        const tabelaSel = (els.filtroLogTabelaReg001?.value || "").trim();
+        const filtros = {
+          usuario: (els.filtroLogUsuarioReg001?.value || "").trim(),
+          tabela: tabelaSel || undefined,
+          acao: (els.filtroLogAcaoReg001?.value || "").trim()
+        };
+
+        try {
+          let logs = await core.buscarLogsAuditoria(sessaoAtiva, filtros);
+          if (!tabelaSel) {
+            logs = logs.filter((l) => ["pcp_custos_compras", "pcp_estoque"].includes(String(l.tabela || "")));
+          }
+          if (!logs.length) {
+            els.tbodyLogReg001.innerHTML = `<tr><td colspan="5" style="color: var(--muted);">Nenhuma alteração registrada no servidor para REG-001.</td></tr>`;
+            return;
+          }
+          els.tbodyLogReg001.innerHTML = logs.slice(0, 60).map((l) => {
+            const cls = l.acao === "EXCLUIR" ? "badge-alerta" : (l.acao === "CRIAR" ? "badge-ok" : "badge-warn");
+            return `
+              <tr>
+                <td>${core.escaparHtml(formatarDataHoraLog(l.criado_em))}</td>
+                <td><strong>${core.escaparHtml(l.usuario_email || "desconhecido")}</strong></td>
+                <td><span class="badge ${cls}">${core.escaparHtml(l.acao || "ATUALIZAR")}</span></td>
+                <td><strong>${core.escaparHtml(l.tabela || "—")}</strong><br><span style="color:var(--muted);font-size:11px;">${core.escaparHtml(l.registro_id || "")}</span></td>
+                <td style="white-space: normal;">${descreverAlteracoes(l)}</td>
+              </tr>
+            `;
+          }).join("");
+        } catch (err) {
+          els.tbodyLogReg001.innerHTML = `<tr><td colspan="5" class="msg-err">Erro ao consultar log no servidor: ${core.escaparHtml(err.message)}</td></tr>`;
+        }
       }
 
       function extrairNf(obs) {
@@ -767,6 +957,7 @@
           comprasCache = Array.isArray(cmp) ? cmp : [];
           estoqueCache = Array.isArray(est) ? est : [];
           renderTabela();
+          await renderizarLogServidor();
         } catch (err) {
           els.tbodyMovs.innerHTML = `<tr><td colspan="15" class="msg-err">Erro ao carregar banco: ${core.escaparHtml(err.message)}</td></tr>`;
         }
@@ -775,6 +966,11 @@
       els.movMaterial.addEventListener("change", () => sincronizarCamposAutomaticos(true));
       els.movEntrada.addEventListener("input", () => sincronizarCamposAutomaticos(false));
       els.movSaida.addEventListener("input", () => sincronizarCamposAutomaticos(false));
+
+      if (els.btnAtualizarLogReg001) els.btnAtualizarLogReg001.addEventListener("click", renderizarLogServidor);
+      if (els.filtroLogUsuarioReg001) els.filtroLogUsuarioReg001.addEventListener("input", renderizarLogServidor);
+      if (els.filtroLogTabelaReg001) els.filtroLogTabelaReg001.addEventListener("change", renderizarLogServidor);
+      if (els.filtroLogAcaoReg001) els.filtroLogAcaoReg001.addEventListener("change", renderizarLogServidor);
 
       els.formNovoInsumo.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -788,24 +984,28 @@
         const custoUnit = Number(els.cadCustoUnit.value || 0);
         const hoje = new Date().toISOString().slice(0, 10);
 
+        const payloadCompra = {
+          data_referencia: hoje,
+          tipo_item: "Compra/Recebimento",
+          item_nome: nome,
+          item_codigo: codigo,
+          unidade: unid,
+          fornecedor_nome: fornecedor,
+          quantidade_comprada: 0,
+          valor_total: 0,
+          custo_unitario: custoUnit,
+          vigente: true,
+          observacoes: "Cadastro rápido REG-001"
+        };
+
         try {
-          await core.inserirRegistroPcp(sessaoAtiva, "pcp_custos_compras", {
-            data_referencia: hoje,
-            tipo_item: "Compra/Recebimento",
-            item_nome: nome,
-            item_codigo: codigo,
-            unidade: unid,
-            fornecedor_nome: fornecedor,
-            quantidade_comprada: 0,
-            valor_total: 0,
-            custo_unitario: custoUnit,
-            vigente: true,
-            observacoes: "Cadastro rápido REG-001"
-          });
+          const criadoCompra = await core.inserirRegistroPcp(sessaoAtiva, "pcp_custos_compras", payloadCompra);
+          const idCompra = Array.isArray(criadoCompra) ? criadoCompra[0]?.id : criadoCompra?.id;
+          await registrarAuditoriaServidor("pcp_custos_compras", idCompra || "", "CRIAR", null, payloadCompra, `Cadastro rápido de insumo: ${nome}`);
 
           const estExistente = estoqueCache.find((x) => (x.nome_item || "").toLowerCase() === nome.toLowerCase());
           if (!estExistente) {
-            await core.inserirRegistroPcp(sessaoAtiva, "pcp_estoque", {
+            const payloadEst = {
               codigo_item: codigo,
               nome_item: nome,
               tipo_estoque: "Insumo",
@@ -815,7 +1015,10 @@
               ponto_reposicao: 0,
               custo_medio: custoUnit,
               observacoes: `Cadastro rápido REG-001 • Fornecedor: ${fornecedor}`
-            });
+            };
+            const criadoEst = await core.inserirRegistroPcp(sessaoAtiva, "pcp_estoque", payloadEst);
+            const idEst = Array.isArray(criadoEst) ? criadoEst[0]?.id : criadoEst?.id;
+            await registrarAuditoriaServidor("pcp_estoque", idEst || "", "CRIAR", null, payloadEst, `Insumo adicionado ao estoque: ${nome}`);
           }
 
           els.msgCadastro.textContent = "Insumo cadastrado no banco.";
@@ -857,28 +1060,34 @@
           obsBase
         ].filter(Boolean).join(" | ");
 
+        const payloadMov = {
+          data_referencia: els.movData.value || new Date().toISOString().slice(0, 10),
+          tipo_item: els.movTipo.value,
+          item_nome: item.nome,
+          item_codigo: item.codigo || null,
+          unidade: item.unid,
+          fornecedor_nome: els.movFornecedor.value.trim() || null,
+          quantidade_comprada: entrada,
+          valor_total: valorMov,
+          custo_unitario: custoUnit,
+          vigente: true,
+          observacoes: obsCompleta || null
+        };
+
         try {
-          await core.inserirRegistroPcp(sessaoAtiva, "pcp_custos_compras", {
-            data_referencia: els.movData.value || new Date().toISOString().slice(0, 10),
-            tipo_item: els.movTipo.value,
-            item_nome: item.nome,
-            item_codigo: item.codigo || null,
-            unidade: item.unid,
-            fornecedor_nome: els.movFornecedor.value.trim() || null,
-            quantidade_comprada: entrada,
-            valor_total: valorMov,
-            custo_unitario: custoUnit,
-            vigente: true,
-            observacoes: obsCompleta || null
-          });
+          const criadoMov = await core.inserirRegistroPcp(sessaoAtiva, "pcp_custos_compras", payloadMov);
+          const idMov = Array.isArray(criadoMov) ? criadoMov[0]?.id : criadoMov?.id;
+          await registrarAuditoriaServidor("pcp_custos_compras", idMov || "", "CRIAR", null, payloadMov, `Movimentação REG-001 (${payloadMov.tipo_item}): ${item.nome}`);
 
           const estExistente = estoqueCache.find((x) => (x.nome_item || "").toLowerCase() === item.nome.toLowerCase());
           if (estExistente) {
             const novoSaldoEst = Number(estExistente.saldo_atual || 0) + entrada - saida;
-            await core.atualizarRegistroPcp(sessaoAtiva, "pcp_estoque", estExistente.id, {
+            const patchEst = {
               saldo_atual: novoSaldoEst,
               localizacao: nf || estExistente.localizacao || null
-            });
+            };
+            await core.atualizarRegistroPcp(sessaoAtiva, "pcp_estoque", estExistente.id, patchEst);
+            await registrarAuditoriaServidor("pcp_estoque", estExistente.id, "ATUALIZAR", estExistente, Object.assign({}, estExistente, patchEst), `Saldo atualizado via REG-001: ${item.nome}`);
           }
 
           els.msgMov.textContent = "Movimentação registrada no banco.";
@@ -903,6 +1112,7 @@
 
         try {
           await core.excluirRegistroPcp(sessaoAtiva, "pcp_custos_compras", id);
+          await registrarAuditoriaServidor("pcp_custos_compras", id, "EXCLUIR", reg, null, `Movimentação REG-001 excluída: ${reg.item_nome}`);
           await carregarDados();
         } catch (err) {
           els.msgMov.textContent = err.message;
@@ -910,13 +1120,17 @@
         }
       });
 
-      els.btnTema.addEventListener("click", () => core.alternarTema(els.btnTema));
+      if (els.btnTema && typeof core.alternarTema === "function") {
+        els.btnTema.addEventListener("click", () => core.alternarTema(els.btnTema));
+      }
       els.btnBloquear.addEventListener("click", bloquear);
       els.btnAtualizarBanco.addEventListener("click", carregarDados);
 
-      core.aplicarTemaSalvo(els.btnTema);
+      if (typeof core.aplicarTemaSalvo === "function") {
+        core.aplicarTemaSalvo(els.btnTema);
+      }
       els.movData.value = new Date().toISOString().slice(0, 10);
-      els.pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email} • Conectado a pcp_custos_compras e pcp_estoque`;
+      els.pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email} • Conectado a pcp_custos_compras, pcp_estoque e pcp_audit_log`;
       carregarDados();
     })();
   </script>
