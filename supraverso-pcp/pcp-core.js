@@ -4,8 +4,7 @@
   const STORAGE_KEYS = {
     CONFIG: "supraverso_pcp_config_v1",
     SESSION: "supraverso_pcp_session_v1",
-    UNLOCKED: "supraverso_pcp_unlocked_v1",
-    AUDIT_LOCAL: "supraverso_pcp_audit_log_v1"
+    UNLOCKED: "supraverso_pcp_unlocked_v1"
   };
 
   const DEFAULT_CONFIG = {
@@ -177,7 +176,14 @@
     }, extra || {});
   }
 
+  function exigirSessaoServidor(sessao) {
+    if (!sessao || !sessao.url || !sessao.anonKey) {
+      throw new Error("Sessão Supabase ausente. Autentique-se para gravar e ler direto no servidor Supabase.");
+    }
+  }
+
   async function chamarRpcPcp(sessao, fnName, params) {
+    exigirSessaoServidor(sessao);
     const baseUrl = String(sessao.url || "").trim().replace(/\/+$/, "");
     const resp = await fetch(`${baseUrl}/rest/v1/rpc/${encodeURIComponent(fnName)}`, {
       method: "POST",
@@ -193,6 +199,7 @@
   }
 
   async function buscarTabelaPcp(sessao, tabela, queryString) {
+    exigirSessaoServidor(sessao);
     const baseUrl = String(sessao.url || "").trim().replace(/\/+$/, "");
     const qs = queryString ? (String(queryString).startsWith("?") ? String(queryString) : `?${String(queryString)}`) : "";
     const resp = await fetch(`${baseUrl}/rest/v1/${encodeURIComponent(tabela)}${qs}`, {
@@ -202,12 +209,13 @@
 
     const data = await resp.json().catch(function () { return []; });
     if (!resp.ok) {
-      throw new Error((data && (data.message || data.error)) || `Erro ao consultar ${tabela}.`);
+      throw new Error((data && (data.message || data.error)) || `Erro ao consultar ${tabela} no servidor Supabase.`);
     }
     return Array.isArray(data) ? data : [];
   }
 
   async function inserirRegistroPcp(sessao, tabela, payload) {
+    exigirSessaoServidor(sessao);
     const baseUrl = String(sessao.url || "").trim().replace(/\/+$/, "");
     const resp = await fetch(`${baseUrl}/rest/v1/${encodeURIComponent(tabela)}`, {
       method: "POST",
@@ -217,12 +225,13 @@
 
     const data = await resp.json().catch(function () { return null; });
     if (!resp.ok) {
-      throw new Error((data && (data.message || data.error)) || `Erro ao inserir em ${tabela}.`);
+      throw new Error((data && (data.message || data.error)) || `Erro ao inserir em ${tabela} no servidor Supabase.`);
     }
     return data;
   }
 
   async function atualizarRegistroPcp(sessao, tabela, id, payload) {
+    exigirSessaoServidor(sessao);
     const baseUrl = String(sessao.url || "").trim().replace(/\/+$/, "");
     const resp = await fetch(`${baseUrl}/rest/v1/${encodeURIComponent(tabela)}?id=eq.${encodeURIComponent(id)}`, {
       method: "PATCH",
@@ -232,12 +241,13 @@
 
     const data = await resp.json().catch(function () { return null; });
     if (!resp.ok) {
-      throw new Error((data && (data.message || data.error)) || `Erro ao atualizar ${tabela}.`);
+      throw new Error((data && (data.message || data.error)) || `Erro ao atualizar ${tabela} no servidor Supabase.`);
     }
     return data;
   }
 
   async function excluirRegistroPcp(sessao, tabela, id) {
+    exigirSessaoServidor(sessao);
     const baseUrl = String(sessao.url || "").trim().replace(/\/+$/, "");
     const resp = await fetch(`${baseUrl}/rest/v1/${encodeURIComponent(tabela)}?id=eq.${encodeURIComponent(id)}`, {
       method: "DELETE",
@@ -246,7 +256,7 @@
 
     const data = await resp.json().catch(function () { return null; });
     if (!resp.ok) {
-      throw new Error((data && (data.message || data.error)) || `Erro ao excluir de ${tabela}.`);
+      throw new Error((data && (data.message || data.error)) || `Erro ao excluir de ${tabela} no servidor Supabase.`);
     }
     return data;
   }
@@ -279,119 +289,52 @@
     return diff;
   }
 
-  function lerLogsLocais() {
-    try {
-      const raw = localStorage.getItem(AUDIT_TABLE) || localStorage.getItem(STORAGE_KEYS.AUDIT_LOCAL);
-      const arr = raw ? JSON.parse(raw) : [];
-      return Array.isArray(arr) ? arr : [];
-    } catch (_) {
-      return [];
-    }
-  }
-
-  function salvarLogLocal(entrada) {
-    try {
-      const atual = lerLogsLocais();
-      atual.unshift(entrada);
-      const recortado = atual.slice(0, 300);
-      const serialized = JSON.stringify(recortado);
-      localStorage.setItem(AUDIT_TABLE, serialized);
-      localStorage.setItem(STORAGE_KEYS.AUDIT_LOCAL, serialized);
-    } catch (_) {}
-  }
-
+  // Persiste exclusivamente no servidor Supabase (tabela pcp_audit_log), sem fallback local
   async function registrarLogModificacao(sessao, evento) {
+    exigirSessaoServidor(sessao);
     const ev = evento && typeof evento === "object" ? evento : {};
     const diffCalculado = ev.alteracoes && Object.keys(ev.alteracoes).length
       ? ev.alteracoes
       : calcularDiffCampos(ev.dados_anteriores || {}, ev.dados_novos || {});
 
     const registro = {
-      id: ev.id || ("aud_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)),
       criado_em: ev.criado_em || new Date().toISOString(),
-      usuario_id: (sessao && sessao.user_id) || ev.usuario_id || "",
+      usuario_id: (sessao && sessao.user_id) || ev.usuario_id || null,
       usuario_email: (sessao && sessao.email) || ev.usuario_email || "desconhecido",
       tabela: String(ev.tabela || "").trim(),
-      registro_id: String(ev.registro_id || "").trim(),
+      registro_id: String(ev.registro_id || "").trim() || null,
       acao: String(ev.acao || "ATUALIZAR").trim().toUpperCase(),
-      pagina: String(ev.pagina || (global.document && global.document.body && global.document.body.dataset.pcpPage) || "").trim(),
-      resumo: String(ev.resumo || "").trim(),
+      pagina: String(ev.pagina || (global.document && global.document.body && global.document.body.dataset.pcpPage) || "").trim() || null,
+      resumo: String(ev.resumo || "").trim() || null,
       alteracoes: diffCalculado,
       dados_anteriores: ev.dados_anteriores || null,
       dados_novos: ev.dados_novos || null
     };
 
-    salvarLogLocal(registro);
-
-    if (sessao && sessao.url && sessao.anonKey) {
-      try {
-        await inserirRegistroPcp(sessao, AUDIT_TABLE, {
-          criado_em: registro.criado_em,
-          usuario_id: registro.usuario_id || null,
-          usuario_email: registro.usuario_email,
-          tabela: registro.tabela,
-          registro_id: registro.registro_id || null,
-          acao: registro.acao,
-          pagina: registro.pagina || null,
-          resumo: registro.resumo || null,
-          alteracoes: registro.alteracoes,
-          dados_anteriores: registro.dados_anteriores,
-          dados_novos: registro.dados_novos
-        });
-      } catch (_) {
-        // Mantém o registro local caso a tabela pcp_audit_log ainda não exista ou não permita INSERT direto
-      }
-    }
-
-    return registro;
+    const inserido = await inserirRegistroPcp(sessao, AUDIT_TABLE, registro);
+    return Array.isArray(inserido) && inserido[0] ? inserido[0] : registro;
   }
 
+  // Lê exclusivamente do servidor Supabase (tabela pcp_audit_log), sem leitura de cache local
   async function buscarLogsAuditoria(sessao, filtros) {
+    exigirSessaoServidor(sessao);
     const f = filtros && typeof filtros === "object" ? filtros : {};
-    let logs = lerLogsLocais();
+    const partes = ["order=criado_em.desc", "limit=150"];
 
-    if (sessao && sessao.url && sessao.anonKey) {
-      try {
-        const partes = ["order=criado_em.desc", "limit=150"];
-        if (f.tabela) {
-          partes.push(`tabela=eq.${encodeURIComponent(f.tabela)}`);
-        }
-        const remotos = await buscarTabelaPcp(sessao, AUDIT_TABLE, partes.join("&"));
-        if (Array.isArray(remotos) && remotos.length) {
-          const mapa = new Map();
-          remotos.concat(logs).forEach(function (item) {
-            const chave = item.id || `${item.criado_em}_${item.tabela}_${item.registro_id}_${item.acao}`;
-            if (!mapa.has(chave)) {
-              mapa.set(chave, item);
-            }
-          });
-          logs = Array.from(mapa.values()).sort(function (a, b) {
-            return String(b.criado_em || "").localeCompare(String(a.criado_em || ""));
-          });
-        }
-      } catch (_) {
-        // Fallback para logs locais em memória/localStorage
-      }
+    if (f.tabela) {
+      partes.push(`tabela=eq.${encodeURIComponent(String(f.tabela).trim())}`);
     }
+    if (f.acao) {
+      partes.push(`acao=eq.${encodeURIComponent(String(f.acao).trim().toUpperCase())}`);
+    }
+
+    let logs = await buscarTabelaPcp(sessao, AUDIT_TABLE, partes.join("&"));
 
     if (f.usuario) {
       const termo = String(f.usuario).trim().toLowerCase();
       logs = logs.filter(function (l) {
         return String(l.usuario_email || "").toLowerCase().includes(termo) ||
           String(l.usuario_id || "").toLowerCase().includes(termo);
-      });
-    }
-
-    if (f.tabela) {
-      logs = logs.filter(function (l) {
-        return String(l.tabela || "") === String(f.tabela);
-      });
-    }
-
-    if (f.acao) {
-      const ac = String(f.acao).trim().toUpperCase();
-      logs = logs.filter(function (l) {
-        return String(l.acao || "").toUpperCase() === ac;
       });
     }
 
