@@ -15,6 +15,7 @@
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
       --success: #16a34a;
+      --warning: #d97706;
       --danger: #dc2626;
       --radius: 10px;
     }
@@ -43,7 +44,7 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
-.topbar {
+    .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
       padding: 12px 20px;
@@ -365,6 +366,115 @@
       color: var(--muted);
     }
 
+    .card-audit {
+      max-width: 980px;
+      margin: 16px auto 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+
+    .card-audit-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-audit-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .audit-filtros {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: end;
+    }
+
+    .audit-filtros label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .audit-filtros input,
+    .audit-filtros select {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      font-family: inherit;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table.audit-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    table.audit-table th,
+    table.audit-table td {
+      padding: 8px 9px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    table.audit-table th {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--surface-2);
+    }
+
+    .badge-ok {
+      background: rgba(22, 163, 74, 0.18);
+      color: #86efac;
+    }
+
+    .badge-warn {
+      background: rgba(217, 119, 6, 0.20);
+      color: #fcd34d;
+    }
+
+    .badge-alerta {
+      background: rgba(220, 38, 38, 0.18);
+      color: #fca5a5;
+    }
+
+    .diff-chip {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin: 2px 2px 0 0;
+    }
+
     .msg {
       margin-top: 8px;
       font-size: 12px;
@@ -390,7 +500,8 @@
 
       .topbar,
       .toolbar-lote,
-      .guia-fora-impressao {
+      .guia-fora-impressao,
+      .card-audit {
         display: none !important;
       }
 
@@ -433,7 +544,7 @@
     }
   </style>
 </head>
-<body>
+<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/" data-pcp-page="reg-007.html">
   <script src="config.js" onerror="void(0)"></script>
   <script src="pcp-core.js" onerror="void(0)"></script>
 
@@ -621,6 +732,45 @@
       <strong>Guia de uso (não sai na impressão A4):</strong> Selecione o lote para carregar os dados dinâmicos do banco, escolha o <em>Status</em> (<em>Conforme</em>, <em>Não Conforme</em>, <em>Não Aplicável</em>) e digite observações no campo ampliado ao lado. Clique em <em>Salvar Validação RT no Banco</em> para gravar e em <em>Imprimir / Gerar PDF (A4)</em> para emitir.
       <div id="msgRt" class="msg"></div>
     </div>
+
+    <!-- Log de Auditoria no Servidor (pcp_audit_log) -->
+    <section class="card-audit" id="secaoLogAuditoriaRt">
+      <div class="card-audit-header">
+        <div class="card-audit-title">Log de Auditoria — Quem Modificou o Quê (REG-007 / Servidor Supabase)</div>
+        <button type="button" class="btn" id="btnAtualizarLogRt">Atualizar Log</button>
+      </div>
+      <div class="audit-filtros">
+        <div>
+          <label for="filtroLogUsuarioRt">Usuário / Responsável</label>
+          <input type="text" id="filtroLogUsuarioRt" placeholder="Ex.: e-mail ou ID" />
+        </div>
+        <div>
+          <label for="filtroLogAcaoRt">Ação</label>
+          <select id="filtroLogAcaoRt">
+            <option value="">Todas as ações</option>
+            <option value="CRIAR">CRIAR</option>
+            <option value="ATUALIZAR">ATUALIZAR</option>
+            <option value="EXCLUIR">EXCLUIR</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th>Data / Hora</th>
+              <th>Quem Modificou</th>
+              <th>Ação</th>
+              <th>Tabela / Lote</th>
+              <th>O Que Foi Modificado</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyLogRt">
+            <tr><td colspan="5" style="color:var(--muted);">Carregando log do servidor...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </main>
 
   <script>
@@ -637,6 +787,10 @@
       const btnImprimirA4 = document.getElementById("btnImprimirA4");
       const pcpSessaoInfo = document.getElementById("pcpSessaoInfo");
       const msgRt = document.getElementById("msgRt");
+      const btnAtualizarLog = document.getElementById("btnAtualizarLogRt");
+      const filtroLogUsuario = document.getElementById("filtroLogUsuarioRt");
+      const filtroLogAcao = document.getElementById("filtroLogAcaoRt");
+      const tbodyLog = document.getElementById("tbodyLogRt");
 
       function lerTema() {
         try {
@@ -701,6 +855,77 @@
         if (!iso) return "—";
         const p = String(iso).slice(0, 10).split("-");
         return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+      }
+
+      function formatarDataHoraLog(isoStr) {
+        if (!isoStr) return "—";
+        const dt = new Date(isoStr);
+        if (Number.isNaN(dt.getTime())) return String(isoStr);
+        return dt.toLocaleString("pt-BR");
+      }
+
+      function descreverAlteracoes(log) {
+        const diff = log.alteracoes && typeof log.alteracoes === "object" ? log.alteracoes : {};
+        const chaves = Object.keys(diff);
+        if (chaves.length) {
+          return chaves.map((campo) => {
+            const deVal = diff[campo]?.antes;
+            const paraVal = diff[campo]?.depois;
+            const deStr = typeof deVal === "object" ? JSON.stringify(deVal) : String(deVal ?? "—");
+            const paraStr = typeof paraVal === "object" ? JSON.stringify(paraVal) : String(paraVal ?? "—");
+            return `<span class="diff-chip"><strong>${esc(campo)}</strong>: ${esc(deStr)} → <strong>${esc(paraStr)}</strong></span>`;
+          }).join(" ");
+        }
+        return `<span>${esc(log.resumo || log.acao || "Alteração registrada")}</span>`;
+      }
+
+      async function registrarAuditoriaServidor(registroId, acao, dadosAnteriores, dadosNovos, resumo) {
+        if (!sessaoAtiva || typeof core.registrarLogModificacao !== "function") return;
+        const diff = typeof core.calcularDiffCampos === "function"
+          ? core.calcularDiffCampos(dadosAnteriores || {}, dadosNovos || {})
+          : {};
+        await core.registrarLogModificacao(sessaoAtiva, {
+          tabela: TABELA_RT,
+          registro_id: registroId || "",
+          acao,
+          pagina: "reg-007.html",
+          dados_anteriores: dadosAnteriores || null,
+          dados_novos: dadosNovos || null,
+          alteracoes: diff,
+          resumo
+        });
+        await renderizarLogServidor();
+      }
+
+      async function renderizarLogServidor() {
+        if (!sessaoAtiva || !tbodyLog || typeof core.buscarLogsAuditoria !== "function") return;
+        const filtros = {
+          usuario: (filtroLogUsuario?.value || "").trim(),
+          tabela: TABELA_RT,
+          acao: (filtroLogAcao?.value || "").trim()
+        };
+
+        try {
+          const logs = await core.buscarLogsAuditoria(sessaoAtiva, filtros);
+          if (!logs.length) {
+            tbodyLog.innerHTML = `<tr><td colspan="5" style="color:var(--muted);">Nenhuma alteração registrada no servidor para REG-007.</td></tr>`;
+            return;
+          }
+          tbodyLog.innerHTML = logs.slice(0, 60).map((l) => {
+            const cls = l.acao === "EXCLUIR" ? "badge-alerta" : (l.acao === "CRIAR" ? "badge-ok" : "badge-warn");
+            return `
+              <tr>
+                <td>${esc(formatarDataHoraLog(l.criado_em))}</td>
+                <td><strong>${esc(l.usuario_email || "desconhecido")}</strong></td>
+                <td><span class="badge ${cls}">${esc(l.acao || "ATUALIZAR")}</span></td>
+                <td><strong>${esc(l.tabela || TABELA_RT)}</strong><br><span style="color:var(--muted);font-size:11px;">${esc(l.registro_id || "")}</span></td>
+                <td>${descreverAlteracoes(l)}</td>
+              </tr>
+            `;
+          }).join("");
+        } catch (err) {
+          tbodyLog.innerHTML = `<tr><td colspan="5" class="msg-err">Erro ao consultar log no servidor: ${esc(err.message)}</td></tr>`;
+        }
       }
 
       function renderChecklist(listaSalva) {
@@ -885,9 +1110,10 @@
           const loteAtual = selectLote.value;
           renderSelectLotes(loteAtual);
           renderLote(selectLote.value);
+          await renderizarLogServidor();
 
           if (pcpSessaoInfo) {
-            pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email || "Ativo"} • ${Object.keys(lotesMapa).length} lote(s) carregado(s) do banco`;
+            pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email || "Ativo"} • ${Object.keys(lotesMapa).length} lote(s) carregado(s) • pcp_audit_log`;
           }
         } catch (err) {
           msgRt.textContent = `Erro ao carregar dados dinâmicos: ${err.message}`;
@@ -930,8 +1156,11 @@
           const existente = validacoesSalvas[loteCod];
           if (existente && existente.id && typeof core.atualizarRegistroPcp === "function") {
             await core.atualizarRegistroPcp(sessaoAtiva, TABELA_RT, existente.id, payload);
+            await registrarAuditoriaServidor(existente.id, "ATUALIZAR", existente, payload, `Validação RT atualizada — Lote ${loteCod} (${resultadoCalculado})`);
           } else {
-            await core.inserirRegistroPcp(sessaoAtiva, TABELA_RT, payload);
+            const criado = await core.inserirRegistroPcp(sessaoAtiva, TABELA_RT, payload);
+            const idCriado = Array.isArray(criado) ? criado[0]?.id : criado?.id;
+            await registrarAuditoriaServidor(idCriado || loteCod, "CRIAR", null, payload, `Validação RT criada — Lote ${loteCod} (${resultadoCalculado})`);
           }
           await carregarDadosDinamicos();
           msgRt.textContent = `Validação RT do lote ${loteCod} salva com sucesso em ${TABELA_RT}.`;
@@ -946,6 +1175,10 @@
       btnAtualizarLotes.addEventListener("click", carregarDadosDinamicos);
       btnSalvarRt.addEventListener("click", salvarValidacaoNoBanco);
       btnImprimirA4.addEventListener("click", () => window.print());
+
+      if (btnAtualizarLog) btnAtualizarLog.addEventListener("click", renderizarLogServidor);
+      if (filtroLogUsuario) filtroLogUsuario.addEventListener("input", renderizarLogServidor);
+      if (filtroLogAcao) filtroLogAcao.addEventListener("change", renderizarLogServidor);
 
       renderChecklist([]);
       carregarDadosDinamicos();
