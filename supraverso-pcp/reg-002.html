@@ -44,7 +44,7 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
-.topbar {
+    .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
       padding: 12px 20px;
@@ -293,6 +293,49 @@
       color: #b45309;
     }
 
+    .badge-alerta {
+      background: rgba(220, 38, 38, 0.18);
+      color: #fca5a5;
+    }
+
+    .audit-filtros {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: end;
+    }
+
+    .audit-filtros label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .audit-filtros input,
+    .audit-filtros select {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      font-family: inherit;
+    }
+
+    .diff-chip {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin: 2px 2px 0 0;
+    }
+
     .msg {
       margin-top: 10px;
       font-size: 12.5px;
@@ -305,7 +348,7 @@
     body.light-theme .msg-ok { color: #16a34a; }
   </style>
 </head>
-<body>
+<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/" data-pcp-page="reg-002.html">
   <script src="config.js" onerror="void(0)"></script>
   <script src="pcp-core.js" onerror="void(0)"></script>
 
@@ -491,6 +534,45 @@
         </table>
       </div>
     </section>
+
+    <!-- Log de Auditoria no Servidor (pcp_audit_log) -->
+    <section class="card" id="secaoLogAuditoriaReg002">
+      <div class="card-header">
+        <div class="card-title">Log de Auditoria — Quem Modificou o Quê (REG-002 / Servidor Supabase)</div>
+        <button type="button" class="btn" id="btnAtualizarLogReg002">Atualizar Log</button>
+      </div>
+      <div class="audit-filtros">
+        <div>
+          <label for="filtroLogUsuarioReg002">Usuário / Responsável</label>
+          <input type="text" id="filtroLogUsuarioReg002" placeholder="Ex.: e-mail ou ID" />
+        </div>
+        <div>
+          <label for="filtroLogAcaoReg002">Ação</label>
+          <select id="filtroLogAcaoReg002">
+            <option value="">Todas as ações</option>
+            <option value="CRIAR">CRIAR</option>
+            <option value="ATUALIZAR">ATUALIZAR</option>
+            <option value="EXCLUIR">EXCLUIR</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data / Hora</th>
+              <th>Quem Modificou</th>
+              <th>Ação</th>
+              <th>Tabela / Registro</th>
+              <th>O Que Foi Modificado</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyLogReg002">
+            <tr><td colspan="5" style="color:var(--muted);">Carregando log do servidor...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </main>
 
   <script>
@@ -546,7 +628,13 @@
 
       const sessaoAtiva = typeof core.exigirAcessoPcp === "function"
         ? core.exigirAcessoPcp("index.html")
-        : null;
+        : (typeof core.lerSessaoSupabaseSalva === "function" ? core.lerSessaoSupabaseSalva() : null);
+
+      if (!sessaoAtiva) {
+        if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
+        window.location.replace("index.html");
+        return;
+      }
 
       let ordens = [];
 
@@ -556,12 +644,87 @@
       const prepVolObt = document.getElementById("prepVolObt");
       const prepRend = document.getElementById("prepRend");
       const prepPerdaProc = document.getElementById("prepPerdaProc");
+      const btnAtualizarLogReg002 = document.getElementById("btnAtualizarLogReg002");
+      const filtroLogUsuarioReg002 = document.getElementById("filtroLogUsuarioReg002");
+      const filtroLogAcaoReg002 = document.getElementById("filtroLogAcaoReg002");
+      const tbodyLogReg002 = document.getElementById("tbodyLogReg002");
 
       function esc(v) {
         if (typeof core.escaparHtml === "function") return core.escaparHtml(v);
         return String(v ?? "").replace(/[&<>"']/g, (m) => ({
           "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
         }[m]));
+      }
+
+      function formatarDataHoraLog(isoStr) {
+        if (!isoStr) return "—";
+        const dt = new Date(isoStr);
+        if (Number.isNaN(dt.getTime())) return String(isoStr);
+        return dt.toLocaleString("pt-BR");
+      }
+
+      function descreverAlteracoes(log) {
+        const diff = log.alteracoes && typeof log.alteracoes === "object" ? log.alteracoes : {};
+        const chaves = Object.keys(diff);
+        if (chaves.length) {
+          return chaves.map((campo) => {
+            const deVal = diff[campo]?.antes;
+            const paraVal = diff[campo]?.depois;
+            const deStr = typeof deVal === "object" ? JSON.stringify(deVal) : String(deVal ?? "—");
+            const paraStr = typeof paraVal === "object" ? JSON.stringify(paraVal) : String(paraVal ?? "—");
+            return `<span class="diff-chip"><strong>${esc(campo)}</strong>: ${esc(deStr)} → <strong>${esc(paraStr)}</strong></span>`;
+          }).join(" ");
+        }
+        return `<span>${esc(log.resumo || log.acao || "Alteração registrada")}</span>`;
+      }
+
+      async function registrarAuditoriaServidor(tabela, registroId, acao, dadosAnteriores, dadosNovos, resumo) {
+        if (typeof core.registrarLogModificacao !== "function") return;
+        const diff = typeof core.calcularDiffCampos === "function"
+          ? core.calcularDiffCampos(dadosAnteriores || {}, dadosNovos || {})
+          : {};
+        await core.registrarLogModificacao(sessaoAtiva, {
+          tabela,
+          registro_id: registroId || "",
+          acao,
+          pagina: "reg-002.html",
+          dados_anteriores: dadosAnteriores || null,
+          dados_novos: dadosNovos || null,
+          alteracoes: diff,
+          resumo
+        });
+        await renderizarLogServidor();
+      }
+
+      async function renderizarLogServidor() {
+        if (!tbodyLogReg002 || typeof core.buscarLogsAuditoria !== "function") return;
+        const filtros = {
+          usuario: (filtroLogUsuarioReg002?.value || "").trim(),
+          tabela: TABELA_PREP,
+          acao: (filtroLogAcaoReg002?.value || "").trim()
+        };
+
+        try {
+          const logs = await core.buscarLogsAuditoria(sessaoAtiva, filtros);
+          if (!logs.length) {
+            tbodyLogReg002.innerHTML = `<tr><td colspan="5" style="color:var(--muted);">Nenhuma alteração registrada no servidor para ${esc(TABELA_PREP)}.</td></tr>`;
+            return;
+          }
+          tbodyLogReg002.innerHTML = logs.slice(0, 60).map((l) => {
+            const cls = l.acao === "EXCLUIR" ? "badge-alerta" : (l.acao === "CRIAR" ? "badge-ok" : "badge-warn");
+            return `
+              <tr>
+                <td>${esc(formatarDataHoraLog(l.criado_em))}</td>
+                <td><strong>${esc(l.usuario_email || "desconhecido")}</strong></td>
+                <td><span class="badge ${cls}">${esc(l.acao || "ATUALIZAR")}</span></td>
+                <td><strong>${esc(l.tabela || "—")}</strong><br><span style="color:var(--muted);font-size:11px;">${esc(l.registro_id || "")}</span></td>
+                <td>${descreverAlteracoes(l)}</td>
+              </tr>
+            `;
+          }).join("");
+        } catch (err) {
+          tbodyLogReg002.innerHTML = `<tr><td colspan="5" class="msg-err">Erro ao consultar log no servidor: ${esc(err.message)}</td></tr>`;
+        }
       }
 
       function normalizarOp(row) {
@@ -692,8 +855,9 @@
           const dados = await core.buscarTabelaPcp(sessaoAtiva, TABELA_PREP, "order=numero_op.asc,criado_em.asc&limit=200");
           ordens = Array.isArray(dados) ? dados.map(normalizarOp) : [];
           renderTudo();
+          await renderizarLogServidor();
           if (pcpSessaoInfo) {
-            pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email || "Ativo"} • ${ordens.length} OP(s) em ${TABELA_PREP}`;
+            pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email || "Ativo"} • ${ordens.length} OP(s) em ${TABELA_PREP} e pcp_audit_log`;
           }
         } catch (err) {
           ordens = [];
@@ -727,7 +891,10 @@
         };
 
         try {
-          await core.inserirRegistroPcp(sessaoAtiva, TABELA_PREP, payload);
+          const criado = await core.inserirRegistroPcp(sessaoAtiva, TABELA_PREP, payload);
+          const idCriado = Array.isArray(criado) ? criado[0]?.id : criado?.id;
+          await registrarAuditoriaServidor(TABELA_PREP, idCriado || "", "CRIAR", null, payload, `Preparação de lote registrada: ${payload.numero_op} (${payload.lote_fabricacao})`);
+
           document.getElementById("prepLote").value = "";
           document.getElementById("prepLotesMp").value = "";
           document.getElementById("prepObs").value = "";
@@ -745,11 +912,13 @@
         if (!btn) return;
         const id = btn.dataset.delOp;
         if (!id) return;
+        const opAlvo = ordens.find((o) => String(o.id) === String(id)) || null;
 
         msgPrep.textContent = "Excluindo OP do Supabase...";
         msgPrep.className = "msg";
         try {
           await core.excluirRegistroPcp(sessaoAtiva, TABELA_PREP, id);
+          await registrarAuditoriaServidor(TABELA_PREP, id, "EXCLUIR", opAlvo, null, `OP excluída: ${opAlvo?.op || id}`);
           await carregarOps();
           msgPrep.textContent = "OP excluída com sucesso.";
           msgPrep.className = "msg msg-ok";
@@ -765,6 +934,10 @@
           await carregarOps();
         });
       }
+
+      if (btnAtualizarLogReg002) btnAtualizarLogReg002.addEventListener("click", renderizarLogServidor);
+      if (filtroLogUsuarioReg002) filtroLogUsuarioReg002.addEventListener("input", renderizarLogServidor);
+      if (filtroLogAcaoReg002) filtroLogAcaoReg002.addEventListener("change", renderizarLogServidor);
 
       document.getElementById("prepData").value = new Date().toISOString().slice(0, 10);
       renderTudo();
