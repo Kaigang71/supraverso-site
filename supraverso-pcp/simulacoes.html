@@ -50,7 +50,7 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
-.topbar {
+    .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
       padding: 12px 20px;
@@ -260,6 +260,74 @@
       background: var(--surface-2);
     }
 
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--surface-2);
+    }
+
+    .badge-ok {
+      background: rgba(22, 163, 74, 0.2);
+      color: #86efac;
+    }
+
+    body.light-theme .badge-ok {
+      background: rgba(22, 163, 74, 0.14);
+      color: #15803d;
+    }
+
+    .badge-warn {
+      background: rgba(217, 119, 6, 0.22);
+      color: #fcd34d;
+    }
+
+    body.light-theme .badge-warn {
+      background: rgba(217, 119, 6, 0.15);
+      color: #b45309;
+    }
+
+    .audit-filtros {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: end;
+    }
+
+    .audit-filtros label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .audit-filtros input,
+    .audit-filtros select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      font-family: inherit;
+    }
+
+    .diff-chip {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin: 2px 2px 0 0;
+      white-space: normal;
+    }
+
     .msg {
       margin-top: 10px;
       font-size: 13px;
@@ -292,7 +360,7 @@
     }
   </style>
 </head>
-<body>
+<body data-pcp-page="simulacoes.html">
   <script src="config.js" onerror="void(0)"></script>
   <script src="pcp-core.js"></script>
 
@@ -487,6 +555,47 @@
           </table>
         </div>
       </div>
+
+      <!-- LOG DE MODIFICAÇÕES: QUEM MODIFICOU O QUÊ -->
+      <div class="card" id="secaoLogModificacoes">
+        <div class="card-header">
+          <div class="card-title">Log de Auditoria — Quem Modificou o Quê (pcp_simulacoes)</div>
+          <button type="button" class="btn" id="btnAtualizarLog">Atualizar Log</button>
+        </div>
+
+        <div class="audit-filtros">
+          <div>
+            <label for="filtroLogUsuario">Usuário / Responsável</label>
+            <input type="text" id="filtroLogUsuario" placeholder="Ex.: e-mail ou ID" />
+          </div>
+          <div>
+            <label for="filtroLogAcao">Ação</label>
+            <select id="filtroLogAcao">
+              <option value="">Todas as ações</option>
+              <option value="CRIAR">CRIAR</option>
+              <option value="ATUALIZAR">ATUALIZAR</option>
+              <option value="EXCLUIR">EXCLUIR</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Data / Hora</th>
+                <th>Quem Modificou</th>
+                <th>Ação</th>
+                <th>Cenário / Registro</th>
+                <th>O Que Foi Modificado</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyLogAuditoria">
+              <tr><td colspan="5" style="color: var(--muted);">Carregando log de modificações...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -531,13 +640,78 @@
         msgSim: document.getElementById("msgSim"),
         tbodySimulacoes: document.getElementById("tbodySimulacoes"),
         tbodyCronograma: document.getElementById("tbodyCronograma"),
-        tfootCronograma: document.getElementById("tfootCronograma")
+        tfootCronograma: document.getElementById("tfootCronograma"),
+        btnAtualizarLog: document.getElementById("btnAtualizarLog"),
+        filtroLogUsuario: document.getElementById("filtroLogUsuario"),
+        filtroLogAcao: document.getElementById("filtroLogAcao"),
+        tbodyLogAuditoria: document.getElementById("tbodyLogAuditoria")
       };
 
       function bloquear() {
         core.marcarDesbloqueado(false);
         window.location.replace("index.html");
       }
+
+      function formatarDataHoraLog(isoStr) {
+        if (!isoStr) return "—";
+        const dt = new Date(isoStr);
+        if (Number.isNaN(dt.getTime())) return String(isoStr);
+        return dt.toLocaleString("pt-BR");
+      }
+
+      function descreverAlteracoes(log) {
+        const diff = log.alteracoes && typeof log.alteracoes === "object" ? log.alteracoes : {};
+        const chaves = Object.keys(diff);
+        if (chaves.length) {
+          return chaves.map((campo) => {
+            const deVal = diff[campo]?.antes;
+            const paraVal = diff[campo]?.depois;
+            const deStr = typeof deVal === "object" ? JSON.stringify(deVal) : String(deVal ?? "—");
+            const paraStr = typeof paraVal === "object" ? JSON.stringify(paraVal) : String(paraVal ?? "—");
+            return `<span class="diff-chip"><strong>${core.escaparHtml(campo)}</strong>: ${core.escaparHtml(deStr)} → <strong>${core.escaparHtml(paraStr)}</strong></span>`;
+          }).join(" ");
+        }
+        return `<span>${core.escaparHtml(log.resumo || log.acao || "Registro alterado")}</span>`;
+      }
+
+      async function renderizarLogAuditoria() {
+        if (!els.tbodyLogAuditoria || typeof core.buscarLogsAuditoria !== "function") return;
+        const filtros = {
+          usuario: (els.filtroLogUsuario?.value || "").trim(),
+          tabela: "pcp_simulacoes"
+        };
+        const acaoFiltro = (els.filtroLogAcao?.value || "").trim().toUpperCase();
+
+        let logs = await core.buscarLogsAuditoria(sessaoAtiva, filtros);
+        if (acaoFiltro) {
+          logs = logs.filter((l) => String(l.acao || "").toUpperCase() === acaoFiltro);
+        }
+
+        if (!logs.length) {
+          els.tbodyLogAuditoria.innerHTML = `
+            <tr><td colspan="5" style="color: var(--muted);">Nenhuma modificação registrada em pcp_simulacoes.</td></tr>
+          `;
+          return;
+        }
+
+        els.tbodyLogAuditoria.innerHTML = logs.slice(0, 60).map((l) => {
+          const badgeCls = l.acao === "EXCLUIR" ? "badge-warn" : "badge-ok";
+          const nomeCenario = l.dados_novos?.nome_cenario || l.dados_anteriores?.nome_cenario || "";
+          return `
+            <tr>
+              <td>${core.escaparHtml(formatarDataHoraLog(l.criado_em))}</td>
+              <td><strong>${core.escaparHtml(l.usuario_email || "desconhecido")}</strong></td>
+              <td><span class="badge ${badgeCls}">${core.escaparHtml(l.acao || "MODIFICACAO")}</span></td>
+              <td>${nomeCenario ? `<strong>${core.escaparHtml(nomeCenario)}</strong><br/>` : ""}<span style="color: var(--muted); font-size: 11px;">ID: ${core.escaparHtml(l.registro_id || "—")}</span></td>
+              <td style="white-space: normal;">${descreverAlteracoes(l)}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      if (els.btnAtualizarLog) els.btnAtualizarLog.addEventListener("click", renderizarLogAuditoria);
+      if (els.filtroLogUsuario) els.filtroLogUsuario.addEventListener("input", renderizarLogAuditoria);
+      if (els.filtroLogAcao) els.filtroLogAcao.addEventListener("change", renderizarLogAuditoria);
 
       function calcularProjecao() {
         const meses = Math.max(1, Math.min(60, Number(els.simHorizonte.value || 24)));
@@ -711,8 +885,8 @@
 
         els.tbodySimulacoes.innerHTML = cenariosCache.map((c) => {
           const p = c.parametros_json || {};
-          const novosMes = p.combo_optico_eletronico_dia !== undefined && p.visitas_tratamento_30ml_dia !== undefined && p.dias_uteis_mes !== undefined
-            ? (Number(p.combo_optico_eletronico_dia) + Number(p.visitas_tratamento_30ml_dia)) * Number(p.dias_uteis_mes)
+          const novosMes = p.combo_optico_eletronico_dia !== undefined && p.visitas_tratamento_30ml_dia !== undefined && p.dias_ute_mes !== undefined
+            ? (Number(p.combo_optico_eletronico_dia) + Number(p.visitas_tratamento_30ml_dia)) * Number(p.dias_ute_mes)
             : "—";
           return `
             <tr>
@@ -741,6 +915,7 @@
           els.msgSim.className = "msg msg-err";
           renderCenarios();
         }
+        await renderizarLogAuditoria();
       }
 
       function limparFormulario() {
@@ -793,10 +968,18 @@
 
         try {
           if (els.simId.value) {
-            await core.atualizarRegistroPcp(sessaoAtiva, "pcp_simulacoes", els.simId.value, payload);
+            const anterior = cenariosCache.find((c) => String(c.id) === String(els.simId.value)) || null;
+            await core.atualizarRegistroPcp(sessaoAtiva, "pcp_simulacoes", els.simId.value, payload, {
+              pagina: "simulacoes.html",
+              dados_anteriores: anterior,
+              resumo: `Cenário atualizado: ${payload.nome_cenario}`
+            });
             els.msgSim.textContent = "Cenário atualizado com sucesso.";
           } else {
-            await core.inserirRegistroPcp(sessaoAtiva, "pcp_simulacoes", payload);
+            await core.inserirRegistroPcp(sessaoAtiva, "pcp_simulacoes", payload, {
+              pagina: "simulacoes.html",
+              resumo: `Novo cenário criado: ${payload.nome_cenario}`
+            });
             els.msgSim.textContent = "Cenário salvo com sucesso.";
           }
           els.msgSim.className = "msg msg-ok";
@@ -804,6 +987,7 @@
         } catch (err) {
           els.msgSim.textContent = err.message;
           els.msgSim.className = "msg msg-err";
+          await renderizarLogAuditoria();
         }
       });
 
@@ -812,7 +996,7 @@
         if (!btn) return;
         const acao = btn.getAttribute("data-acao");
         const id = btn.getAttribute("data-id");
-        const item = cenariosCache.find((c) => c.id === id);
+        const item = cenariosCache.find((c) => String(c.id) === String(id));
 
         if (acao === "carregar-sim" && item) {
           const p = item.parametros_json || {};
@@ -835,11 +1019,16 @@
         } else if (acao === "excluir-sim" && item) {
           if (!confirm(`Excluir o cenário "${item.nome_cenario}"?`)) return;
           try {
-            await core.excluirRegistroPcp(sessaoAtiva, "pcp_simulacoes", id);
+            await core.excluirRegistroPcp(sessaoAtiva, "pcp_simulacoes", id, {
+              pagina: "simulacoes.html",
+              dados_anteriores: item,
+              resumo: `Cenário excluído: ${item.nome_cenario}`
+            });
             await carregarCenarios();
           } catch (err) {
             els.msgSim.textContent = err.message;
             els.msgSim.className = "msg msg-err";
+            await renderizarLogAuditoria();
           }
         }
       });
