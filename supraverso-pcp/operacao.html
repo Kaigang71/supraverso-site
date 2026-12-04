@@ -307,6 +307,55 @@
       color: #15803d;
     }
 
+    .badge-warn {
+      background: rgba(217, 119, 6, 0.22);
+      color: #fcd34d;
+    }
+
+    body.light-theme .badge-warn {
+      background: rgba(217, 119, 6, 0.15);
+      color: #b45309;
+    }
+
+    .audit-filtros {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: end;
+    }
+
+    .audit-filtros label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .audit-filtros input,
+    .audit-filtros select {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      font-family: inherit;
+    }
+
+    .diff-chip {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin: 2px 2px 0 0;
+      white-space: normal;
+    }
+
     .msg {
       margin-top: 10px;
       font-size: 13px;
@@ -343,7 +392,7 @@
     }
   </style>
 </head>
-<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/">
+<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/" data-pcp-page="operacao.html">
   <script src="config.js" onerror="void(0)"></script>
   <script src="pcp-core.js" onerror="void(0)"></script>
 
@@ -701,6 +750,56 @@
           </table>
         </div>
       </div>
+
+      <!-- LOG DE MODIFICAÇÕES: QUEM MODIFICOU O QUÊ -->
+      <div class="card" id="secaoLogModificacoes">
+        <div class="card-header">
+          <div class="card-title">4. Log de Auditoria — Quem Modificou o Quê (Operação PCP)</div>
+          <button type="button" class="btn" id="btnAtualizarLog">Atualizar Log</button>
+        </div>
+
+        <div class="audit-filtros">
+          <div>
+            <label for="filtroLogUsuario">Usuário / Responsável</label>
+            <input type="text" id="filtroLogUsuario" placeholder="Ex.: e-mail ou ID" />
+          </div>
+          <div>
+            <label for="filtroLogTabela">Tabela / Módulo</label>
+            <select id="filtroLogTabela">
+              <option value="">Todas as tabelas da operação</option>
+              <option value="pcp_estoque">pcp_estoque</option>
+              <option value="pcp_pedidos">pcp_pedidos</option>
+              <option value="pcp_ordens_producao">pcp_ordens_producao</option>
+            </select>
+          </div>
+          <div>
+            <label for="filtroLogAcao">Ação</label>
+            <select id="filtroLogAcao">
+              <option value="">Todas as ações</option>
+              <option value="CRIAR">CRIAR</option>
+              <option value="ATUALIZAR">ATUALIZAR</option>
+              <option value="EXCLUIR">EXCLUIR</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Data / Hora</th>
+                <th>Quem Modificou</th>
+                <th>Ação</th>
+                <th>Tabela / Registro</th>
+                <th>O Que Foi Modificado</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyLogAuditoria">
+              <tr><td colspan="5" style="color: var(--muted);">Carregando log de modificações...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -790,7 +889,12 @@
         opConclusao: document.getElementById("opConclusao"),
         opObs: document.getElementById("opObs"),
         msgOp: document.getElementById("msgOp"),
-        tbodyOps: document.getElementById("tbodyOps")
+        tbodyOps: document.getElementById("tbodyOps"),
+        btnAtualizarLog: document.getElementById("btnAtualizarLog"),
+        filtroLogUsuario: document.getElementById("filtroLogUsuario"),
+        filtroLogTabela: document.getElementById("filtroLogTabela"),
+        filtroLogAcao: document.getElementById("filtroLogAcao"),
+        tbodyLogAuditoria: document.getElementById("tbodyLogAuditoria")
       };
 
       function lerTema() {
@@ -805,7 +909,7 @@
         const claro = tema === "light";
         document.body.classList.toggle("light-theme", claro);
         document.documentElement.dataset.theme = claro ? "light" : "dark";
-        if (els.btnTema) els.btnTema.textContent = claro ? "Tema: Claro" : "Tema: Escuro";
+        if (els.btnTema) btnTema.textContent = claro ? "Tema: Claro" : "Tema: Escuro";
         try { localStorage.setItem(TEMA_KEY, claro ? "light" : "dark"); } catch (_) {}
       }
 
@@ -836,6 +940,95 @@
         if (typeof core.formatarNumero === "function") return core.formatarNumero(v, dec);
         return Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: dec, maximumFractionDigits: dec });
       }
+
+      function formatarDataHoraLog(isoStr) {
+        if (!isoStr) return "—";
+        const dt = new Date(isoStr);
+        if (Number.isNaN(dt.getTime())) return String(isoStr);
+        return dt.toLocaleString("pt-BR");
+      }
+
+      function descreverAlteracoes(log) {
+        const diff = log.alteracoes && typeof log.alteracoes === "object" ? log.alteracoes : {};
+        const chaves = Object.keys(diff);
+        if (chaves.length) {
+          return chaves.map((campo) => {
+            const deVal = diff[campo]?.antes;
+            const paraVal = diff[campo]?.depois;
+            const deStr = typeof deVal === "object" ? JSON.stringify(deVal) : String(deVal ?? "—");
+            const paraStr = typeof paraVal === "object" ? JSON.stringify(paraVal) : String(paraVal ?? "—");
+            return `<span class="diff-chip"><strong>${esc(campo)}</strong>: ${esc(deStr)} → <strong>${esc(paraStr)}</strong></span>`;
+          }).join(" ");
+        }
+        return `<span>${esc(log.resumo || log.acao || "Alteração registrada")}</span>`;
+      }
+
+      async function renderizarLogAuditoria() {
+        if (!els.tbodyLogAuditoria || typeof core.buscarLogsAuditoria !== "function") return;
+        const sessao = sessaoAtiva || (typeof core.lerSessaoSupabaseSalva === "function" ? core.lerSessaoSupabaseSalva() : null);
+        if (!sessao) {
+          els.tbodyLogAuditoria.innerHTML = `<tr><td colspan="5" style="color: var(--muted);">Autentique-se para visualizar o log de modificações.</td></tr>`;
+          return;
+        }
+
+        const tabelaSelecionada = (els.filtroLogTabela?.value || "").trim();
+        const filtros = {
+          usuario: (els.filtroLogUsuario?.value || "").trim(),
+          tabela: tabelaSelecionada || undefined
+        };
+        const acaoFiltro = (els.filtroLogAcao?.value || "").trim().toUpperCase();
+
+        let logs = await core.buscarLogsAuditoria(sessao, filtros);
+        if (!tabelaSelecionada) {
+          logs = logs.filter((l) => ["pcp_estoque", "pcp_pedidos", "pcp_ordens_producao"].includes(String(l.tabela || "")));
+        }
+        if (acaoFiltro) {
+          logs = logs.filter((l) => String(l.acao || "").toUpperCase() === acaoFiltro);
+        }
+
+        if (!logs.length) {
+          els.tbodyLogAuditoria.innerHTML = `
+            <tr><td colspan="5" style="color: var(--muted);">Nenhuma modificação registrada nas tabelas da operação.</td></tr>
+          `;
+          return;
+        }
+
+        els.tbodyLogAuditoria.innerHTML = logs.slice(0, 60).map((l) => {
+          const badgeCls = l.acao === "EXCLUIR" ? "badge-alerta" : (l.acao === "CRIAR" ? "badge-ok" : "badge-warn");
+          return `
+            <tr>
+              <td>${esc(formatarDataHoraLog(l.criado_em))}</td>
+              <td><strong>${esc(l.usuario_email || "desconhecido")}</strong></td>
+              <td><span class="badge ${badgeCls}">${esc(l.acao || "ATUALIZAR")}</span></td>
+              <td><strong>${esc(l.tabela || "—")}</strong><br><span style="color:var(--muted);font-size:11px;">${esc(l.registro_id || "")}</span></td>
+              <td style="white-space: normal;">${descreverAlteracoes(l)}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      async function registrarAuditoriaOperacao(tabela, registroId, acao, dadosAnteriores, dadosNovos, resumo) {
+        if (!sessaoAtiva || typeof core.registrarLogModificacao !== "function") return;
+        const diff = typeof core.calcularDiffCampos === "function"
+          ? core.calcularDiffCampos(dadosAnteriores || {}, dadosNovos || {})
+          : {};
+        await core.registrarLogModificacao(sessaoAtiva, {
+          tabela,
+          registro_id: registroId || "",
+          acao,
+          pagina: "operacao.html",
+          dados_anteriores: dadosAnteriores || null,
+          dados_novos: dadosNovos || null,
+          alteracoes: diff,
+          resumo
+        });
+        await renderizarLogAuditoria();
+      }
+
+      if (els.btnAtualizarLog) els.btnAtualizarLog.addEventListener("click", renderizarLogAuditoria);
+      if (els.filtroLogUsuario) els.filtroLogUsuario.addEventListener("input", renderizarLogAuditoria);
+      if (els.filtroLogTabela) els.filtroLogTabela.addEventListener("change", renderizarLogAuditoria);
+      if (els.filtroLogAcao) els.filtroLogAcao.addEventListener("change", renderizarLogAuditoria);
 
       function salvarCacheCampos(url, anonKey, email) {
         const finalUrl = (url || "").trim() || DEFAULT_SB_URL;
@@ -1077,6 +1270,7 @@
           renderEstoque();
           renderPedidos();
           renderOps();
+          await renderizarLogAuditoria();
           if (els.pcpSessaoInfo) {
             els.pcpSessaoInfo.textContent = `${seg.motivo} • Usuário: ${sessaoAtiva.email || "Ativo"} • Tabelas pcp_estoque, pcp_pedidos e pcp_ordens_producao conectadas.`;
           }
@@ -1136,10 +1330,15 @@
 
           try {
             if (els.estId.value) {
-              await core.atualizarRegistroPcp(sessaoAtiva, "pcp_estoque", els.estId.value, payload);
+              const idAtual = els.estId.value;
+              const anterior = estoqueCache.find((x) => x.id === idAtual) || null;
+              await core.atualizarRegistroPcp(sessaoAtiva, "pcp_estoque", idAtual, payload);
+              await registrarAuditoriaOperacao("pcp_estoque", idAtual, "ATUALIZAR", anterior, payload, `Estoque atualizado: ${payload.nome_item}`);
               els.msgEstoque.textContent = "Estoque atualizado.";
             } else {
-              await core.inserirRegistroPcp(sessaoAtiva, "pcp_estoque", payload);
+              const criado = await core.inserirRegistroPcp(sessaoAtiva, "pcp_estoque", payload);
+              const novoId = Array.isArray(criado) ? criado[0]?.id : criado?.id;
+              await registrarAuditoriaOperacao("pcp_estoque", novoId || "", "CRIAR", null, payload, `Item adicionado ao estoque: ${payload.nome_item}`);
               els.msgEstoque.textContent = "Item adicionado ao estoque.";
             }
             els.msgEstoque.className = "msg msg-ok";
@@ -1177,6 +1376,7 @@
             if (!confirm(`Excluir "${item.nome_item}" do estoque?`)) return;
             try {
               await core.excluirRegistroPcp(sessaoAtiva, "pcp_estoque", id);
+              await registrarAuditoriaOperacao("pcp_estoque", id, "EXCLUIR", item, null, `Item excluído do estoque: ${item.nome_item}`);
               await carregarTudo();
             } catch (err) {
               els.msgEstoque.textContent = err.message;
@@ -1207,10 +1407,15 @@
 
           try {
             if (els.pedId.value) {
-              await core.atualizarRegistroPcp(sessaoAtiva, "pcp_pedidos", els.pedId.value, payload);
+              const idAtual = els.pedId.value;
+              const anterior = pedidosCache.find((x) => x.id === idAtual) || null;
+              await core.atualizarRegistroPcp(sessaoAtiva, "pcp_pedidos", idAtual, payload);
+              await registrarAuditoriaOperacao("pcp_pedidos", idAtual, "ATUALIZAR", anterior, payload, `Pedido atualizado: ${payload.numero_pedido || payload.cliente_nome}`);
               els.msgPedido.textContent = "Pedido atualizado.";
             } else {
-              await core.inserirRegistroPcp(sessaoAtiva, "pcp_pedidos", payload);
+              const criado = await core.inserirRegistroPcp(sessaoAtiva, "pcp_pedidos", payload);
+              const novoId = Array.isArray(criado) ? criado[0]?.id : criado?.id;
+              await registrarAuditoriaOperacao("pcp_pedidos", novoId || "", "CRIAR", null, payload, `Pedido criado: ${payload.numero_pedido || payload.cliente_nome}`);
               els.msgPedido.textContent = "Pedido salvo.";
             }
             els.msgPedido.className = "msg msg-ok";
@@ -1246,6 +1451,7 @@
             if (!confirm(`Excluir o pedido "${item.numero_pedido || item.cliente_nome}"?`)) return;
             try {
               await core.excluirRegistroPcp(sessaoAtiva, "pcp_pedidos", id);
+              await registrarAuditoriaOperacao("pcp_pedidos", id, "EXCLUIR", item, null, `Pedido excluído: ${item.numero_pedido || item.cliente_nome}`);
               await carregarTudo();
             } catch (err) {
               els.msgPedido.textContent = err.message;
@@ -1279,10 +1485,15 @@
 
           try {
             if (els.opId.value) {
-              await core.atualizarRegistroPcp(sessaoAtiva, "pcp_ordens_producao", els.opId.value, payload);
+              const idAtual = els.opId.value;
+              const anterior = opsCache.find((x) => x.id === idAtual) || null;
+              await core.atualizarRegistroPcp(sessaoAtiva, "pcp_ordens_producao", idAtual, payload);
+              await registrarAuditoriaOperacao("pcp_ordens_producao", idAtual, "ATUALIZAR", anterior, payload, `OP atualizada: ${payload.codigo_op || payload.descricao_item}`);
               els.msgOp.textContent = "OP atualizada.";
             } else {
-              await core.inserirRegistroPcp(sessaoAtiva, "pcp_ordens_producao", payload);
+              const criado = await core.inserirRegistroPcp(sessaoAtiva, "pcp_ordens_producao", payload);
+              const novoId = Array.isArray(criado) ? criado[0]?.id : criado?.id;
+              await registrarAuditoriaOperacao("pcp_ordens_producao", novoId || "", "CRIAR", null, payload, `OP criada: ${payload.codigo_op || payload.descricao_item}`);
               els.msgOp.textContent = "OP criada.";
             }
             els.msgOp.className = "msg msg-ok";
@@ -1321,6 +1532,7 @@
             if (!confirm(`Excluir a ordem "${item.codigo_op || item.descricao_item}"?`)) return;
             try {
               await core.excluirRegistroPcp(sessaoAtiva, "pcp_ordens_producao", id);
+              await registrarAuditoriaOperacao("pcp_ordens_producao", id, "EXCLUIR", item, null, `OP excluída: ${item.codigo_op || item.descricao_item}`);
               await carregarTudo();
             } catch (err) {
               els.msgOp.textContent = err.message;
