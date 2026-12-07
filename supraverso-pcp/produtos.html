@@ -776,9 +776,9 @@
             <div>
               <label class="field-label" for="pcpNfModoObs">Modo de Observação &amp; Visualização</label>
               <select id="pcpNfModoObs" class="field-input">
-                <option value="mixagem_sebrae">Mixagem na Obs. p/ Sebrae (Link + Coord. + Texto)</option>
+                <option value="mixagem_sebrae">Auto-mesclar na Obs. p/ Sebrae (Link + Coord. + Obs. CRM)</option>
                 <option value="visao_crm">Visualização Padrão CRM (Bloco Estruturado)</option>
-                <option value="sebrae_puro">Padrão Sebrae Puro (Sem mixar Maps na Obs.)</option>
+                <option value="sebrae_puro">Padrão Sebrae Puro (Sem mixar rota na Obs.)</option>
               </select>
             </div>
           </div>
@@ -1957,12 +1957,18 @@
         }
         if (els.pcpNfEndereco) els.pcpNfEndereco.value = ped.endereco || "";
         if (els.pcpNfChaveNumero) els.pcpNfChaveNumero.value = ped.chave_nf || "";
-        if (els.pcpNfObs) els.pcpNfObs.value = ped.observacoes || "";
-
         const dadosMaps = extrairMapsParaFicha(ped);
         if (els.pcpNfCoords) els.pcpNfCoords.value = dadosMaps.coords;
         if (els.pcpNfMapsLink) els.pcpNfMapsLink.value = dadosMaps.mapsUrl;
-        if (els.pcpNfModoObs) els.pcpNfModoObs.value = ped.modo_obs_nf || "mixagem_sebrae";
+        const modoAtual = ped.modo_obs_nf || "mixagem_sebrae";
+        if (els.pcpNfModoObs) els.pcpNfModoObs.value = modoAtual;
+
+        const obsBase = ped.observacoes || "";
+        if (els.pcpNfObs) {
+          els.pcpNfObs.value = modoAtual === "sebrae_puro"
+            ? limparRotaDaObservacao(obsBase)
+            : montarObsComMixagemSebrae(obsBase, dadosMaps.coords, dadosMaps.mapsUrl);
+        }
 
         atualizarPreviaMapsSebraeCrm();
         renderizarItensFichaPcp();
@@ -2082,7 +2088,15 @@
           coordenadas: (els.pcpNfCoords?.value || "").trim(),
           maps_link: (els.pcpNfMapsLink?.value || "").trim(),
           modo_obs_nf: els.pcpNfModoObs?.value || "mixagem_sebrae",
-          observacoes: (els.pcpNfObs?.value || "").trim(),
+          observacoes: (() => {
+            const modo = els.pcpNfModoObs?.value || "mixagem_sebrae";
+            const c = (els.pcpNfCoords?.value || "").trim();
+            const m = (els.pcpNfMapsLink?.value || "").trim();
+            const rawObs = (els.pcpNfObs?.value || "").trim();
+            return modo === "sebrae_puro"
+              ? limparRotaDaObservacao(rawObs)
+              : montarObsComMixagemSebrae(rawObs, c, m);
+          })(),
           itens: itensColetados,
           valor_total: totalCalculado
         };
@@ -2113,12 +2127,24 @@
 
       function extrairMapsParaFicha(ped) {
         const obs = String(ped?.observacoes || "");
-        let coords = String(ped?.coordenadas || "").trim();
-        let mapsUrl = sanitizarUrlMapsLocal(ped?.maps_link || ped?.google_maps_url || "");
+        let coords = String(
+          ped?.coordenadas ||
+          ped?.coordenadas_entrega ||
+          ped?.coords ||
+          [ped?.latitude, ped?.longitude].filter((x) => x !== undefined && x !== null && String(x).trim() !== "").join(", ") ||
+          ""
+        ).trim();
+        let mapsUrl = sanitizarUrlMapsLocal(
+          ped?.maps_link ||
+          ped?.google_maps_url ||
+          ped?.google_earth_url ||
+          ped?.link_maps ||
+          ""
+        );
         const destino = String(ped?.endereco || ped?.cidade_uf || ped?.cliente_nome || "").trim();
 
         if (!coords) {
-          const mC = obs.match(/Coord(?:enadas)?[:\s]+([+-]?\d{1,2}[.,]\d+\s*[,;\s]\s*[+-]?\d{1,3}[.,]\d+)/i);
+          const mC = obs.match(/(?:Coord(?:enadas)?(?:\s*Entrega)?|Lat\/?Lon)[:\s]+([+-]?\d{1,2}[.,]\d+\s*[,;\s]\s*[+-]?\d{1,3}[.,]\d+)/i);
           if (mC) coords = mC[1].trim();
         }
         if (!mapsUrl) {
@@ -2133,18 +2159,23 @@
         return { coords, mapsUrl, destino };
       }
 
-      function montarObsComMixagemSebrae(obsBase, coords, mapsUrl) {
-        let baseLimpa = String(obsBase || "")
-          .replace(/\s*\|\s*Coord(?:enadas)?\s*Entrega:\s*[^|\n]+/gi, "")
-          .replace(/\s*\|\s*Link\s*Google\s*Maps:\s*[^|\n]+/gi, "")
-          .replace(/\n?Coord(?:enadas)?\s*Entrega:\s*[^\n]+/gi, "")
-          .replace(/\n?Link\s*Google\s*Maps:\s*[^\n]+/gi, "")
+      function limparRotaDaObservacao(obsTexto) {
+        return String(obsTexto || "")
+          .replace(/\s*\|\s*Coord(?:enadas)?(?:\s*Entrega)?[:\s]+[^|\n]+/gi, "")
+          .replace(/\s*\|\s*Link\s*(?:Google\s*(?:Maps|Earth)|Maps|Earth)[:\s]+[^|\n]+/gi, "")
+          .replace(/\n?Coord(?:enadas)?(?:\s*Entrega)?[:\s]+[^\n]+/gi, "")
+          .replace(/\n?Link\s*(?:Google\s*(?:Maps|Earth)|Maps|Earth)[:\s]+[^\n]+/gi, "")
+          .replace(/\s*\|\s*$/g, "")
+          .replace(/^\s*\|\s*/g, "")
           .trim();
+      }
 
+      function montarObsComMixagemSebrae(obsBase, coords, mapsUrl) {
+        const baseLimpa = limparRotaDaObservacao(obsBase);
         const partes = [];
         if (baseLimpa) partes.push(baseLimpa);
         if (coords) partes.push(`Coord. Entrega: ${coords}`);
-        if (mapsUrl) partes.push(`Link Google Maps: ${mapsUrl}`);
+        if (mapsUrl) partes.push(`Link Google Maps/Earth: ${mapsUrl}`);
         return partes.join(" | ");
       }
 
@@ -2212,7 +2243,21 @@
         setMsg(els.msgNotasNf, "Coordenadas e link do Google Maps mesclados na Observação Complementar (padrão Sebrae).", "msg-ok");
       }
 
-      [els.pcpNfCoords, els.pcpNfMapsLink, els.pcpNfEndereco, els.pcpNfCidadeUf, els.pcpNfObs].forEach((inp) => {
+      [els.pcpNfCoords, els.pcpNfMapsLink].forEach((inp) => {
+        if (inp) {
+          inp.addEventListener("input", () => {
+            const modo = els.pcpNfModoObs?.value || "mixagem_sebrae";
+            if (modo !== "sebrae_puro" && els.pcpNfObs) {
+              const c = (els.pcpNfCoords?.value || "").trim();
+              const m = (els.pcpNfMapsLink?.value || "").trim();
+              els.pcpNfObs.value = montarObsComMixagemSebrae(els.pcpNfObs.value, c, m);
+            }
+            atualizarPreviaMapsSebraeCrm();
+          });
+        }
+      });
+
+      [els.pcpNfEndereco, els.pcpNfCidadeUf, els.pcpNfObs].forEach((inp) => {
         if (inp) inp.addEventListener("input", atualizarPreviaMapsSebraeCrm);
       });
       if (els.pcpNfModoObs) {
