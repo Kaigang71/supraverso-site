@@ -764,23 +764,12 @@
             </table>
           </div>
 
-          <div class="grid-3" style="margin-top: 10px;">
-            <div>
-              <label class="field-label" for="pcpNfCoords">Coordenadas de Entrega (Lat, Lon)</label>
-              <input type="text" id="pcpNfCoords" class="field-input" placeholder="Ex.: -28.123456, -48.654321" />
-            </div>
-            <div>
-              <label class="field-label" for="pcpNfMapsLink">Link Google Maps para Entregador</label>
-              <input type="text" id="pcpNfMapsLink" class="field-input" placeholder="https://www.google.com/maps/..." />
-            </div>
-            <div>
-              <label class="field-label" for="pcpNfModoObs">Modo de Observação &amp; Visualização</label>
-              <select id="pcpNfModoObs" class="field-input">
-                <option value="mixagem_sebrae">Auto-mesclar na Obs. p/ Sebrae (Link + Coord. + Obs. CRM)</option>
-                <option value="visao_crm">Visualização Padrão CRM (Bloco Estruturado)</option>
-                <option value="sebrae_puro">Padrão Sebrae Puro (Sem mixar rota na Obs.)</option>
-              </select>
-            </div>
+          <div style="margin-top: 10px; max-width: 420px;">
+            <label class="field-label" for="pcpNfModoObs">Modo de Observação da NF</label>
+            <select id="pcpNfModoObs" class="field-input">
+              <option value="mixagem_sebrae">Auto-mesclar rota (Link + Coordenadas + Obs.)</option>
+              <option value="sebrae_puro">Apenas observação pura (sem rota)</option>
+            </select>
           </div>
 
           <div style="margin-top: 10px;">
@@ -788,30 +777,7 @@
             <textarea id="pcpNfObs" class="field-input" placeholder="Observações de frete, vencimento ou informações adicionais para o Sebrae"></textarea>
           </div>
 
-          <div class="maps-mix-box" id="pcpNfMapsVisualBox">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-              <div>
-                <strong style="font-size:13px;">Rota / Entrega — Padrão Sebrae (Obs. NF) vs. Visualização CRM</strong>
-                <span style="display:block;font-size:11.5px;color:var(--muted);">
-                  Escolha como deseja gerar a observação para emissão/exportação Sebrae e visualizar a entrega na tela no estilo CRM.
-                </span>
-              </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button type="button" class="btn" id="btnAplicarMixObsSebrae">Mesclar Link + Coord. na Obs. (Sebrae)</button>
-                <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary" id="btnAbrirMapsFichaNf">Abrir Google Maps</a>
-              </div>
-            </div>
-            <div class="maps-preview-grid">
-              <div class="maps-preview-card">
-                <span class="field-label" style="margin-bottom:2px;">Visualização Padrão CRM</span>
-                <div id="pcpPreviewCrmTexto" style="color:var(--text);">Sem coordenadas ou link informado.</div>
-              </div>
-              <div class="maps-preview-card">
-                <span class="field-label" style="margin-bottom:2px;">Texto na Observação Complementar (Sebrae)</span>
-                <div id="pcpPreviewObsSebrae" style="color:var(--muted);word-break:break-word;">—</div>
-              </div>
-            </div>
-          </div>
+
 
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px;">
             <strong id="pcpNfTotalResumo">Total Líquido NF: R$ 0,00</strong>
@@ -1090,14 +1056,8 @@
         pcpNfEndereco: document.getElementById("pcpNfEndereco"),
         pcpNfChaveNumero: document.getElementById("pcpNfChaveNumero"),
         pcpNfItensBody: document.getElementById("pcpNfItensBody"),
-        pcpNfCoords: document.getElementById("pcpNfCoords"),
-        pcpNfMapsLink: document.getElementById("pcpNfMapsLink"),
         pcpNfModoObs: document.getElementById("pcpNfModoObs"),
         pcpNfObs: document.getElementById("pcpNfObs"),
-        btnAplicarMixObsSebrae: document.getElementById("btnAplicarMixObsSebrae"),
-        btnAbrirMapsFichaNf: document.getElementById("btnAbrirMapsFichaNf"),
-        pcpPreviewCrmTexto: document.getElementById("pcpPreviewCrmTexto"),
-        pcpPreviewObsSebrae: document.getElementById("pcpPreviewObsSebrae"),
         pcpNfTotalResumo: document.getElementById("pcpNfTotalResumo"),
         btnAdicionarItemNf: document.getElementById("btnAdicionarItemNf"),
         btnSalvarFichaNfPcp: document.getElementById("btnSalvarFichaNfPcp"),
@@ -1958,8 +1918,6 @@
         if (els.pcpNfEndereco) els.pcpNfEndereco.value = ped.endereco || "";
         if (els.pcpNfChaveNumero) els.pcpNfChaveNumero.value = ped.chave_nf || "";
         const dadosMaps = extrairMapsParaFicha(ped);
-        if (els.pcpNfCoords) els.pcpNfCoords.value = dadosMaps.coords;
-        if (els.pcpNfMapsLink) els.pcpNfMapsLink.value = dadosMaps.mapsUrl;
         const modoAtual = ped.modo_obs_nf || "mixagem_sebrae";
         if (els.pcpNfModoObs) els.pcpNfModoObs.value = modoAtual;
 
@@ -1969,8 +1927,6 @@
             ? limparRotaDaObservacao(obsBase)
             : montarObsComMixagemSebrae(obsBase, dadosMaps.coords, dadosMaps.mapsUrl);
         }
-
-        atualizarPreviaMapsSebraeCrm();
         renderizarItensFichaPcp();
       }
 
@@ -2085,13 +2041,12 @@
           condicao_pagamento: base.condicao_pagamento || "",
           endereco: (els.pcpNfEndereco?.value || "").trim(),
           chave_nf: (els.pcpNfChaveNumero?.value || "").trim(),
-          coordenadas: (els.pcpNfCoords?.value || "").trim(),
-          maps_link: (els.pcpNfMapsLink?.value || "").trim(),
+          coordenadas: extrairMapsParaFicha(base).coords,
+          maps_link: extrairMapsParaFicha(base).mapsUrl,
           modo_obs_nf: els.pcpNfModoObs?.value || "mixagem_sebrae",
           observacoes: (() => {
             const modo = els.pcpNfModoObs?.value || "mixagem_sebrae";
-            const c = (els.pcpNfCoords?.value || "").trim();
-            const m = (els.pcpNfMapsLink?.value || "").trim();
+            const { coords: c, mapsUrl: m } = extrairMapsParaFicha(base);
             const rawObs = (els.pcpNfObs?.value || "").trim();
             return modo === "sebrae_puro"
               ? limparRotaDaObservacao(rawObs)
@@ -2179,98 +2134,16 @@
         return partes.join(" | ");
       }
 
-      function atualizarPreviaMapsSebraeCrm() {
-        const coords = (els.pcpNfCoords?.value || "").trim();
-        const rawLink = (els.pcpNfMapsLink?.value || "").trim();
-        const destino = (els.pcpNfEndereco?.value || els.pcpNfCidadeUf?.value || els.pcpNfCliente?.value || "").trim();
-        const modo = els.pcpNfModoObs?.value || "mixagem_sebrae";
-
-        let linkFinal = sanitizarUrlMapsLocal(rawLink);
-        if (!linkFinal && coords) {
-          linkFinal = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coords.replace(/\s+/g, ""))}`;
-        } else if (!linkFinal && destino) {
-          linkFinal = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destino)}`;
-        }
-
-        if (els.btnAbrirMapsFichaNf) {
-          if (linkFinal) {
-            els.btnAbrirMapsFichaNf.href = linkFinal;
-            els.btnAbrirMapsFichaNf.classList.remove("hidden");
-          } else {
-            els.btnAbrirMapsFichaNf.href = "#";
-            els.btnAbrirMapsFichaNf.classList.add("hidden");
-          }
-        }
-
-        if (els.pcpPreviewCrmTexto) {
-          if (coords || linkFinal || destino) {
-            els.pcpPreviewCrmTexto.innerHTML =
-              `<strong>Destino:</strong> ${esc(destino || "—")}<br/>` +
-              `<strong>Coordenadas:</strong> ${coords ? `<code>${esc(coords)}</code>` : "—"}<br/>` +
-              `<strong>Rota Maps:</strong> ${linkFinal ? `<a href="${esc(linkFinal)}" target="_blank" rel="noopener noreferrer">Abrir rota no Google Maps</a>` : "—"}`;
-          } else {
-            els.pcpPreviewCrmTexto.textContent = "Sem coordenadas ou link informado.";
-          }
-        }
-
-        if (els.pcpPreviewObsSebrae) {
-          const obsAtual = els.pcpNfObs?.value || "";
-          if (modo === "sebrae_puro") {
-            els.pcpPreviewObsSebrae.textContent = obsAtual.trim() || "(Sem observação adicional; rota mantida apenas fora da Obs. NF)";
-          } else {
-            els.pcpPreviewObsSebrae.textContent = montarObsComMixagemSebrae(obsAtual, coords, linkFinal) || "—";
-          }
-        }
-      }
-
-      function aplicarMixagemNaObservacaoSebrae() {
-        const coords = (els.pcpNfCoords?.value || "").trim();
-        const rawLink = (els.pcpNfMapsLink?.value || "").trim();
-        const destino = (els.pcpNfEndereco?.value || els.pcpNfCidadeUf?.value || els.pcpNfCliente?.value || "").trim();
-        let linkFinal = sanitizarUrlMapsLocal(rawLink);
-        if (!linkFinal && coords) {
-          linkFinal = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coords.replace(/\s+/g, ""))}`;
-        } else if (!linkFinal && destino) {
-          linkFinal = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destino)}`;
-        }
-        if (linkFinal && els.pcpNfMapsLink && !els.pcpNfMapsLink.value.trim()) {
-          els.pcpNfMapsLink.value = linkFinal;
-        }
-        if (els.pcpNfObs) {
-          els.pcpNfObs.value = montarObsComMixagemSebrae(els.pcpNfObs.value, coords, linkFinal);
-        }
-        atualizarPreviaMapsSebraeCrm();
-        setMsg(els.msgNotasNf, "Coordenadas e link do Google Maps mesclados na Observação Complementar (padrão Sebrae).", "msg-ok");
-      }
-
-      [els.pcpNfCoords, els.pcpNfMapsLink].forEach((inp) => {
-        if (inp) {
-          inp.addEventListener("input", () => {
-            const modo = els.pcpNfModoObs?.value || "mixagem_sebrae";
-            if (modo !== "sebrae_puro" && els.pcpNfObs) {
-              const c = (els.pcpNfCoords?.value || "").trim();
-              const m = (els.pcpNfMapsLink?.value || "").trim();
-              els.pcpNfObs.value = montarObsComMixagemSebrae(els.pcpNfObs.value, c, m);
-            }
-            atualizarPreviaMapsSebraeCrm();
-          });
-        }
-      });
-
-      [els.pcpNfEndereco, els.pcpNfCidadeUf, els.pcpNfObs].forEach((inp) => {
-        if (inp) inp.addEventListener("input", atualizarPreviaMapsSebraeCrm);
-      });
       if (els.pcpNfModoObs) {
         els.pcpNfModoObs.addEventListener("change", () => {
-          if (els.pcpNfModoObs.value === "mixagem_sebrae") {
-            aplicarMixagemNaObservacaoSebrae();
-          } else {
-            atualizarPreviaMapsSebraeCrm();
+          const ped = pedidosNfCache.find((p) => String(p.id) === String(pedidoNfSelecionadoId)) || {};
+          const { coords, mapsUrl } = extrairMapsParaFicha(ped);
+          if (els.pcpNfObs) {
+            els.pcpNfObs.value = els.pcpNfModoObs.value === "sebrae_puro"
+              ? limparRotaDaObservacao(els.pcpNfObs.value)
+              : montarObsComMixagemSebrae(els.pcpNfObs.value, coords, mapsUrl);
           }
         });
-      }
-      if (els.btnAplicarMixObsSebrae) {
-        els.btnAplicarMixObsSebrae.addEventListener("click", aplicarMixagemNaObservacaoSebrae);
       }
 
       function montarTextoSebrae(ped) {
