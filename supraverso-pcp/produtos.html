@@ -366,22 +366,52 @@
 
     .nf-clickable {
       cursor: pointer;
-      color: #93c5fd;
-      text-decoration: underline;
-      text-underline-offset: 2px;
+      color: #60a5fa;
+      text-decoration: none;
+      font-weight: 700;
       background: transparent;
       border: none;
       padding: 0;
       font: inherit;
+      font-weight: 700;
       text-align: left;
     }
 
     body.light-theme .nf-clickable {
       color: #1d4ed8;
+      font-weight: 700;
     }
 
     .nf-clickable:hover {
-      color: var(--text);
+      color: #93c5fd;
+      text-decoration: none;
+    }
+
+    body.light-theme .nf-clickable:hover {
+      color: #1e40af;
+      text-decoration: none;
+    }
+
+    @keyframes piscarCampoNcm {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+        border-color: var(--border);
+        background-color: var(--bg);
+      }
+      25%, 75% {
+        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.55);
+        border-color: #3b82f6;
+        background-color: rgba(59, 130, 246, 0.18);
+      }
+      50% {
+        box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.65);
+        border-color: #f59e0b;
+        background-color: rgba(245, 158, 11, 0.2);
+      }
+    }
+
+    .campo-piscar-ncm {
+      animation: piscarCampoNcm 0.65s ease-in-out 4;
     }
 
     tr.nf-row-ativa {
@@ -2515,15 +2545,11 @@
               return `
                 <tr data-nf-id="${esc(p.id)}" class="${ativaCls}">
                   <td>
-                    <button type="button" class="nf-clickable" data-nf-acao="carregar" data-id="${esc(p.id)}" title="Clique para carregar e editar este pedido">
-                      <strong>${esc(p.numero_pedido)}</strong>
-                    </button><br/>
+                    <button type="button" class="nf-clickable" data-nf-acao="carregar" data-id="${esc(p.id)}" title="Clique para carregar e editar este pedido">${esc(p.numero_pedido)}</button><br/>
                     <span class="sub-valor">${esc(p.data_pedido)}</span>
                   </td>
                   <td>
-                    <button type="button" class="nf-clickable" data-nf-acao="carregar" data-id="${esc(p.id)}" title="Clique para carregar e editar este pedido">
-                      <strong>${esc(p.cliente_nome || "Sem destinatário")}</strong>
-                    </button><br/>
+                    <button type="button" class="nf-clickable" data-nf-acao="carregar" data-id="${esc(p.id)}" title="Clique para carregar e editar este pedido">${esc(p.cliente_nome || "Sem destinatário")}</button><br/>
                     <span class="sub-valor">${esc(p.cpf_cnpj || "Sem CPF/CNPJ")}${p.cidade_uf ? ` • ${esc(p.cidade_uf)}` : ""}</span>
                   </td>
                   <td>${esc(p.tipo_documento)}</td>
@@ -3561,6 +3587,48 @@
         });
       }
 
+      function focarERolarParaConferenciaNcm(numeroPedido) {
+        const tabelaItens = els.pcpNfItensBody ? els.pcpNfItensBody.closest("table") : null;
+        const alvoScroll = tabelaItens || document.getElementById("fichaNfDetalheBox");
+        if (alvoScroll) {
+          alvoScroll.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+
+        const inputsNcm = els.pcpNfItensBody
+          ? Array.from(els.pcpNfItensBody.querySelectorAll('input[data-item-campo="ncm"]'))
+          : [];
+
+        const alvoCampo = inputsNcm.find((inp) => !String(inp.value || "").trim()) || inputsNcm[0] || null;
+        const camposParaPiscar = inputsNcm.length ? inputsNcm : (alvoScroll ? Array.from(alvoScroll.querySelectorAll("input")) : []);
+
+        setTimeout(() => {
+          camposParaPiscar.forEach((inp) => {
+            inp.classList.remove("campo-piscar-ncm");
+            void inp.offsetWidth;
+            inp.classList.add("campo-piscar-ncm");
+            setTimeout(() => inp.classList.remove("campo-piscar-ncm"), 2800);
+          });
+
+          if (alvoCampo && typeof alvoCampo.focus === "function") {
+            alvoCampo.focus({ preventScroll: true });
+          }
+
+          if (alvoCampo) {
+            setMsg(
+              els.msgNotasNf,
+              `Conferência NCM (${numeroPedido || "pedido"}): rolei até os itens e destaquei o campo de NCM para conferência.`,
+              "msg-ok"
+            );
+          } else {
+            setMsg(
+              els.msgNotasNf,
+              `Conferência NCM (${numeroPedido || "pedido"}): ficha posicionada para conferência.`,
+              "msg-ok"
+            );
+          }
+        }, 260);
+      }
+
       function tratarAcaoTabelaNf(e) {
         const gatilho = e.target.closest('[data-nf-acao]');
         if (!gatilho) return;
@@ -3571,7 +3639,9 @@
         if (acao === "carregar") {
           carregarPedidoParaEdicao(id, "clique direto no pedido");
         } else if (acao === "abrir") {
+          const pedAlvo = pedidosNfCache.find((p) => String(p.id) === String(id));
           carregarPedidoParaEdicao(id, "Conferir / NCM");
+          focarERolarParaConferenciaNcm(pedAlvo ? pedAlvo.numero_pedido : "");
         } else if (acao === "sebrae") {
           copiarDadosParaSebraePorId(id);
         } else if (acao === "emitir") {
