@@ -764,14 +764,6 @@
             </table>
           </div>
 
-          <div style="margin-top: 10px; max-width: 420px;">
-            <label class="field-label" for="pcpNfModoObs">Modo de Observação da NF</label>
-            <select id="pcpNfModoObs" class="field-input">
-              <option value="mixagem_sebrae">Auto-mesclar rota (Link + Coordenadas + Obs.)</option>
-              <option value="sebrae_puro">Apenas observação pura (sem rota)</option>
-            </select>
-          </div>
-
           <div style="margin-top: 10px;">
             <label class="field-label" for="pcpNfObs">Observações complementares para a NF</label>
             <textarea id="pcpNfObs" class="field-input" placeholder="Observações de frete, vencimento ou informações adicionais para o Sebrae"></textarea>
@@ -1056,7 +1048,6 @@
         pcpNfEndereco: document.getElementById("pcpNfEndereco"),
         pcpNfChaveNumero: document.getElementById("pcpNfChaveNumero"),
         pcpNfItensBody: document.getElementById("pcpNfItensBody"),
-        pcpNfModoObs: document.getElementById("pcpNfModoObs"),
         pcpNfObs: document.getElementById("pcpNfObs"),
         pcpNfTotalResumo: document.getElementById("pcpNfTotalResumo"),
         btnAdicionarItemNf: document.getElementById("btnAdicionarItemNf"),
@@ -1917,15 +1908,8 @@
         }
         if (els.pcpNfEndereco) els.pcpNfEndereco.value = ped.endereco || "";
         if (els.pcpNfChaveNumero) els.pcpNfChaveNumero.value = ped.chave_nf || "";
-        const dadosMaps = extrairMapsParaFicha(ped);
-        const modoAtual = ped.modo_obs_nf || "mixagem_sebrae";
-        if (els.pcpNfModoObs) els.pcpNfModoObs.value = modoAtual;
-
-        const obsBase = ped.observacoes || "";
         if (els.pcpNfObs) {
-          els.pcpNfObs.value = modoAtual === "sebrae_puro"
-            ? limparRotaDaObservacao(obsBase)
-            : montarObsComMixagemSebrae(obsBase, dadosMaps.coords, dadosMaps.mapsUrl);
+          els.pcpNfObs.value = ped.observacoes || "";
         }
         renderizarItensFichaPcp();
       }
@@ -2043,15 +2027,7 @@
           chave_nf: (els.pcpNfChaveNumero?.value || "").trim(),
           coordenadas: extrairMapsParaFicha(base).coords,
           maps_link: extrairMapsParaFicha(base).mapsUrl,
-          modo_obs_nf: els.pcpNfModoObs?.value || "mixagem_sebrae",
-          observacoes: (() => {
-            const modo = els.pcpNfModoObs?.value || "mixagem_sebrae";
-            const { coords: c, mapsUrl: m } = extrairMapsParaFicha(base);
-            const rawObs = (els.pcpNfObs?.value || "").trim();
-            return modo === "sebrae_puro"
-              ? limparRotaDaObservacao(rawObs)
-              : montarObsComMixagemSebrae(rawObs, c, m);
-          })(),
+          observacoes: (els.pcpNfObs?.value ?? base.observacoes ?? "").trim(),
           itens: itensColetados,
           valor_total: totalCalculado
         };
@@ -2134,18 +2110,6 @@
         return partes.join(" | ");
       }
 
-      if (els.pcpNfModoObs) {
-        els.pcpNfModoObs.addEventListener("change", () => {
-          const ped = pedidosNfCache.find((p) => String(p.id) === String(pedidoNfSelecionadoId)) || {};
-          const { coords, mapsUrl } = extrairMapsParaFicha(ped);
-          if (els.pcpNfObs) {
-            els.pcpNfObs.value = els.pcpNfModoObs.value === "sebrae_puro"
-              ? limparRotaDaObservacao(els.pcpNfObs.value)
-              : montarObsComMixagemSebrae(els.pcpNfObs.value, coords, mapsUrl);
-          }
-        });
-      }
-
       function montarTextoSebrae(ped) {
         const linhasItens = (ped.itens || []).map((it, i) => {
           const sub = Math.max(0, (Number(it.qtd) || 0) * (Number(it.valor_unit) || 0) - (Number(it.desconto) || 0));
@@ -2170,7 +2134,6 @@
           `Pagamento / Banco: ${[ped.forma_pagamento, ped.condicao_pagamento].filter(Boolean).join(" • ") || "—"}`,
           `Total Líquido: ${fmtMoeda(ped.valor_total)}`,
           ped.chave_nf ? `Ref. NF / Chave: ${ped.chave_nf}` : "",
-          `Modo Obs.: ${ped.modo_obs_nf || "mixagem_sebrae"}`,
           ped.coordenadas ? `Coordenadas Entrega: ${ped.coordenadas}` : "",
           ped.maps_link ? `Link Google Maps: ${ped.maps_link}` : "",
           ped.observacoes ? `Observações NF: ${ped.observacoes}` : ""
