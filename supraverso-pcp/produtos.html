@@ -112,8 +112,13 @@
       transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
 
-    .nav-link:hover, .btn:hover {
+    .nav-link:hover, .btn:hover:not(:disabled) {
       border-color: var(--primary);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
 
     .nav-link.active {
@@ -134,7 +139,7 @@
       color: #fff;
     }
 
-    .btn-primary:hover {
+    .btn-primary:hover:not(:disabled) {
       background: var(--primary-hover);
     }
 
@@ -267,6 +272,26 @@
       gap: 10px;
       align-items: end;
       margin-bottom: 12px;
+    }
+
+    .paginacao-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    .paginacao-controles {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .rel-kpis {
@@ -586,7 +611,7 @@
           <div>
             <div class="card-title">Pedidos de Nota Fiscal — Fila para Emissor NF-e do Sebrae</div>
             <span style="font-size: 12px; color: var(--muted);">
-              Notas a serem feitas ficam visíveis aqui; notas já feitas ficam ocultas por padrão e aparecem ao filtrar por mês ou cliente.
+              Notas a serem feitas ficam visíveis aqui (até 5 por página); notas já feitas ficam ocultas por padrão e aparecem ao filtrar por mês ou cliente.
             </span>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -597,8 +622,22 @@
 
         <div class="filtros-bar">
           <div>
-            <label class="field-label" for="filtroClienteNf">Buscar por cliente / CPF-CNPJ / nº pedido</label>
-            <input type="text" id="filtroClienteNf" class="field-input" placeholder="Ex.: João, 00.000.000/0001-00 ou PED-2026" />
+            <label class="field-label" for="filtroClienteNf">Buscar / Dropdown (cliente, CPF-CNPJ, pedido ou NF)</label>
+            <input
+              type="text"
+              id="filtroClienteNf"
+              class="field-input"
+              list="listaDropdownBuscaNf"
+              autocomplete="off"
+              placeholder="Digite ou escolha: cliente, CPF/CNPJ, PED-2026 ou NF..."
+            />
+            <datalist id="listaDropdownBuscaNf"></datalist>
+          </div>
+          <div>
+            <label class="field-label" for="selectFaltandoProduzir">Faltando ser produzido (seleção rápida)</label>
+            <select id="selectFaltandoProduzir" class="field-input">
+              <option value="">-- Selecionar pedido faltando produzir --</option>
+            </select>
           </div>
           <div>
             <label class="field-label" for="filtroMesNf">Filtrar por mês (AAAA-MM)</label>
@@ -628,6 +667,15 @@
           </table>
         </div>
 
+        <div class="paginacao-bar" id="barraPaginacaoNf">
+          <span id="infoPaginacaoNf" style="color: var(--muted);">0 pedido(s) • Até 5 pedidos por página</span>
+          <div class="paginacao-controles">
+            <button type="button" class="btn" id="btnPagNfAnterior" aria-label="Página anterior de pedidos">&#8592; Anterior</button>
+            <strong id="indicadorPagNf">1 / 1</strong>
+            <button type="button" class="btn" id="btnPagNfProxima" aria-label="Próxima página de pedidos">Próxima &#8594;</button>
+          </div>
+        </div>
+
         <div class="sub-box" id="fichaNfDetalheBox">
           <div class="card-header" style="margin-bottom: 10px;">
             <div class="card-title" id="fichaNfTitulo">Ficha da NF &amp; Exportação para Emissor Sebrae</div>
@@ -637,6 +685,7 @@
               <button type="button" class="btn" id="btnExportarCsvSebrae">Baixar CSV Sebrae</button>
               <button type="button" class="btn" id="btnExportarJsonSebrae">Baixar JSON NF</button>
               <button type="button" class="btn btn-success" id="btnMarcarComoEmitidaPcp">Marcar como NF Emitida</button>
+              <button type="button" class="btn btn-danger" id="btnApagarSistemaFicha">Apagar do sistema</button>
             </div>
           </div>
 
@@ -1162,6 +1211,7 @@
       const TEMA_KEY = "supraverso_pcp_tema";
       const FORM_CACHE_KEY = "supraverso_pcp_form_cache_v1";
       const PEDIDOS_NF_KEY = "supraverso_pedidos_nf_local_v1";
+      const TAMANHO_PAGINA_NF = 5;
       const core = window.SupraversoPCP || {};
 
       let sessaoAtiva = null;
@@ -1169,10 +1219,12 @@
       let fichasCache = [];
       let itensLinhaCache = [];
       let pedidosNfCache = [];
+      let pendentesProducaoOpcoes = [];
       let logsAuditoriaCache = [];
       let pedidoNfSelecionadoId = null;
       let mostrarHistoricoEmitidas = false;
       let periodoRelatorioAtual = "mensal";
+      let paginaAtualNf = 1;
 
       const els = {
         btnTema: document.getElementById("btnTema"),
@@ -1193,11 +1245,18 @@
         tbodyProdutos: document.getElementById("tbodyProdutos"),
         msgProdutos: document.getElementById("msgProdutos"),
         filtroClienteNf: document.getElementById("filtroClienteNf"),
+        listaDropdownBuscaNf: document.getElementById("listaDropdownBuscaNf"),
+        selectFaltandoProduzir: document.getElementById("selectFaltandoProduzir"),
         filtroMesNf: document.getElementById("filtroMesNf"),
         btnLimparFiltrosNf: document.getElementById("btnLimparFiltrosNf"),
         btnNovaFichaNfPcp: document.getElementById("btnNovaFichaNfPcp"),
         btnAlternarHistoricoNf: document.getElementById("btnAlternarHistoricoNf"),
         tbodyNotasPendentes: document.getElementById("tbodyNotasPendentes"),
+        infoPaginacaoNf: document.getElementById("infoPaginacaoNf"),
+        indicadorPagNf: document.getElementById("indicadorPagNf"),
+        btnPagNfAnterior: document.getElementById("btnPagNfAnterior"),
+        btnPagNfProxima: document.getElementById("btnPagNfProxima"),
+        btnApagarSistemaFicha: document.getElementById("btnApagarSistemaFicha"),
         secNotasEmitidas: document.getElementById("secNotasEmitidas"),
         tbodyNotasEmitidas: document.getElementById("tbodyNotasEmitidas"),
         msgNotasNf: document.getElementById("msgNotasNf"),
@@ -1402,8 +1461,10 @@
         produtosCache = [];
         fichasCache = [];
         itensLinhaCache = [];
+        pendentesProducaoOpcoes = [];
         logsAuditoriaCache = [];
         pedidoNfSelecionadoId = null;
+        paginaAtualNf = 1;
         if (typeof core.marcarDesbloqueado === "function") core.marcarDesbloqueado(false);
         if (typeof core.limparSessaoSupabase === "function") core.limparSessaoSupabase();
         if (els.pcpAccessPassword) els.pcpAccessPassword.value = "";
@@ -1423,22 +1484,37 @@
         els.btnBloquear.addEventListener("click", bloquearSessaoLocal);
       }
 
+      function obterIdentificadorUsuarioLogado() {
+        if (!sessaoAtiva) return "Usuário não identificado";
+        return sessaoAtiva.email || sessaoAtiva.user?.email || sessaoAtiva.user_id || sessaoAtiva.id || "Usuário autenticado";
+      }
+
       async function gravarAuditoriaSupabase({ acao, tabela, registroId, resumo, dadosAnteriores, dadosNovos }) {
         if (!sessaoAtiva || typeof core.registrarLogModificacao !== "function") return;
+        const usuarioEmail = sessaoAtiva.email || sessaoAtiva.user?.email || null;
+        const usuarioId = sessaoAtiva.user_id || sessaoAtiva.user?.id || sessaoAtiva.id || null;
         const diffLocal = typeof core.calcularDiffCampos === "function"
           ? core.calcularDiffCampos(dadosAnteriores, dadosNovos)
           : null;
+
+        const diffFinal = (diffLocal && Object.keys(diffLocal).length)
+          ? diffLocal
+          : {
+              ...(resumo ? { resumo } : {}),
+              apagado_por: usuarioEmail || usuarioId || "Usuário logado",
+              ...(dadosAnteriores ? { registro_removido: dadosAnteriores } : {})
+            };
 
         try {
           await core.registrarLogModificacao(sessaoAtiva, {
             tabela: tabela || "produtos.html",
             registro_id: registroId || null,
             acao: acao || "ATUALIZAR",
-            usuario_email: sessaoAtiva.email || null,
-            usuario_id: sessaoAtiva.user_id || sessaoAtiva.id || null,
+            usuario_email: usuarioEmail,
+            usuario_id: usuarioId,
             dados_anteriores: dadosAnteriores ?? null,
             dados_novos: dadosNovos ?? null,
-            diff_campos: diffLocal || (resumo ? { resumo } : null)
+            diff_campos: diffFinal
           });
         } catch (err) {
           setMsg(els.msgAuditoria, `Aviso de auditoria: ${err.message}`, "msg-err");
@@ -1490,6 +1566,9 @@
           }
         }
 
+        if (antes && typeof antes === "object") {
+          return `<span class="audit-diff-item"><strong>Removido:</strong> ${esc(JSON.stringify(antes))}</span>`;
+        }
         if (depois && typeof depois === "object") {
           return `<span class="audit-diff-item">${esc(JSON.stringify(depois))}</span>`;
         }
@@ -1511,6 +1590,7 @@
               log.tabela,
               log.registro_id,
               JSON.stringify(log.diff_campos || ""),
+              JSON.stringify(log.dados_anteriores || ""),
               JSON.stringify(log.dados_novos || "")
             ].join(" ").toLowerCase();
             if (!alvo.includes(termo)) return false;
@@ -1531,7 +1611,7 @@
           return `
             <tr>
               <td style="white-space:nowrap;">${esc(fmtDataHora(log.criado_em || log.created_at))}</td>
-              <td>${esc(log.usuario_email || "Usuário autenticado")}</td>
+              <td><strong>${esc(log.usuario_email || "Usuário autenticado")}</strong></td>
               <td><span class="badge ${badgeCls}">${esc(acaoUpper)}</span></td>
               <td>
                 <strong>${esc(log.tabela || "—")}</strong>
@@ -2006,13 +2086,132 @@
           frete_valor: frete,
           desconto_geral: descGeral,
           valor_total: totalCalc,
-          chave_nf: raw.chave_nf || "",
+          chave_nf: raw.chave_nf || raw.numero_nf || "",
           coordenadas: raw.coordenadas || extraObs.coordenadas || "",
           maps_link: raw.maps_link || raw.google_maps_url || extraObs.mapsLink || "",
           modo_obs_nf: raw.modo_obs_nf || "mixagem_sebrae",
           observacoes: raw.observacoes || "",
           itens
         };
+      }
+
+      async function excluirPedidoDefinitivamenteNoSupabase(ped) {
+        if (!sessaoAtiva) return;
+        const headers = typeof core.montarHeadersPcp === "function"
+          ? core.montarHeadersPcp(sessaoAtiva, { Prefer: "return=representation" })
+          : {
+              "Content-Type": "application/json",
+              "apikey": sessaoAtiva.anonKey,
+              "Authorization": `Bearer ${sessaoAtiva.accessToken}`,
+              "Prefer": "return=representation"
+            };
+
+        const filtros = [];
+        if (ped.id && !String(ped.id).startsWith("loc_")) {
+          filtros.push(`id=eq.${encodeURIComponent(String(ped.id))}`);
+        }
+        if (ped.numero_pedido && ped.numero_pedido !== "PED-SEM-NUM") {
+          filtros.push(`numero_pedido=eq.${encodeURIComponent(String(ped.numero_pedido))}`);
+        }
+        if (!filtros.length) return;
+
+        for (const tabela of ["pcp_pedidos", "pedidos_nf"]) {
+          for (const filtro of filtros) {
+            try {
+              const resp = await fetch(`${sessaoAtiva.url}/rest/v1/${tabela}?${filtro}`, {
+                method: "DELETE",
+                headers
+              });
+              if (resp.ok) {
+                const apagados = await resp.json().catch(() => []);
+                if (Array.isArray(apagados) && apagados.length) break;
+              }
+            } catch (_) {}
+          }
+        }
+      }
+
+      async function apagarPedidoDefinitivamenteDoSistema(id) {
+        const ped = pedidosNfCache.find(p => String(p.id) === String(id));
+        if (!ped) {
+          setMsg(els.msgNotasNf, "Pedido não encontrado para exclusão.", "msg-err");
+          return;
+        }
+
+        const usuarioAtual = obterIdentificadorUsuarioLogado();
+        const resumoAlvo = `${ped.numero_pedido} • ${ped.cliente_nome} (${fmtMoeda(ped.valor_total)})`;
+
+        const confirm1 = window.confirm(
+          `ATENÇÃO — APAGAR DEFINITIVAMENTE DO SISTEMA?\n\n` +
+          `Pedido: ${ped.numero_pedido}\n` +
+          `Destinatário: ${ped.cliente_nome}\n` +
+          `Valor: ${fmtMoeda(ped.valor_total)}\n\n` +
+          `Essa ação remove o pedido do sistema e do banco de dados e grava no log de auditoria quem apagou (${usuarioAtual}).\n` +
+          `Você tem certeza que deseja continuar?`
+        );
+        if (!confirm1) {
+          setMsg(els.msgNotasNf, `Exclusão cancelada. O pedido ${ped.numero_pedido} foi mantido.`, "");
+          return;
+        }
+
+        const confirm2 = window.confirm(
+          `CONFIRMAÇÃO FINAL:\n\n` +
+          `Tem CERTEZA ABSOLUTA de que deseja apagar permanentemente o pedido ${resumoAlvo}?\n` +
+          `Ficará registrado no relatório/log que "${usuarioAtual}" apagou este registro.`
+        );
+        if (!confirm2) {
+          setMsg(els.msgNotasNf, `Segunda confirmação cancelada. O pedido ${ped.numero_pedido} foi mantido.`, "");
+          return;
+        }
+
+        const dadosAnteriores = {
+          id: ped.id,
+          numero_pedido: ped.numero_pedido,
+          cliente_nome: ped.cliente_nome,
+          cpf_cnpj: ped.cpf_cnpj,
+          chave_nf: ped.chave_nf,
+          status_nf: ped.status_nf,
+          valor_total: Number(ped.valor_total || 0),
+          apagado_por: usuarioAtual
+        };
+
+        try {
+          await excluirPedidoDefinitivamenteNoSupabase(ped);
+        } catch (err) {
+          setMsg(els.msgNotasNf, `Aviso ao apagar no banco: ${err.message}`, "msg-err");
+        }
+
+        pedidosNfCache = pedidosNfCache.filter(p => String(p.id) !== String(ped.id));
+        salvarPedidosNfLocais(pedidosNfCache);
+
+        if (String(pedidoNfSelecionadoId) === String(ped.id)) {
+          pedidoNfSelecionadoId = null;
+          const proximo = pedidosNfCache.find(p => !p.emitida) || pedidosNfCache[0] || null;
+          if (proximo) {
+            carregarPedidoNaFichaPcp(proximo.id);
+          } else {
+            prepararNovaFichaNfPcp(false);
+          }
+        }
+
+        renderizarListasNotasNf();
+        renderizarRelatorioNf();
+
+        await gravarAuditoriaSupabase({
+          acao: "EXCLUIR",
+          tabela: "pcp_pedidos (produtos.html)",
+          registroId: ped.id,
+          resumo: `Apagado definitivamente por ${usuarioAtual}: ${resumoAlvo}`,
+          dadosAnteriores,
+          dadosNovos: null
+        });
+        await carregarAuditoriaProdutos();
+
+        setMsg(
+          els.msgNotasNf,
+          `Pedido ${ped.numero_pedido} apagado definitivamente do sistema. Registrado na auditoria que "${usuarioAtual}" apagou.`,
+          "msg-ok"
+        );
       }
 
       async function carregarPedidosNf() {
@@ -2042,6 +2241,8 @@
         });
 
         pedidosNfCache = Array.from(mapa.values());
+        popularDropdownBuscaNf();
+        popularDropdownFaltandoProduzir();
         renderizarListasNotasNf();
         renderizarRelatorioNf();
 
@@ -2057,6 +2258,57 @@
         }
       }
 
+      function popularDropdownBuscaNf() {
+        if (!els.listaDropdownBuscaNf) return;
+        const opcoes = new Set();
+        pedidosNfCache.forEach(p => {
+          if (p.numero_pedido && p.numero_pedido !== "PED-SEM-NUM") opcoes.add(p.numero_pedido);
+          if (p.cliente_nome) opcoes.add(p.cliente_nome);
+          if (p.cpf_cnpj) opcoes.add(p.cpf_cnpj);
+          if (p.chave_nf) opcoes.add(p.chave_nf);
+          const mNf = String(p.observacoes || "").match(/\bNF[\s\-:]*([A-Za-z0-9./-]+)\b/i);
+          if (mNf && mNf[0]) opcoes.add(mNf[0].trim());
+        });
+
+        els.listaDropdownBuscaNf.innerHTML = Array.from(opcoes)
+          .filter(Boolean)
+          .slice(0, 120)
+          .map(val => `<option value="${esc(val)}"></option>`)
+          .join("");
+      }
+
+      function popularDropdownFaltandoProduzir() {
+        if (!els.selectFaltandoProduzir) return;
+        const valorAnterior = els.selectFaltandoProduzir.value;
+        const lista = [];
+
+        pedidosNfCache.forEach(p => {
+          if (p.emitida) return;
+          const itensNomes = (p.itens || []).map(i => i.descricao).filter(Boolean).join(", ");
+          const rotulo = `${p.numero_pedido} • ${p.cliente_nome}${itensNomes ? ` — ${itensNomes}` : ""} (${fmtMoeda(p.valor_total)})`;
+          lista.push({
+            id: p.id,
+            termoBusca: p.numero_pedido,
+            rotulo
+          });
+        });
+
+        pendentesProducaoOpcoes = lista;
+
+        if (!lista.length) {
+          els.selectFaltandoProduzir.innerHTML = `<option value="">Nenhum pedido faltando produzir na fila</option>`;
+          return;
+        }
+
+        els.selectFaltandoProduzir.innerHTML =
+          `<option value="">-- Selecionar pedido faltando produzir (${lista.length}) --</option>` +
+          lista.map(op => `<option value="${esc(op.id)}">${esc(op.rotulo)}</option>`).join("");
+
+        if (valorAnterior && lista.some(x => String(x.id) === String(valorAnterior))) {
+          els.selectFaltandoProduzir.value = valorAnterior;
+        }
+      }
+
       function obterPedidosFiltrados() {
         const termo = (els.filtroClienteNf?.value || "").trim().toLowerCase();
         const mes = (els.filtroMesNf?.value || "").trim();
@@ -2068,10 +2320,12 @@
               p.numero_pedido,
               p.cliente_nome,
               p.cpf_cnpj,
+              p.chave_nf,
               p.cidade_uf,
               p.tipo_documento,
               p.forma_pagamento,
-              p.banco_vencimento
+              p.banco_vencimento,
+              p.observacoes
             ].join(" ").toLowerCase();
             if (!alvo.includes(termo)) return false;
           }
@@ -2079,7 +2333,31 @@
         });
       }
 
+      function atualizarControlesPaginacaoNf(totalItens, totalPaginas) {
+        if (els.infoPaginacaoNf) {
+          if (!totalItens) {
+            els.infoPaginacaoNf.textContent = "0 pedido(s) na fila • Até 5 pedidos por página";
+          } else {
+            const ini = (paginaAtualNf - 1) * TAMANHO_PAGINA_NF + 1;
+            const fim = Math.min(totalItens, paginaAtualNf * TAMANHO_PAGINA_NF);
+            els.infoPaginacaoNf.textContent = `Exibindo ${ini}–${fim} de ${totalItens} pedido(s) • Máx. ${TAMANHO_PAGINA_NF} por página`;
+          }
+        }
+        if (els.indicadorPagNf) {
+          els.indicadorPagNf.textContent = `${paginaAtualNf} / ${totalPaginas}`;
+        }
+        if (els.btnPagNfAnterior) {
+          els.btnPagNfAnterior.disabled = paginaAtualNf <= 1 || totalItens === 0;
+        }
+        if (els.btnPagNfProxima) {
+          els.btnPagNfProxima.disabled = paginaAtualNf >= totalPaginas || totalItens === 0;
+        }
+      }
+
       function renderizarListasNotasNf() {
+        popularDropdownBuscaNf();
+        popularDropdownFaltandoProduzir();
+
         const filtrados = obterPedidosFiltrados();
         const pendentes = filtrados.filter(p => !p.emitida);
         const emitidas = filtrados.filter(p => p.emitida);
@@ -2091,8 +2369,16 @@
             : `Exibir notas já feitas (${totalEmitidasGeral})`;
         }
 
+        const totalPaginas = Math.max(1, Math.ceil(pendentes.length / TAMANHO_PAGINA_NF));
+        if (paginaAtualNf > totalPaginas) paginaAtualNf = totalPaginas;
+        if (paginaAtualNf < 1) paginaAtualNf = 1;
+
+        const inicioIdx = (paginaAtualNf - 1) * TAMANHO_PAGINA_NF;
+        const pendentesPagina = pendentes.slice(inicioIdx, inicioIdx + TAMANHO_PAGINA_NF);
+        atualizarControlesPaginacaoNf(pendentes.length, totalPaginas);
+
         if (els.tbodyNotasPendentes) {
-          if (!pendentes.length) {
+          if (!pendentesPagina.length) {
             els.tbodyNotasPendentes.innerHTML = `
               <tr>
                 <td colspan="7" style="color: var(--muted);">
@@ -2101,7 +2387,7 @@
               </tr>
             `;
           } else {
-            els.tbodyNotasPendentes.innerHTML = pendentes.map(p => {
+            els.tbodyNotasPendentes.innerHTML = pendentesPagina.map(p => {
               const pagTxt = [p.forma_pagamento, p.condicao_pagamento, p.banco_vencimento].filter(Boolean).join(" • ");
               return `
                 <tr data-nf-id="${esc(p.id)}">
@@ -2121,6 +2407,7 @@
                     <button type="button" class="btn" data-nf-acao="abrir" data-id="${esc(p.id)}">Conferir / NCM</button>
                     <button type="button" class="btn btn-primary" data-nf-acao="sebrae" data-id="${esc(p.id)}">Copiar Sebrae</button>
                     <button type="button" class="btn btn-success" data-nf-acao="emitir" data-id="${esc(p.id)}">Marcar Emitida</button>
+                    <button type="button" class="btn btn-danger" data-nf-acao="apagar" data-id="${esc(p.id)}">Apagar do sistema</button>
                   </td>
                 </tr>
               `;
@@ -2159,12 +2446,60 @@
                   <td style="white-space: nowrap;">
                     <button type="button" class="btn" data-nf-acao="abrir" data-id="${esc(p.id)}">Ver ficha</button>
                     <button type="button" class="btn" data-nf-acao="sebrae" data-id="${esc(p.id)}">Copiar Sebrae</button>
+                    <button type="button" class="btn btn-danger" data-nf-acao="apagar" data-id="${esc(p.id)}">Apagar do sistema</button>
                   </td>
                 </tr>
               `).join("");
             }
           }
         }
+      }
+
+      if (els.btnPagNfAnterior) {
+        els.btnPagNfAnterior.addEventListener("click", () => {
+          if (paginaAtualNf > 1) {
+            paginaAtualNf -= 1;
+            renderizarListasNotasNf();
+          }
+        });
+      }
+
+      if (els.btnPagNfProxima) {
+        els.btnPagNfProxima.addEventListener("click", () => {
+          const totalPendentes = obterPedidosFiltrados().filter(p => !p.emitida).length;
+          const totalPaginas = Math.max(1, Math.ceil(totalPendentes / TAMANHO_PAGINA_NF));
+          if (paginaAtualNf < totalPaginas) {
+            paginaAtualNf += 1;
+            renderizarListasNotasNf();
+          }
+        });
+      }
+
+      if (els.selectFaltandoProduzir) {
+        els.selectFaltandoProduzir.addEventListener("change", () => {
+          const idEscolhido = els.selectFaltandoProduzir.value;
+          if (!idEscolhido) return;
+          const ped = pedidosNfCache.find(p => String(p.id) === String(idEscolhido));
+          if (ped) {
+            carregarPedidoNaFichaPcp(ped.id);
+            if (els.filtroClienteNf) {
+              els.filtroClienteNf.value = ped.numero_pedido;
+              paginaAtualNf = 1;
+              renderizarListasNotasNf();
+            }
+            setMsg(els.msgNotasNf, `Pedido ${ped.numero_pedido} (${ped.cliente_nome}) selecionado da fila faltando produzir.`, "msg-ok");
+          }
+        });
+      }
+
+      if (els.btnApagarSistemaFicha) {
+        els.btnApagarSistemaFicha.addEventListener("click", () => {
+          if (!pedidoNfSelecionadoId) {
+            setMsg(els.msgNotasNf, "Selecione um pedido na fila para apagar do sistema.", "msg-err");
+            return;
+          }
+          apagarPedidoDefinitivamenteDoSistema(pedidoNfSelecionadoId);
+        });
       }
 
       function inicializarMesReferenciaRelatorio() {
@@ -2999,14 +3334,22 @@
       }
 
       [els.filtroClienteNf, els.filtroMesNf].forEach(inp => {
-        if (inp) inp.addEventListener("input", renderizarListasNotasNf);
-        if (inp) inp.addEventListener("change", renderizarListasNotasNf);
+        if (inp) inp.addEventListener("input", () => {
+          paginaAtualNf = 1;
+          renderizarListasNotasNf();
+        });
+        if (inp) inp.addEventListener("change", () => {
+          paginaAtualNf = 1;
+          renderizarListasNotasNf();
+        });
       });
 
       if (els.btnLimparFiltrosNf) {
         els.btnLimparFiltrosNf.addEventListener("click", () => {
           if (els.filtroClienteNf) els.filtroClienteNf.value = "";
+          if (els.selectFaltandoProduzir) els.selectFaltandoProduzir.value = "";
           if (els.filtroMesNf) els.filtroMesNf.value = "";
+          paginaAtualNf = 1;
           renderizarListasNotasNf();
         });
       }
@@ -3036,6 +3379,8 @@
             dadosAnteriores: resumoPedidoParaLog(anterior),
             dadosNovos: resumoPedidoParaLog(emitida)
           }).then(carregarAuditoriaProdutos);
+        } else if (acao === "apagar") {
+          apagarPedidoDefinitivamenteDoSistema(id);
         }
       }
 
@@ -3207,7 +3552,7 @@
           renderTabela();
           if (els.pcpSessaoInfo) {
             els.pcpSessaoInfo.textContent =
-              `${seg.motivo} • Usuário: ${sessaoAtiva.email || "Ativo"} • ${itensLinhaCache.length} produto(s) no catálogo • ${pedidosNfCache.filter(p => !p.emitida).length} nota(s) pendente(s) p/ Sebrae`;
+              `${seg.motivo} • Usuário: ${obterIdentificadorUsuarioLogado()} • ${itensLinhaCache.length} produto(s) no catálogo • ${pedidosNfCache.filter(p => !p.emitida).length} nota(s) pendente(s) p/ Sebrae`;
           }
         } catch (err) {
           setMsg(els.msgProdutos, `Erro ao carregar produtos da linha: ${err.message}`, "msg-err");
