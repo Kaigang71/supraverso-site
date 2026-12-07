@@ -436,30 +436,6 @@
       white-space: pre-wrap;
     }
 
-    .maps-mix-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
-      margin-top: 12px;
-    }
-
-    .maps-preview-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 10px;
-      margin-top: 10px;
-      align-items: center;
-    }
-
-    .maps-preview-card {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 11px;
-      font-size: 12px;
-    }
-
     .msg-err { color: #f87171; }
     .msg-ok { color: #4ade80; }
     body.light-theme .msg-err { color: #dc2626; }
@@ -815,12 +791,115 @@
             </table>
           </div>
 
+          <div class="sub-box" id="pcpParametrosEmissoraBox" style="margin-top: 12px;">
+            <div class="card-header" style="margin-bottom: 8px;">
+              <div>
+                <div class="card-title">Parâmetros Fiscais da Emissora (Base por Empresa)</div>
+                <span style="font-size: 12px; color: var(--muted);">
+                  Configuração base por empresa emissora (ex.: saneantes/revenda ou prestação de serviço/CNAE) — validar com contador.
+                </span>
+              </div>
+              <button type="button" class="btn" id="btnCopiarInstrucoesFiscais">Copiar Instruções Fiscais</button>
+            </div>
+
+            <div class="grid-3">
+              <div>
+                <label class="field-label" for="pcpParamRegime">Regime Tributário</label>
+                <select id="pcpParamRegime" class="field-input">
+                  <option value="Simples Nacional">Simples Nacional</option>
+                  <option value="Lucro Presumido">Lucro Presumido</option>
+                  <option value="Lucro Real">Lucro Real</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="pcpParamOrigem">Origem da Mercadoria</label>
+                <select id="pcpParamOrigem" class="field-input">
+                  <option value="0 - Nacional">0 - Nacional</option>
+                  <option value="1 - Estrangeira (importação direta)">1 - Estrangeira (importação direta)</option>
+                  <option value="2 - Estrangeira (adquirida no mercado interno)">2 - Estrangeira (adquirida no mercado interno)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="pcpParamCsosnCst">CSOSN / CST ICMS</label>
+                <input type="text" id="pcpParamCsosnCst" class="field-input" placeholder="Ex.: 102, 101, 500 ou 00" />
+              </div>
+            </div>
+
+            <div class="grid-4" style="margin-top: 10px;">
+              <div>
+                <label class="field-label" for="pcpParamCfopDentro">CFOP Padrão (Dentro do Estado)</label>
+                <input type="text" id="pcpParamCfopDentro" class="field-input" placeholder="Ex.: 5101 / 5102" />
+              </div>
+              <div>
+                <label class="field-label" for="pcpParamCfopFora">CFOP Padrão (Fora do Estado)</label>
+                <input type="text" id="pcpParamCfopFora" class="field-input" placeholder="Ex.: 6101 / 6102" />
+              </div>
+              <div>
+                <label class="field-label" for="pcpParamCstPis">CST PIS</label>
+                <input type="text" id="pcpParamCstPis" class="field-input" placeholder="Ex.: 49, 01, 99" />
+              </div>
+              <div>
+                <label class="field-label" for="pcpParamCstCofins">CST COFINS</label>
+                <input type="text" id="pcpParamCstCofins" class="field-input" placeholder="Ex.: 49, 01, 99" />
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-top: 10px;">
+              <div>
+                <label class="field-label" for="pcpParamInfoFiscal">Informação Fiscal Padrão</label>
+                <input type="text" id="pcpParamInfoFiscal" class="field-input" placeholder="Conferir tributação junto ao contador antes da emissão." />
+              </div>
+              <div>
+                <label class="field-label" for="pcpParamCnaeServico">Escopo / CNAE / Serviço (quando aplicável)</label>
+                <input type="text" id="pcpParamCnaeServico" class="field-input" placeholder="Ex.: CNAE / Serviço / Operação específica" />
+              </div>
+            </div>
+
+            <div class="sub-box" id="pcpInstrucaoSebraeCard" style="margin-top: 12px;">
+              <div class="card-header" style="margin-bottom: 6px;">
+                <div class="card-title">Resumo / Instrução Fiscal para Emissão (Sebrae)</div>
+                <span class="badge" id="pcpResumoBadge">Regime: Simples Nacional • CFOP: 5101 • CSOSN/CST: 102 • Origem: 0 - Nacional • PIS/COFINS: 49/49</span>
+              </div>
+              <div id="pcpInstrucaoSebraeTexto" style="font-size: 12.5px; color: var(--text); white-space: pre-line;"></div>
+            </div>
+          </div>
+
+          <div class="sub-box" id="pcpDadosFiscaisNfBox" style="margin-top: 12px;">
+            <div class="card-header" style="margin-bottom: 8px;">
+              <div class="card-title">Dados Fiscais para Emissão (Sebrae)</div>
+              <span style="font-size: 12px; color: var(--muted);">
+                NCM informado por item na tabela acima • Demais campos pré-preenchidos pelos parâmetros da emissora
+              </span>
+            </div>
+
+            <div class="grid-4">
+              <div>
+                <label class="field-label" for="pcpNfFiscalCfop">CFOP</label>
+                <input type="text" id="pcpNfFiscalCfop" class="field-input" placeholder="Ex.: 5101 / 5102 / 6101" />
+              </div>
+              <div>
+                <label class="field-label" for="pcpNfFiscalCsosnCst">CSOSN / CST</label>
+                <input type="text" id="pcpNfFiscalCsosnCst" class="field-input" placeholder="Ex.: 102 / 500 / 00" />
+              </div>
+              <div>
+                <label class="field-label" for="pcpNfFiscalOrigem">Origem</label>
+                <select id="pcpNfFiscalOrigem" class="field-input">
+                  <option value="0 - Nacional">0 - Nacional</option>
+                  <option value="1 - Estrangeira (importação direta)">1 - Estrangeira (importação direta)</option>
+                  <option value="2 - Estrangeira (adquirida no mercado interno)">2 - Estrangeira (adquirida no mercado interno)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="pcpNfFiscalObs">Observação Fiscal</label>
+                <input type="text" id="pcpNfFiscalObs" class="field-input" placeholder="Observação fiscal da nota / serviço / CNAE" />
+              </div>
+            </div>
+          </div>
+
           <div style="margin-top: 10px;">
             <label class="field-label" for="pcpNfObs">Observações complementares para a NF</label>
             <textarea id="pcpNfObs" class="field-input" placeholder="Observações de frete, vencimento ou informações adicionais para o Sebrae"></textarea>
           </div>
-
-
 
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px;">
             <strong id="pcpNfTotalResumo">Total Líquido NF: R$ 0,00</strong>
@@ -1093,6 +1172,22 @@
         pcpNfEmitenteIe: document.getElementById("pcpNfEmitenteIe"),
         pcpNfEmitenteContato: document.getElementById("pcpNfEmitenteContato"),
         pcpNfEmitenteEndereco: document.getElementById("pcpNfEmitenteEndereco"),
+        btnCopiarInstrucoesFiscais: document.getElementById("btnCopiarInstrucoesFiscais"),
+        pcpParamRegime: document.getElementById("pcpParamRegime"),
+        pcpParamOrigem: document.getElementById("pcpParamOrigem"),
+        pcpParamCsosnCst: document.getElementById("pcpParamCsosnCst"),
+        pcpParamCfopDentro: document.getElementById("pcpParamCfopDentro"),
+        pcpParamCfopFora: document.getElementById("pcpParamCfopFora"),
+        pcpParamCstPis: document.getElementById("pcpParamCstPis"),
+        pcpParamCstCofins: document.getElementById("pcpParamCstCofins"),
+        pcpParamInfoFiscal: document.getElementById("pcpParamInfoFiscal"),
+        pcpParamCnaeServico: document.getElementById("pcpParamCnaeServico"),
+        pcpResumoBadge: document.getElementById("pcpResumoBadge"),
+        pcpInstrucaoSebraeTexto: document.getElementById("pcpInstrucaoSebraeTexto"),
+        pcpNfFiscalCfop: document.getElementById("pcpNfFiscalCfop"),
+        pcpNfFiscalCsosnCst: document.getElementById("pcpNfFiscalCsosnCst"),
+        pcpNfFiscalOrigem: document.getElementById("pcpNfFiscalOrigem"),
+        pcpNfFiscalObs: document.getElementById("pcpNfFiscalObs"),
         pcpNfNumero: document.getElementById("pcpNfNumero"),
         pcpNfData: document.getElementById("pcpNfData"),
         pcpNfTipoDoc: document.getElementById("pcpNfTipoDoc"),
@@ -1471,6 +1566,161 @@
         }
       };
 
+      const PARAMETROS_FISCAIS_EMISSORA = {
+        produtora: {
+          regime_tributario: "Simples Nacional",
+          origem_mercadoria: "0 - Nacional",
+          cfop_dentro: "5101",
+          cfop_fora: "6101",
+          csosn_cst: "102",
+          cst_pis: "49",
+          cst_cofins: "49",
+          info_fiscal_padrao: "Conferir tributação junto ao contador antes da emissão. Operação sujeita às regras fiscais do NCM / produto.",
+          cnae_servico: ""
+        },
+        supraverso: {
+          regime_tributario: "Simples Nacional",
+          origem_mercadoria: "0 - Nacional",
+          cfop_dentro: "",
+          cfop_fora: "",
+          csosn_cst: "",
+          cst_pis: "",
+          cst_cofins: "",
+          info_fiscal_padrao: "Conferir tributação / CNAE / serviço junto ao contador antes da emissão.",
+          cnae_servico: ""
+        }
+      };
+
+      function montarResumoInstrucaoSebrae(ped = {}) {
+        const chave = (els.pcpNfEmissoraSelect?.value || ped.emissora_chave || "produtora").toLowerCase();
+        const preset = PARAMETROS_FISCAIS_EMISSORA[chave] || PARAMETROS_FISCAIS_EMISSORA.produtora;
+
+        const regime = (els.pcpParamRegime?.value || ped.regime_tributario || preset.regime_tributario || "Simples Nacional").trim();
+        const origem = (els.pcpNfFiscalOrigem?.value || els.pcpParamOrigem?.value || ped.fiscal_origem || preset.origem_mercadoria || "0 - Nacional").trim();
+        const cfop = (els.pcpNfFiscalCfop?.value || els.pcpParamCfopDentro?.value || ped.fiscal_cfop || preset.cfop_dentro || "—").trim();
+        const csosnCst = (els.pcpNfFiscalCsosnCst?.value || els.pcpParamCsosnCst?.value || ped.fiscal_csosn_cst || preset.csosn_cst || "—").trim();
+        const cstPis = (els.pcpParamCstPis?.value || ped.fiscal_pis_cst || preset.cst_pis || "—").trim();
+        const cstCofins = (els.pcpParamCstCofins?.value || ped.fiscal_cofins_cst || preset.cst_cofins || "—").trim();
+        const infoPadrao = (els.pcpParamInfoFiscal?.value || ped.fiscal_info_padrao || preset.info_fiscal_padrao || "").trim();
+        const obsFiscal = (els.pcpNfFiscalObs?.value || ped.fiscal_observacao || "").trim();
+        const cnaeSrv = (els.pcpParamCnaeServico?.value || ped.param_cnae_servico || "").trim();
+
+        const badgeResumo = `Regime: ${regime} • CFOP: ${cfop || "—"} • CSOSN/CST: ${csosnCst || "—"} • Origem: ${origem} • PIS/COFINS: ${cstPis || "—"}/${cstCofins || "—"}`;
+        if (els.pcpResumoBadge) els.pcpResumoBadge.textContent = badgeResumo;
+
+        const textoInstrucao = [
+          `INSTRUÇÃO PARA SEBRAE`,
+          `Emitir NF-e / documento conforme tipo selecionado (${els.pcpNfTipoDoc?.value || ped.tipo_documento || "NF-e (Produto)"}).`,
+          `CFOP sugerido: ${cfop || "—"}`,
+          `CSOSN / CST: ${csosnCst || "—"}`,
+          `Origem: ${origem}`,
+          `CST PIS / COFINS: ${cstPis || "—"} / ${cstCofins || "—"}`,
+          `NCM: informado no item`,
+          cnaeSrv ? `CNAE / Serviço / Escopo: ${cnaeSrv}` : "",
+          infoPadrao ? `Informação fiscal padrão: ${infoPadrao}` : "",
+          obsFiscal ? `Observação fiscal: ${obsFiscal}` : "",
+          `Validar tributação final junto ao contador.`
+        ].filter(Boolean).join("\n");
+
+        if (els.pcpInstrucaoSebraeTexto) {
+          els.pcpInstrucaoSebraeTexto.textContent = textoInstrucao;
+        }
+        return textoInstrucao;
+      }
+
+      function preencherParametrosEFiscal(ped = {}, chaveEmissora = null) {
+        const chave = (chaveEmissora || els.pcpNfEmissoraSelect?.value || ped.emissora_chave || "produtora").toLowerCase();
+        const preset = PARAMETROS_FISCAIS_EMISSORA[chave] || PARAMETROS_FISCAIS_EMISSORA.produtora;
+
+        const regime = ped.regime_tributario || preset.regime_tributario;
+        const origemParam = ped.param_origem || ped.fiscal_origem || preset.origem_mercadoria;
+        const cfopDentro = ped.param_cfop_dentro ?? preset.cfop_dentro;
+        const cfopFora = ped.param_cfop_fora ?? preset.cfop_fora;
+        const csosnCstParam = ped.param_csosn_cst ?? ped.fiscal_csosn_cst ?? preset.csosn_cst;
+        const cstPis = ped.fiscal_pis_cst ?? preset.cst_pis;
+        const cstCofins = ped.fiscal_cofins_cst ?? preset.cst_cofins;
+        const infoPadrao = ped.fiscal_info_padrao ?? preset.info_fiscal_padrao;
+        const cnaeSrv = ped.param_cnae_servico ?? preset.cnae_servico;
+
+        const cfopNf = ped.fiscal_cfop ?? cfopDentro;
+        const csosnCstNf = ped.fiscal_csosn_cst ?? csosnCstParam;
+        const origemNf = ped.fiscal_origem ?? origemParam;
+        const obsFiscalNf = ped.fiscal_observacao ?? "";
+
+        if (els.pcpParamRegime) els.pcpParamRegime.value = regime;
+        if (els.pcpParamOrigem) els.pcpParamOrigem.value = origemParam;
+        if (els.pcpParamCsosnCst) els.pcpParamCsosnCst.value = csosnCstParam;
+        if (els.pcpParamCfopDentro) els.pcpParamCfopDentro.value = cfopDentro;
+        if (els.pcpParamCfopFora) els.pcpParamCfopFora.value = cfopFora;
+        if (els.pcpParamCstPis) els.pcpParamCstPis.value = cstPis;
+        if (els.pcpParamCstCofins) els.pcpParamCstCofins.value = cstCofins;
+        if (els.pcpParamInfoFiscal) els.pcpParamInfoFiscal.value = infoPadrao;
+        if (els.pcpParamCnaeServico) els.pcpParamCnaeServico.value = cnaeSrv;
+
+        if (els.pcpNfFiscalCfop) els.pcpNfFiscalCfop.value = cfopNf;
+        if (els.pcpNfFiscalCsosnCst) els.pcpNfFiscalCsosnCst.value = csosnCstNf;
+        if (els.pcpNfFiscalOrigem) els.pcpNfFiscalOrigem.value = origemNf;
+        if (els.pcpNfFiscalObs) els.pcpNfFiscalObs.value = obsFiscalNf;
+
+        montarResumoInstrucaoSebrae(ped);
+      }
+
+      function obterDadosFiscaisAtuais(basePed = {}) {
+        const chave = (els.pcpNfEmissoraSelect?.value || basePed.emissora_chave || "produtora").toLowerCase();
+        const preset = PARAMETROS_FISCAIS_EMISSORA[chave] || PARAMETROS_FISCAIS_EMISSORA.produtora;
+
+        const regime = (els.pcpParamRegime?.value ?? basePed.regime_tributario ?? preset.regime_tributario).trim();
+        const origemParam = (els.pcpParamOrigem?.value ?? basePed.param_origem ?? preset.origem_mercadoria).trim();
+        const cfopDentro = (els.pcpParamCfopDentro?.value ?? basePed.param_cfop_dentro ?? preset.cfop_dentro).trim();
+        const cfopFora = (els.pcpParamCfopFora?.value ?? basePed.param_cfop_fora ?? preset.cfop_fora).trim();
+        const csosnCstParam = (els.pcpParamCsosnCst?.value ?? basePed.param_csosn_cst ?? preset.csosn_cst).trim();
+        const cstPis = (els.pcpParamCstPis?.value ?? basePed.fiscal_pis_cst ?? preset.cst_pis).trim();
+        const cstCofins = (els.pcpParamCstCofins?.value ?? basePed.fiscal_cofins_cst ?? preset.cst_cofins).trim();
+        const infoPadrao = (els.pcpParamInfoFiscal?.value ?? basePed.fiscal_info_padrao ?? preset.info_fiscal_padrao).trim();
+        const cnaeSrv = (els.pcpParamCnaeServico?.value ?? basePed.param_cnae_servico ?? preset.cnae_servico).trim();
+
+        const fiscalCfop = (els.pcpNfFiscalCfop?.value ?? basePed.fiscal_cfop ?? cfopDentro).trim();
+        const fiscalCsosnCst = (els.pcpNfFiscalCsosnCst?.value ?? basePed.fiscal_csosn_cst ?? csosnCstParam).trim();
+        const fiscalOrigem = (els.pcpNfFiscalOrigem?.value ?? basePed.fiscal_origem ?? origemParam).trim();
+        const fiscalObs = (els.pcpNfFiscalObs?.value ?? basePed.fiscal_observacao ?? "").trim();
+
+        return {
+          regime_tributario: regime,
+          param_origem: origemParam,
+          param_cfop_dentro: cfopDentro,
+          param_cfop_fora: cfopFora,
+          param_csosn_cst: csosnCstParam,
+          fiscal_pis_cst: cstPis,
+          fiscal_cofins_cst: cstCofins,
+          fiscal_info_padrao: infoPadrao,
+          param_cnae_servico: cnaeSrv,
+          fiscal_cfop: fiscalCfop,
+          fiscal_csosn_cst: fiscalCsosnCst,
+          fiscal_origem: fiscalOrigem,
+          fiscal_observacao: fiscalObs
+        };
+      }
+
+      async function copiarInstrucoesFiscais() {
+        const ped = coletarFichaAtualPcp();
+        const texto = montarResumoInstrucaoSebrae(ped);
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(texto);
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = texto;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+          }
+          setMsg(els.msgNotasNf, "Instruções fiscais copiadas para a área de transferência.", "msg-ok");
+        } catch (err) {
+          setMsg(els.msgNotasNf, `Falha ao copiar instruções fiscais: ${err.message}`, "msg-err");
+        }
+      }
+
       function resolverEmissoraPadrao(raw) {
         const chaveRaw = String(raw?.emissora_chave || raw?.empresa_emissora_chave || "").trim().toLowerCase();
         if (chaveRaw === "supraverso") return "supraverso";
@@ -1481,53 +1731,56 @@
         if (cnpjRaw === "19845414000140" || nomeRaw.includes("SUPRAVERSO")) {
           return "supraverso";
         }
-        // Sempre primária: produtora do rótulo
         return "produtora";
       }
 
       function preencherCamposEmissora(emissoraObj) {
         const ref = emissoraObj || EMPRESAS_EMISSORAS.produtora;
-        if (els.pcpNfEmissoraSelect) {
-          els.pcpNfEmissoraSelect.value = ref.chave === "supraverso" ? "supraverso" : "produtora";
-        }
-        if (els.pcpNfEmitenteRazao) els.pcpNfEmitenteRazao.value = ref.razao_social || "";
-        if (els.pcpNfEmitenteCnpj) els.pcpNfEmitenteCnpj.value = ref.cnpj || "";
-        if (els.pcpNfEmitenteCep) els.pcpNfEmitenteCep.value = ref.cep || "";
-        if (els.pcpNfEmitenteCidadeUf) els.pcpNfEmitenteCidadeUf.value = ref.cidade_uf || "";
-        if (els.pcpNfEmitenteIe) els.pcpNfEmitenteIe.value = ref.inscricao_estadual || "";
-        if (els.pcpNfEmitenteContato) els.pcpNfEmitenteContato.value = ref.contato || "";
-        if (els.pcpNfEmitenteEndereco) els.pcpNfEmitenteEndereco.value = ref.endereco || "";
+        const chave = ref.chave === "supraverso" ? "supraverso" : "produtora";
+        const padrao = EMPRESAS_EMISSORAS[chave];
+
+        if (els.pcpNfEmissoraSelect) els.pcpNfEmissoraSelect.value = chave;
+        if (els.pcpNfEmitenteRazao) els.pcpNfEmitenteRazao.value = ref.razao_social ?? padrao.razao_social;
+        if (els.pcpNfEmitenteCnpj) els.pcpNfEmitenteCnpj.value = ref.cnpj ?? padrao.cnpj;
+        if (els.pcpNfEmitenteCep) els.pcpNfEmitenteCep.value = ref.cep ?? padrao.cep;
+        if (els.pcpNfEmitenteCidadeUf) els.pcpNfEmitenteCidadeUf.value = ref.cidade_uf ?? padrao.cidade_uf;
+        if (els.pcpNfEmitenteIe) els.pcpNfEmitenteIe.value = ref.inscricao_estadual ?? padrao.inscricao_estadual;
+        if (els.pcpNfEmitenteContato) els.pcpNfEmitenteContato.value = ref.contato ?? padrao.contato;
+        if (els.pcpNfEmitenteEndereco) els.pcpNfEmitenteEndereco.value = ref.endereco ?? padrao.endereco;
       }
 
       function obterDadosEmissoraAtuais(basePed = {}) {
-        const chaveSel = (els.pcpNfEmissoraSelect?.value || resolverEmissoraPadrao(basePed) || "produtora").toLowerCase();
-        const preset = EMPRESAS_EMISSORAS[chaveSel] || EMPRESAS_EMISSORAS.produtora;
+        const chave = els.pcpNfEmissoraSelect?.value === "supraverso" ? "supraverso" : "produtora";
+        const padrao = EMPRESAS_EMISSORAS[chave];
         return {
-          emissora_chave: chaveSel,
-          emissora_razao_social: (els.pcpNfEmitenteRazao?.value ?? basePed.emissora_razao_social ?? preset.razao_social).trim(),
-          emissora_cnpj: (els.pcpNfEmitenteCnpj?.value ?? basePed.emissora_cnpj ?? preset.cnpj).trim(),
-          emissora_cep: (els.pcpNfEmitenteCep?.value ?? basePed.emissora_cep ?? preset.cep).trim(),
-          emissora_cidade_uf: (els.pcpNfEmitenteCidadeUf?.value ?? basePed.emissora_cidade_uf ?? preset.cidade_uf).trim(),
-          emissora_ie: (els.pcpNfEmitenteIe?.value ?? basePed.emissora_ie ?? preset.inscricao_estadual).trim(),
-          emissora_contato: (els.pcpNfEmitenteContato?.value ?? basePed.emissora_contato ?? preset.contato).trim(),
-          emissora_endereco: (els.pcpNfEmitenteEndereco?.value ?? basePed.emissora_endereco ?? preset.endereco).trim()
+          emissora_chave: chave,
+          emissora_razao_social: (els.pcpNfEmitenteRazao?.value ?? basePed.emissora_razao_social ?? padrao.razao_social).trim(),
+          emissora_cnpj: (els.pcpNfEmitenteCnpj?.value ?? basePed.emissora_cnpj ?? padrao.cnpj).trim(),
+          emissora_cep: (els.pcpNfEmitenteCep?.value ?? basePed.emissora_cep ?? padrao.cep).trim(),
+          emissora_cidade_uf: (els.pcpNfEmitenteCidadeUf?.value ?? basePed.emissora_cidade_uf ?? padrao.cidade_uf).trim(),
+          emissora_ie: (els.pcpNfEmitenteIe?.value ?? basePed.emissora_ie ?? padrao.inscricao_estadual).trim(),
+          emissora_contato: (els.pcpNfEmitenteContato?.value ?? basePed.emissora_contato ?? padrao.contato).trim(),
+          emissora_endereco: (els.pcpNfEmitenteEndereco?.value ?? basePed.emissora_endereco ?? padrao.endereco).trim()
         };
       }
 
       function normalizarPedidoNf(raw) {
-        const itensRaw = Array.isArray(raw.itens) ? raw.itens : (Array.isArray(raw.itens_json) ? raw.itens_json : []);
-        const itens = itensRaw.map(it => {
-          const qtd = Number(it.qtd || it.quantidade || 1) || 0;
-          const unit = Number(it.valor_unit || it.preco_unitario || 0) || 0;
-          const desc = Number(it.desconto || 0) || 0;
+        const itensBrutos = Array.isArray(raw.itens)
+          ? raw.itens
+          : (Array.isArray(raw.itens_pedido) ? raw.itens_pedido : []);
+
+        const itens = itensBrutos.map((it, idx) => {
+          const qtd = Number(it.qtd ?? it.quantidade ?? 1) || 0;
+          const valorUnit = Number(it.valor_unit ?? it.valor_unitario ?? it.preco_unitario ?? 0) || 0;
+          const desconto = Number(it.desconto ?? 0) || 0;
           return {
-            descricao: it.descricao || it.nome || "Item",
-            sku_pcp: it.sku_pcp || it.codigo || "",
+            descricao: it.descricao || it.nome || it.produto_nome || `Item ${idx + 1}`,
+            sku_pcp: it.sku_pcp || it.sku || it.codigo || "",
             ncm: extrairNcmItem(it),
             unidade: it.unidade || "UN",
             qtd,
-            valor_unit: unit,
-            desconto: desc
+            valor_unit: valorUnit,
+            desconto
           };
         });
 
@@ -1555,6 +1808,19 @@
           emissora_ie: raw.emissora_ie || raw.emitente_ie || presetEmissora.inscricao_estadual,
           emissora_contato: raw.emissora_contato || raw.emitente_contato || presetEmissora.contato,
           emissora_endereco: raw.emissora_endereco || raw.emitente_endereco || presetEmissora.endereco,
+          regime_tributario: raw.regime_tributario || presetEmissora.regime_tributario || "Simples Nacional",
+          param_origem: raw.param_origem || raw.fiscal_origem || "0 - Nacional",
+          param_cfop_dentro: raw.param_cfop_dentro ?? (chaveEmissora === "produtora" ? "5101" : ""),
+          param_cfop_fora: raw.param_cfop_fora ?? (chaveEmissora === "produtora" ? "6101" : ""),
+          param_csosn_cst: raw.param_csosn_cst ?? raw.fiscal_csosn_cst ?? (chaveEmissora === "produtora" ? "102" : ""),
+          fiscal_pis_cst: raw.fiscal_pis_cst ?? (chaveEmissora === "produtora" ? "49" : ""),
+          fiscal_cofins_cst: raw.fiscal_cofins_cst ?? (chaveEmissora === "produtora" ? "49" : ""),
+          fiscal_info_padrao: raw.fiscal_info_padrao ?? "Conferir tributação junto ao contador antes da emissão.",
+          param_cnae_servico: raw.param_cnae_servico ?? "",
+          fiscal_cfop: raw.fiscal_cfop ?? (chaveEmissora === "produtora" ? "5101" : ""),
+          fiscal_csosn_cst: raw.fiscal_csosn_cst ?? (chaveEmissora === "produtora" ? "102" : ""),
+          fiscal_origem: raw.fiscal_origem ?? "0 - Nacional",
+          fiscal_observacao: raw.fiscal_observacao ?? "",
           numero_pedido: raw.numero_pedido || "PED-SEM-NUM",
           data_pedido: (raw.data_pedido || new Date().toISOString().slice(0, 10)).slice(0, 10),
           tipo_documento: raw.tipo_documento || "NF-e (Produto)",
@@ -1591,9 +1857,7 @@
             if (Array.isArray(dados)) {
               remotos = dados.map(normalizarPedidoNf);
             }
-          } catch (_) {
-            // Tabela opcional / não criada ainda: usa base local com segurança
-          }
+          } catch (_) {}
         }
 
         const mapa = new Map();
@@ -2039,6 +2303,7 @@
           contato: ped.emissora_contato,
           endereco: ped.emissora_endereco
         });
+        preencherParametrosEFiscal(ped, ped.emissora_chave);
         if (els.pcpNfNumero) els.pcpNfNumero.value = ped.numero_pedido || "";
         if (els.pcpNfData) els.pcpNfData.value = ped.data_pedido || new Date().toISOString().slice(0, 10);
         if (els.pcpNfTipoDoc) els.pcpNfTipoDoc.value = ped.tipo_documento || "NF-e (Produto)";
@@ -2110,6 +2375,49 @@
         };
       }
 
+      function sanitizarUrlMapsLocal(uRaw) {
+        const u = String(uRaw || "").trim();
+        if (!u) return "";
+        if (/^https?:\/\/(www\.)?(google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(u)) {
+          return u;
+        }
+        return "";
+      }
+
+      function extrairMapsParaFicha(ped) {
+        const obs = String(ped?.observacoes || "");
+        let coords = String(
+          ped?.coordenadas ||
+          ped?.coordenadas_entrega ||
+          ped?.coords ||
+          [ped?.latitude, ped?.longitude].filter((x) => x !== undefined && x !== null && String(x).trim() !== "").join(", ") ||
+          ""
+        ).trim();
+        let mapsUrl = sanitizarUrlMapsLocal(
+          ped?.maps_link ||
+          ped?.google_maps_url ||
+          ped?.google_earth_url ||
+          ped?.link_maps ||
+          ""
+        );
+        const destino = String(ped?.endereco || ped?.cidade_uf || ped?.cliente_nome || "").trim();
+
+        if (!coords) {
+          const mC = obs.match(/(?:Coord(?:enadas)?(?:\s*Entrega)?|Lat\/?Lon)[:\s]+([+-]?\d{1,2}[.,]\d+\s*[,;\s]\s*[+-]?\d{1,3}[.,]\d+)/i);
+          if (mC) coords = mC[1].trim();
+        }
+        if (!mapsUrl) {
+          const mU = obs.match(/(https?:\/\/(?:www\.)?(?:google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)[^\s|\n]+)/i);
+          if (mU) mapsUrl = sanitizarUrlMapsLocal(mU[1]);
+        }
+        if (!mapsUrl && coords) {
+          mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coords.replace(/\s+/g, ""))}`;
+        } else if (!mapsUrl && destino) {
+          mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destino)}`;
+        }
+        return { coords, mapsUrl, destino };
+      }
+
       function coletarFichaAtualPcp(forcarEmitida = null) {
         const base = pedidosNfCache.find(p => String(p.id) === String(pedidoNfSelecionadoId)) || normalizarPedidoNf({});
         const itensColetados = [];
@@ -2154,11 +2462,13 @@
           : (Number(base.valor_total) || 0);
 
         const dadosEmissora = obterDadosEmissoraAtuais(base);
+        const dadosFiscais = obterDadosFiscaisAtuais(base);
 
         return {
           ...base,
           id: base.id || `loc_nf_${Date.now()}`,
           ...dadosEmissora,
+          ...dadosFiscais,
           numero_pedido: (els.pcpNfNumero?.value || "").trim() || base.numero_pedido,
           data_pedido: (els.pcpNfData?.value || "").trim() || base.data_pedido,
           tipo_documento: els.pcpNfTipoDoc?.value || base.tipo_documento,
@@ -2196,69 +2506,6 @@
         carregarPedidoNaFichaPcp(pedAtualizado.id);
       }
 
-      function sanitizarUrlMapsLocal(uRaw) {
-        const u = String(uRaw || "").trim();
-        if (!u) return "";
-        if (/^https?:\/\/(www\.)?(google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(u)) {
-          return u;
-        }
-        return "";
-      }
-
-      function extrairMapsParaFicha(ped) {
-        const obs = String(ped?.observacoes || "");
-        let coords = String(
-          ped?.coordenadas ||
-          ped?.coordenadas_entrega ||
-          ped?.coords ||
-          [ped?.latitude, ped?.longitude].filter((x) => x !== undefined && x !== null && String(x).trim() !== "").join(", ") ||
-          ""
-        ).trim();
-        let mapsUrl = sanitizarUrlMapsLocal(
-          ped?.maps_link ||
-          ped?.google_maps_url ||
-          ped?.google_earth_url ||
-          ped?.link_maps ||
-          ""
-        );
-        const destino = String(ped?.endereco || ped?.cidade_uf || ped?.cliente_nome || "").trim();
-
-        if (!coords) {
-          const mC = obs.match(/(?:Coord(?:enadas)?(?:\s*Entrega)?|Lat\/?Lon)[:\s]+([+-]?\d{1,2}[.,]\d+\s*[,;\s]\s*[+-]?\d{1,3}[.,]\d+)/i);
-          if (mC) coords = mC[1].trim();
-        }
-        if (!mapsUrl) {
-          const mU = obs.match(/(https?:\/\/(?:www\.)?(?:google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)[^\s|\n]+)/i);
-          if (mU) mapsUrl = sanitizarUrlMapsLocal(mU[1]);
-        }
-        if (!mapsUrl && coords) {
-          mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coords.replace(/\s+/g, ""))}`;
-        } else if (!mapsUrl && destino) {
-          mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destino)}`;
-        }
-        return { coords, mapsUrl, destino };
-      }
-
-      function limparRotaDaObservacao(obsTexto) {
-        return String(obsTexto || "")
-          .replace(/\s*\|\s*Coord(?:enadas)?(?:\s*Entrega)?[:\s]+[^|\n]+/gi, "")
-          .replace(/\s*\|\s*Link\s*(?:Google\s*(?:Maps|Earth)|Maps|Earth)[:\s]+[^|\n]+/gi, "")
-          .replace(/\n?Coord(?:enadas)?(?:\s*Entrega)?[:\s]+[^\n]+/gi, "")
-          .replace(/\n?Link\s*(?:Google\s*(?:Maps|Earth)|Maps|Earth)[:\s]+[^\n]+/gi, "")
-          .replace(/\s*\|\s*$/g, "")
-          .replace(/^\s*\|\s*/g, "")
-          .trim();
-      }
-
-      function montarObsComMixagemSebrae(obsBase, coords, mapsUrl) {
-        const baseLimpa = limparRotaDaObservacao(obsBase);
-        const partes = [];
-        if (baseLimpa) partes.push(baseLimpa);
-        if (coords) partes.push(`Coord. Entrega: ${coords}`);
-        if (mapsUrl) partes.push(`Link Google Maps/Earth: ${mapsUrl}`);
-        return partes.join(" | ");
-      }
-
       function montarTextoSebrae(ped) {
         const linhasItens = (ped.itens || []).map((it, i) => {
           const sub = Math.max(0, (Number(it.qtd) || 0) * (Number(it.valor_unit) || 0) - (Number(it.desconto) || 0));
@@ -2285,6 +2532,14 @@
           `CNPJ Emissora: ${emCnpj}${emIe ? ` | IE: ${emIe}` : ""}`,
           `Endereço Emissora: ${emEndereco} | CEP: ${emCep} | Município/UF: ${emCidadeUf}`,
           emContato ? `Contato / SAC Emissora: ${emContato}` : "",
+          `--- DADOS FISCAIS PARA EMISSÃO (SEBRAE) ---`,
+          `Regime Tributário: ${ped.regime_tributario || "Simples Nacional"}`,
+          `CFOP: ${ped.fiscal_cfop || "—"} (Padrão UF: ${ped.param_cfop_dentro || "—"} | Fora UF: ${ped.param_cfop_fora || "—"})`,
+          `CSOSN / CST: ${ped.fiscal_csosn_cst || "—"} | Origem: ${ped.fiscal_origem || "0 - Nacional"}`,
+          `CST PIS / COFINS: ${ped.fiscal_pis_cst || "—"} / ${ped.fiscal_cofins_cst || "—"}`,
+          ped.param_cnae_servico ? `CNAE / Serviço: ${ped.param_cnae_servico}` : "",
+          ped.fiscal_observacao ? `Observação Fiscal: ${ped.fiscal_observacao}` : "",
+          ped.fiscal_info_padrao ? `Informação Fiscal Padrão: ${ped.fiscal_info_padrao}` : "",
           `--- DESTINATÁRIO ---`,
           `Nome / Razão Social: ${ped.cliente_nome || "—"}`,
           `CPF / CNPJ: ${ped.cpf_cnpj || "—"} | IE: ${ped.inscricao_estadual || "—"}`,
@@ -2327,6 +2582,9 @@
         const ped = coletarFichaAtualPcp();
         const cols = [
           "emissora_razao_social", "emissora_cnpj", "emissora_endereco", "emissora_cep", "emissora_cidade_uf", "emissora_contato",
+          "regime_tributario", "param_cfop_dentro", "param_cfop_fora", "fiscal_cfop",
+          "fiscal_csosn_cst", "fiscal_origem", "fiscal_pis_cst", "fiscal_cofins_cst",
+          "param_cnae_servico", "fiscal_observacao", "fiscal_info_padrao",
           "numero_pedido", "data_pedido", "tipo_documento", "cliente_nome", "cpf_cnpj",
           "inscricao_estadual", "endereco", "cep", "cidade_uf", "contato_nf",
           "pagamento", "item_seq", "descricao", "sku", "ncm", "unidade",
@@ -2344,6 +2602,10 @@
           rows.push([
             ped.emissora_razao_social || "", ped.emissora_cnpj || "", ped.emissora_endereco || "",
             ped.emissora_cep || "", ped.emissora_cidade_uf || "", ped.emissora_contato || "",
+            ped.regime_tributario || "", ped.param_cfop_dentro || "", ped.param_cfop_fora || "",
+            ped.fiscal_cfop || "", ped.fiscal_csosn_cst || "", ped.fiscal_origem || "",
+            ped.fiscal_pis_cst || "", ped.fiscal_cofins_cst || "", ped.param_cnae_servico || "",
+            ped.fiscal_observacao || "", ped.fiscal_info_padrao || "",
             ped.numero_pedido, ped.data_pedido, ped.tipo_documento, ped.cliente_nome,
             ped.cpf_cnpj, ped.inscricao_estadual, ped.endereco, ped.cep, ped.cidade_uf,
             ped.contato_nf, [ped.forma_pagamento, ped.condicao_pagamento].filter(Boolean).join(" • "),
@@ -2395,14 +2657,31 @@
         });
       }
 
+      if (els.btnCopiarInstrucoesFiscais) {
+        els.btnCopiarInstrucoesFiscais.addEventListener("click", copiarInstrucoesFiscais);
+      }
+
       if (els.pcpNfEmissoraSelect) {
         els.pcpNfEmissoraSelect.addEventListener("change", () => {
-          const escolhida = els.pcpNfEmissoraSelect.value === "supraverso"
-            ? EMPRESAS_EMISSORAS.supraverso
-            : EMPRESAS_EMISSORAS.produtora;
+          const chave = els.pcpNfEmissoraSelect.value === "supraverso" ? "supraverso" : "produtora";
+          const escolhida = EMPRESAS_EMISSORAS[chave];
           preencherCamposEmissora(escolhida);
+          preencherParametrosEFiscal({ emissora_chave: chave }, chave);
         });
       }
+
+      [
+        els.pcpParamRegime, els.pcpParamOrigem, els.pcpParamCsosnCst,
+        els.pcpParamCfopDentro, els.pcpParamCfopFora, els.pcpParamCstPis,
+        els.pcpParamCstCofins, els.pcpParamInfoFiscal, els.pcpParamCnaeServico,
+        els.pcpNfFiscalCfop, els.pcpNfFiscalCsosnCst, els.pcpNfFiscalOrigem,
+        els.pcpNfFiscalObs, els.pcpNfTipoDoc
+      ].forEach(el => {
+        if (el) {
+          el.addEventListener("input", () => montarResumoInstrucaoSebrae());
+          el.addEventListener("change", () => montarResumoInstrucaoSebrae());
+        }
+      });
 
       if (els.btnAdicionarItemNf) {
         els.btnAdicionarItemNf.addEventListener("click", adicionarItemNaFichaPcp);
