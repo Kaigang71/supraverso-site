@@ -2132,7 +2132,7 @@
         let totalApagados = 0;
         const erros = [];
 
-        for (const tabela of ["pcp_pedidos", "pedidos_nf"]) {
+        for (const tabela of ["pcp_pedidos"]) {
           for (const itemFiltro of filtros) {
             try {
               const resp = await fetch(`${baseUrl}/rest/v1/${tabela}?${itemFiltro.qs}`, {
@@ -2226,7 +2226,7 @@
           if (proximo) {
             carregarPedidoNaFichaPcp(proximo.id);
           } else {
-            prepararNovaFichaNfPcp(false);
+            limparFichaNfPcpSemCriarRascunho();
           }
         }
 
@@ -2269,7 +2269,7 @@
         let remotos = [];
 
         if (sessaoAtiva && typeof core.buscarTabelaPcp === "function") {
-          for (const tabelaCand of ["pedidos_nf", "pcp_pedidos"]) {
+          for (const tabelaCand of ["pcp_pedidos"]) {
             try {
               const dados = await core.buscarTabelaPcp(sessaoAtiva, tabelaCand, "order=criado_em.desc&limit=100");
               if (Array.isArray(dados) && dados.length) {
@@ -2296,12 +2296,16 @@
         renderizarListasNotasNf();
         renderizarRelatorioNf();
 
+        if (pedidoNfSelecionadoId && !pedidosNfCache.some(p => String(p.id) === String(pedidoNfSelecionadoId))) {
+          pedidoNfSelecionadoId = null;
+        }
+
         if (!pedidoNfSelecionadoId) {
           const primeiraPendente = pedidosNfCache.find(p => !p.emitida) || pedidosNfCache[0] || null;
           if (primeiraPendente) {
             carregarPedidoNaFichaPcp(primeiraPendente.id);
           } else {
-            prepararNovaFichaNfPcp(false);
+            limparFichaNfPcpSemCriarRascunho();
           }
         } else {
           renderizarItensFichaPcp();
@@ -2946,13 +2950,63 @@
         renderizarItensFichaPcp();
       }
 
+      function limparFichaNfPcpSemCriarRascunho() {
+        pedidoNfSelecionadoId = null;
+        if (els.fichaNfTitulo) els.fichaNfTitulo.textContent = "Ficha da NF & Exportação para Emissor Sebrae";
+        preencherCamposEmissora(EMPRESAS_EMISSORAS.produtora);
+        if (els.pcpNfNumero) els.pcpNfNumero.value = "";
+        if (els.pcpNfData) els.pcpNfData.value = "";
+        if (els.pcpNfTipoDoc) els.pcpNfTipoDoc.value = "NF-e (Produto)";
+        if (els.pcpNfStatus) els.pcpNfStatus.value = "Aguardando emissão";
+        if (els.pcpNfCliente) els.pcpNfCliente.value = "";
+        if (els.pcpNfCpfCnpj) els.pcpNfCpfCnpj.value = "";
+        if (els.pcpNfIe) els.pcpNfIe.value = "";
+        if (els.pcpNfCep) els.pcpNfCep.value = "";
+        if (els.pcpNfCidadeUf) els.pcpNfCidadeUf.value = "";
+        if (els.pcpNfContato) els.pcpNfContato.value = "";
+        if (els.pcpNfPagamento) els.pcpNfPagamento.value = "";
+        if (els.pcpNfRotaUf) els.pcpNfRotaUf.value = "";
+        if (els.pcpNfCondicaoPgto) els.pcpNfCondicaoPgto.value = "";
+        if (els.pcpNfBancoVenc) els.pcpNfBancoVenc.value = "";
+        if (els.pcpNfModalidadeFrete) els.pcpNfModalidadeFrete.value = "";
+        if (els.pcpNfTransportadora) els.pcpNfTransportadora.value = "";
+        if (els.pcpNfFreteValor) els.pcpNfFreteValor.value = "0.00";
+        if (els.pcpNfDescontoGeral) els.pcpNfDescontoGeral.value = "0.00";
+        if (els.pcpNfEndereco) els.pcpNfEndereco.value = "";
+        if (els.pcpNfChaveNumero) els.pcpNfChaveNumero.value = "";
+        if (els.pcpNfCoordenadas) els.pcpNfCoordenadas.value = "";
+        if (els.pcpNfMapsLink) els.pcpNfMapsLink.value = "";
+        atualizarBotaoAbrirMapsPcp();
+        if (els.pcpNfObs) els.pcpNfObs.value = "";
+        preencherParametrosEFiscal({}, "produtora");
+        if (els.pcpNfItensBody) {
+          els.pcpNfItensBody.innerHTML = `<tr><td colspan="9" style="color: var(--muted);">Fila vazia. Clique em "+ Nova ficha NF" para criar um pedido.</td></tr>`;
+        }
+        if (els.pcpNfTotalResumo) els.pcpNfTotalResumo.textContent = "Total Líquido NF: R$ 0,00";
+      }
+
+      function gerarProximoNumeroPedidoSequencial(anoRef) {
+        const ano = Number(anoRef) || new Date().getFullYear();
+        let maiorSeq = 0;
+        const regex = new RegExp(`^PED-${ano}-(\\d+)$`, "i");
+        pedidosNfCache.forEach(p => {
+          const num = String(p?.numero_pedido || "").trim();
+          const m = num.match(regex);
+          if (m) {
+            const val = parseInt(m[1], 10);
+            if (!Number.isNaN(val) && val > maiorSeq) maiorSeq = val;
+          }
+        });
+        return `PED-${ano}-${String(maiorSeq + 1).padStart(3, "0")}`;
+      }
+
       async function prepararNovaFichaNfPcp(registrarLog = true) {
         const novoId = `loc_nf_${Date.now()}`;
-        const seq = String(pedidosNfCache.length + 1).padStart(3, "0");
         const ano = new Date().getFullYear();
+        const numeroGerado = gerarProximoNumeroPedidoSequencial(ano);
         const novo = normalizarPedidoNf({
           id: novoId,
-          numero_pedido: `PED-${ano}-${seq}`,
+          numero_pedido: numeroGerado,
           data_pedido: new Date().toISOString().slice(0, 10),
           tipo_documento: "NF-e (Produto)",
           status_nf: "Aguardando emissão",
