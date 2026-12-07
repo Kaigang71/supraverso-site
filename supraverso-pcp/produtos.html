@@ -364,6 +364,30 @@
       border-top: 2px solid var(--border);
     }
 
+    .nf-clickable {
+      cursor: pointer;
+      color: #93c5fd;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      background: transparent;
+      border: none;
+      padding: 0;
+      font: inherit;
+      text-align: left;
+    }
+
+    body.light-theme .nf-clickable {
+      color: #1d4ed8;
+    }
+
+    .nf-clickable:hover {
+      color: var(--text);
+    }
+
+    tr.nf-row-ativa {
+      background: rgba(37, 99, 235, 0.14);
+    }
+
     .input-inline {
       width: 112px;
       padding: 6px 8px;
@@ -1665,7 +1689,7 @@
       function extrairNcmItem(it) {
         if (!it) return "";
         if (it.ncm) return String(it.ncm).trim();
-        const match = String(it.cfop_ncm || "").match(/\b\d{8}\b/);
+        const match = String(it.cfop_ncm || "").match(/\d{8}/);
         return match ? match[0] : "";
       }
 
@@ -1675,7 +1699,7 @@
         if (it.sku) return String(it.sku).trim();
         const raw = String(it.cfop_ncm || "").trim();
         if (!raw) return "";
-        const semNcm = raw.replace(/\b\d{8}\b/g, "").replace(/^[\s/\-|•]+|[\s/\-|•]+$/g, "").trim();
+        const semNcm = raw.replace(/\d{8}/g, "").replace(/^[\s/\-|•]+|[\s/\-|•]+$/g, "").trim();
         return semNcm || raw;
       }
 
@@ -1688,12 +1712,12 @@
 
         const rotaMatch = txt.match(/Rota:\s*([A-Z]{2}\s*(?:->|→)\s*[A-Z]{2})/i);
         const cpfCnpj = pegar(/CPF\/CNPJ:\s*([^|]+)/i);
-        const ie = pegar(/\bIE:\s*([^|]+)/i);
-        const endCompleto = pegar(/\bEnd:\s*([^|]+)/i);
-        const coord = pegar(/\bCoord:\s*([+-]?\d{1,2}[.,]\d+\s*[,;\s]\s*[+-]?\d{1,3}[.,]\d+)/i);
-        const mapsLink = pegar(/\bMaps:\s*(https?:\/\/[^\s|]+)/i);
-        const freteStr = pegar(/\bFrete:\s*([^|]+)/i);
-        const pgtoStr = pegar(/\bPgto:\s*([^|]+)/i);
+        const ie = pegar(/IE:\s*([^|]+)/i);
+        const endCompleto = pegar(/End:\s*([^|]+)/i);
+        const coord = pegar(/Coord:\s*([+-]?\d{1,2}[.,]\d+\s*[,;\s]\s*[+-]?\d{1,3}[.,]\d+)/i);
+        const mapsLink = pegar(/Maps:\s*(https?:\/\/[^\s|]+)/i);
+        const freteStr = pegar(/Frete:\s*([^|]+)/i);
+        const pgtoStr = pegar(/Pgto:\s*([^|]+)/i);
 
         let cidadeUf = "";
         let cep = "";
@@ -1792,7 +1816,7 @@
         const mRota = rotaTxt.match(/(?:→|->)\s*([A-Z]{2})/);
         if (mRota) ufDest = mRota[1];
         if (!ufDest && cidUfTxt) {
-          const mCid = cidUfTxt.match(/\b([A-Z]{2})\s*$/);
+          const mCid = cidUfTxt.match(/([A-Z]{2})\s*$/);
           if (mCid) ufDest = mCid[1];
         }
 
@@ -1823,7 +1847,8 @@
         const linhasItens = (fichaAtual.itens || []).map((it, i) => {
           const sub = Math.max(0, (Number(it.qtd) || 0) * (Number(it.valor_unit) || 0) - (Number(it.desconto) || 0));
           return `  ${i + 1}. ${it.descricao} | SKU/Cód: ${it.sku_pcp || "—"} | NCM: ${it.ncm || "INFORMAR"} | ${it.qtd} ${it.unidade || "UN"} x ${fmtMoeda(it.valor_unit)} (Desc: ${fmtMoeda(it.desconto)}) = ${fmtMoeda(sub)}`;
-        }).join("\n");
+        }).join("
+");
 
         const pgtoResumo = [fichaAtual.forma_pagamento, fichaAtual.condicao_pagamento, fichaAtual.banco_vencimento].filter(Boolean).join(" • ");
         const freteResumo = [fichaAtual.modalidade_frete, fichaAtual.transportadora_volumes, Number(fichaAtual.frete_valor || 0) > 0 ? `Frete: ${fmtMoeda(fichaAtual.frete_valor)}` : ""].filter(Boolean).join(" • ");
@@ -1847,7 +1872,8 @@
           infoPadrao ? `Informação Fiscal Padrão: ${infoPadrao}` : "",
           fichaAtual.observacoes ? `Obs. Pedido/CRM: ${fichaAtual.observacoes}` : "",
           `Validar tributação final junto ao contador.`
-        ].filter(Boolean).join("\n");
+        ].filter(Boolean).join("
+");
 
         if (els.pcpInstrucaoSebraeTexto) {
           els.pcpInstrucaoSebraeTexto.textContent = textoInstrucao;
@@ -2036,7 +2062,7 @@
 
         const ufOrig = String(raw.uf_origem || "SC").trim().toUpperCase();
         const cidUfFinal = raw.cidade_uf || extraObs.cidadeUf || "";
-        const mUfDest = String(cidUfFinal).trim().match(/\b([A-Za-z]{2})\s*$/);
+        const mUfDest = String(cidUfFinal).trim().match(/([A-Za-z]{2})\s*$/);
         const ufDest = String(raw.uf_destino || (mUfDest ? mUfDest[1] : ufOrig)).trim().toUpperCase();
         const rotaUf = raw.rota_uf || extraObs.rotaUf || `${ufOrig} → ${ufDest}`;
 
@@ -2173,11 +2199,18 @@
         const resumoAlvo = `${ped.numero_pedido} • ${ped.cliente_nome} (${fmtMoeda(ped.valor_total)})`;
 
         const confirm1 = window.confirm(
-          `ATENÇÃO — APAGAR DEFINITIVAMENTE DO SISTEMA?\n\n` +
-          `Pedido: ${ped.numero_pedido}\n` +
-          `Destinatário: ${ped.cliente_nome}\n` +
-          `Valor: ${fmtMoeda(ped.valor_total)}\n\n` +
-          `Essa ação remove o pedido do sistema e do banco de dados e grava no log de auditoria quem apagou (${usuarioAtual}).\n` +
+          `ATENÇÃO — APAGAR DEFINITIVAMENTE DO SISTEMA?
+
+` +
+          `Pedido: ${ped.numero_pedido}
+` +
+          `Destinatário: ${ped.cliente_nome}
+` +
+          `Valor: ${fmtMoeda(ped.valor_total)}
+
+` +
+          `Essa ação remove o pedido do sistema e do banco de dados e grava no log de auditoria quem apagou (${usuarioAtual}).
+` +
           `Você tem certeza que deseja continuar?`
         );
         if (!confirm1) {
@@ -2186,8 +2219,11 @@
         }
 
         const confirm2 = window.confirm(
-          `CONFIRMAÇÃO FINAL:\n\n` +
-          `Tem CERTEZA ABSOLUTA de que deseja apagar permanentemente o pedido ${resumoAlvo}?\n` +
+          `CONFIRMAÇÃO FINAL:
+
+` +
+          `Tem CERTEZA ABSOLUTA de que deseja apagar permanentemente o pedido ${resumoAlvo}?
+` +
           `Ficará registrado no relatório/log que "${usuarioAtual}" apagou este registro.`
         );
         if (!confirm2) {
@@ -2320,7 +2356,7 @@
           if (p.cliente_nome) opcoes.add(p.cliente_nome);
           if (p.cpf_cnpj) opcoes.add(p.cpf_cnpj);
           if (p.chave_nf) opcoes.add(p.chave_nf);
-          const mNf = String(p.observacoes || "").match(/\bNF[\s\-:]*([A-Za-z0-9./-]+)\b/i);
+          const mNf = String(p.observacoes || "").match(/NF[\s\-:]*([A-Za-z0-9./-]+)/i);
           if (mNf && mNf[0]) opcoes.add(mNf[0].trim());
         });
 
@@ -2408,6 +2444,40 @@
         }
       }
 
+      function carregarPedidoParaEdicao(id, origemTxt = "pedido") {
+        const ped = pedidosNfCache.find(p => String(p.id) === String(id));
+        if (!ped) return false;
+        carregarPedidoNaFichaPcp(ped.id);
+        renderizarListasNotasNf();
+        setMsg(
+          els.msgNotasNf,
+          `Ficha ${ped.numero_pedido} (${ped.cliente_nome || "Sem destinatário"}) carregada via ${origemTxt} para edição.`,
+          "msg-ok"
+        );
+        return true;
+      }
+
+      function tentarAutoCarregarBuscaNf(forcarPrimeiro = false) {
+        const termo = (els.filtroClienteNf?.value || "").trim().toLowerCase();
+        if (!termo) return;
+
+        const filtrados = obterPedidosFiltrados();
+        if (!filtrados.length) return;
+
+        const exato = filtrados.find(p =>
+          String(p.numero_pedido || "").trim().toLowerCase() === termo ||
+          String(p.cliente_nome || "").trim().toLowerCase() === termo ||
+          String(p.cpf_cnpj || "").trim().toLowerCase() === termo ||
+          String(p.chave_nf || "").trim().toLowerCase() === termo
+        );
+
+        if (exato) {
+          carregarPedidoParaEdicao(exato.id, "busca/seleção");
+        } else if (forcarPrimeiro || filtrados.length === 1) {
+          carregarPedidoParaEdicao(filtrados[0].id, "filtro de busca");
+        }
+      }
+
       function renderizarListasNotasNf() {
         popularDropdownBuscaNf();
         popularDropdownFaltandoProduzir();
@@ -2443,14 +2513,19 @@
           } else {
             els.tbodyNotasPendentes.innerHTML = pendentesPagina.map(p => {
               const pagTxt = [p.forma_pagamento, p.condicao_pagamento, p.banco_vencimento].filter(Boolean).join(" • ");
+              const ativaCls = String(p.id) === String(pedidoNfSelecionadoId) ? "nf-row-ativa" : "";
               return `
-                <tr data-nf-id="${esc(p.id)}">
+                <tr data-nf-id="${esc(p.id)}" class="${ativaCls}">
                   <td>
-                    <strong>${esc(p.numero_pedido)}</strong><br/>
+                    <button type="button" class="nf-clickable" data-nf-acao="carregar" data-id="${esc(p.id)}" title="Clique para carregar e editar este pedido">
+                      <strong>${esc(p.numero_pedido)}</strong>
+                    </button><br/>
                     <span class="sub-valor">${esc(p.data_pedido)}</span>
                   </td>
                   <td>
-                    <strong>${esc(p.cliente_nome)}</strong><br/>
+                    <button type="button" class="nf-clickable" data-nf-acao="carregar" data-id="${esc(p.id)}" title="Clique para carregar e editar este pedido">
+                      <strong>${esc(p.cliente_nome || "Sem destinatário")}</strong>
+                    </button><br/>
                     <span class="sub-valor">${esc(p.cpf_cnpj || "Sem CPF/CNPJ")}${p.cidade_uf ? ` • ${esc(p.cidade_uf)}` : ""}</span>
                   </td>
                   <td>${esc(p.tipo_documento)}</td>
@@ -2458,8 +2533,9 @@
                   <td><strong>${fmtMoeda(p.valor_total)}</strong></td>
                   <td><span class="badge badge-warn">${esc(p.status_nf)}</span></td>
                   <td style="white-space: nowrap;">
+                    <button type="button" class="btn btn-primary" data-nf-acao="carregar" data-id="${esc(p.id)}">Carregar / Editar</button>
                     <button type="button" class="btn" data-nf-acao="abrir" data-id="${esc(p.id)}">Conferir / NCM</button>
-                    <button type="button" class="btn btn-primary" data-nf-acao="sebrae" data-id="${esc(p.id)}">Copiar Sebrae</button>
+                    <button type="button" class="btn" data-nf-acao="sebrae" data-id="${esc(p.id)}">Copiar Sebrae</button>
                     <button type="button" class="btn btn-success" data-nf-acao="emitir" data-id="${esc(p.id)}">Marcar Emitida</button>
                     <button type="button" class="btn btn-danger" data-nf-acao="apagar" data-id="${esc(p.id)}">Apagar do sistema</button>
                   </td>
@@ -2484,26 +2560,34 @@
                 </tr>
               `;
             } else {
-              els.tbodyNotasEmitidas.innerHTML = emitidas.map(p => `
-                <tr>
-                  <td>
-                    <strong>${esc(p.numero_pedido)}</strong><br/>
-                    <span class="sub-valor">${esc(p.data_pedido)}</span>
-                  </td>
-                  <td>
-                    <strong>${esc(p.cliente_nome)}</strong><br/>
-                    <span class="sub-valor">${esc(p.cpf_cnpj || "Sem CPF/CNPJ")}</span>
-                  </td>
-                  <td>${esc(p.tipo_documento)}</td>
-                  <td><strong>${fmtMoeda(p.valor_total)}</strong></td>
-                  <td>${esc(p.chave_nf || p.observacoes || "Emitida")}</td>
-                  <td style="white-space: nowrap;">
-                    <button type="button" class="btn" data-nf-acao="abrir" data-id="${esc(p.id)}">Ver ficha</button>
-                    <button type="button" class="btn" data-nf-acao="sebrae" data-id="${esc(p.id)}">Copiar Sebrae</button>
-                    <button type="button" class="btn btn-danger" data-nf-acao="apagar" data-id="${esc(p.id)}">Apagar do sistema</button>
-                  </td>
-                </tr>
-              `).join("");
+              els.tbodyNotasEmitidas.innerHTML = emitidas.map(p => {
+                const ativaCls = String(p.id) === String(pedidoNfSelecionadoId) ? "nf-row-ativa" : "";
+                return `
+                  <tr class="${ativaCls}">
+                    <td>
+                      <button type="button" class="nf-clickable" data-nf-acao="carregar" data-id="${esc(p.id)}" title="Clique para carregar e editar este pedido">
+                        <strong>${esc(p.numero_pedido)}</strong>
+                      </button><br/>
+                      <span class="sub-valor">${esc(p.data_pedido)}</span>
+                    </td>
+                    <td>
+                      <button type="button" class="nf-clickable" data-nf-acao="carregar" data-id="${esc(p.id)}" title="Clique para carregar e editar este pedido">
+                        <strong>${esc(p.cliente_nome || "Sem destinatário")}</strong>
+                      </button><br/>
+                      <span class="sub-valor">${esc(p.cpf_cnpj || "Sem CPF/CNPJ")}</span>
+                    </td>
+                    <td>${esc(p.tipo_documento)}</td>
+                    <td><strong>${fmtMoeda(p.valor_total)}</strong></td>
+                    <td>${esc(p.chave_nf || p.observacoes || "Emitida")}</td>
+                    <td style="white-space: nowrap;">
+                      <button type="button" class="btn btn-primary" data-nf-acao="carregar" data-id="${esc(p.id)}">Carregar / Editar</button>
+                      <button type="button" class="btn" data-nf-acao="abrir" data-id="${esc(p.id)}">Ver ficha</button>
+                      <button type="button" class="btn" data-nf-acao="sebrae" data-id="${esc(p.id)}">Copiar Sebrae</button>
+                      <button type="button" class="btn btn-danger" data-nf-acao="apagar" data-id="${esc(p.id)}">Apagar do sistema</button>
+                    </td>
+                  </tr>
+                `;
+              }).join("");
             }
           }
         }
@@ -2885,7 +2969,8 @@
           if (mC) coords = mC[1].trim();
         }
         if (!mapsUrl) {
-          const mU = obs.match(/(https?:\/\/(?:www\.)?(?:google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)[^\s|\n]+)/i);
+          const mU = obs.match(/(https?:\/\/(?:www\.)?(?:google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)[^\s|
+]+)/i);
           if (mU) mapsUrl = sanitizarUrlMapsLocal(mU[1]);
         }
         if (!mapsUrl && coords) {
@@ -2988,7 +3073,7 @@
       function gerarProximoNumeroPedidoSequencial(anoRef) {
         const ano = Number(anoRef) || new Date().getFullYear();
         let maiorSeq = 0;
-        const regex = new RegExp(`^PED-${ano}-(\\d+)$`, "i");
+        const regex = new RegExp(`^PED-${ano}-(\d+)$`, "i");
         pedidosNfCache.forEach(p => {
           const num = String(p?.numero_pedido || "").trim();
           const m = num.match(regex);
@@ -3168,8 +3253,10 @@
             `Item ${i + 1}: ${it.descricao}`,
             `  SKU/Cód.: ${it.sku_pcp || "—"} | NCM: ${it.ncm || "INFORMAR NCM"} | Unid.: ${it.unidade || "UN"}`,
             `  Qtd: ${it.qtd} | Vlr Unit: ${fmtMoeda(it.valor_unit)} | Desc: ${fmtMoeda(it.desconto)} | Total Item: ${fmtMoeda(sub)}`
-          ].join("\n");
-        }).join("\n");
+          ].join("
+");
+        }).join("
+");
 
         const emRazao = ped.emissora_razao_social || EMPRESAS_EMISSORAS.produtora.razao_social;
         const emCnpj = ped.emissora_cnpj || EMPRESAS_EMISSORAS.produtora.cnpj;
@@ -3213,7 +3300,8 @@
           ped.coordenadas ? `Coordenadas Entrega: ${ped.coordenadas}` : "",
           ped.maps_link ? `Link Google Maps: ${ped.maps_link}` : "",
           ped.observacoes ? `Observações NF: ${ped.observacoes}` : ""
-        ].filter(Boolean).join("\n");
+        ].filter(Boolean).join("
+");
       }
 
       async function copiarDadosParaSebraePorId(id) {
@@ -3280,7 +3368,8 @@
           ].map(escapeCsv).join(";"));
         });
 
-        const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const blob = new Blob(["﻿" + rows.join("
+")], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
@@ -3437,16 +3526,37 @@
         });
       }
 
-      [els.filtroClienteNf, els.filtroMesNf].forEach(inp => {
-        if (inp) inp.addEventListener("input", () => {
+      if (els.filtroClienteNf) {
+        els.filtroClienteNf.addEventListener("input", () => {
+          paginaAtualNf = 1;
+          renderizarListasNotasNf();
+          tentarAutoCarregarBuscaNf(false);
+        });
+        els.filtroClienteNf.addEventListener("change", () => {
+          paginaAtualNf = 1;
+          renderizarListasNotasNf();
+          tentarAutoCarregarBuscaNf(true);
+        });
+        els.filtroClienteNf.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            paginaAtualNf = 1;
+            renderizarListasNotasNf();
+            tentarAutoCarregarBuscaNf(true);
+          }
+        });
+      }
+
+      if (els.filtroMesNf) {
+        els.filtroMesNf.addEventListener("input", () => {
           paginaAtualNf = 1;
           renderizarListasNotasNf();
         });
-        if (inp) inp.addEventListener("change", () => {
+        els.filtroMesNf.addEventListener("change", () => {
           paginaAtualNf = 1;
           renderizarListasNotasNf();
         });
-      });
+      }
 
       if (els.btnLimparFiltrosNf) {
         els.btnLimparFiltrosNf.addEventListener("click", () => {
@@ -3459,15 +3569,16 @@
       }
 
       function tratarAcaoTabelaNf(e) {
-        const btn = e.target.closest("button[data-nf-acao]");
-        if (!btn) return;
-        const acao = btn.getAttribute("data-nf-acao");
-        const id = btn.getAttribute("data-id");
+        const gatilho = e.target.closest('[data-nf-acao]');
+        if (!gatilho) return;
+        const acao = gatilho.getAttribute("data-nf-acao");
+        const id = gatilho.getAttribute("data-id");
         if (!id) return;
 
-        if (acao === "abrir") {
-          carregarPedidoNaFichaPcp(id);
-          setMsg(els.msgNotasNf, `Ficha do pedido carregada para conferência e preenchimento de NCM.`, "msg-ok");
+        if (acao === "carregar") {
+          carregarPedidoParaEdicao(id, "clique direto no pedido");
+        } else if (acao === "abrir") {
+          carregarPedidoParaEdicao(id, "Conferir / NCM");
         } else if (acao === "sebrae") {
           copiarDadosParaSebraePorId(id);
         } else if (acao === "emitir") {
