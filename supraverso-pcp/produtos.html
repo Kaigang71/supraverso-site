@@ -1847,8 +1847,7 @@
         const linhasItens = (fichaAtual.itens || []).map((it, i) => {
           const sub = Math.max(0, (Number(it.qtd) || 0) * (Number(it.valor_unit) || 0) - (Number(it.desconto) || 0));
           return `  ${i + 1}. ${it.descricao} | SKU/Cód: ${it.sku_pcp || "—"} | NCM: ${it.ncm || "INFORMAR"} | ${it.qtd} ${it.unidade || "UN"} x ${fmtMoeda(it.valor_unit)} (Desc: ${fmtMoeda(it.desconto)}) = ${fmtMoeda(sub)}`;
-        }).join("
-");
+        }).join("\n");
 
         const pgtoResumo = [fichaAtual.forma_pagamento, fichaAtual.condicao_pagamento, fichaAtual.banco_vencimento].filter(Boolean).join(" • ");
         const freteResumo = [fichaAtual.modalidade_frete, fichaAtual.transportadora_volumes, Number(fichaAtual.frete_valor || 0) > 0 ? `Frete: ${fmtMoeda(fichaAtual.frete_valor)}` : ""].filter(Boolean).join(" • ");
@@ -1872,8 +1871,7 @@
           infoPadrao ? `Informação Fiscal Padrão: ${infoPadrao}` : "",
           fichaAtual.observacoes ? `Obs. Pedido/CRM: ${fichaAtual.observacoes}` : "",
           `Validar tributação final junto ao contador.`
-        ].filter(Boolean).join("
-");
+        ].filter(Boolean).join("\n");
 
         if (els.pcpInstrucaoSebraeTexto) {
           els.pcpInstrucaoSebraeTexto.textContent = textoInstrucao;
@@ -2969,8 +2967,7 @@
           if (mC) coords = mC[1].trim();
         }
         if (!mapsUrl) {
-          const mU = obs.match(/(https?:\/\/(?:www\.)?(?:google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)[^\s|
-]+)/i);
+          const mU = obs.match(/(https?:\/\/(?:www\.)?(?:google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)[^\s|\n]+)/i);
           if (mU) mapsUrl = sanitizarUrlMapsLocal(mU[1]);
         }
         if (!mapsUrl && coords) {
@@ -3073,7 +3070,7 @@
       function gerarProximoNumeroPedidoSequencial(anoRef) {
         const ano = Number(anoRef) || new Date().getFullYear();
         let maiorSeq = 0;
-        const regex = new RegExp(`^PED-${ano}-(\d+)$`, "i");
+        const regex = new RegExp(`^PED-${ano}-(\\d+)$`, "i");
         pedidosNfCache.forEach(p => {
           const num = String(p?.numero_pedido || "").trim();
           const m = num.match(regex);
@@ -3253,10 +3250,8 @@
             `Item ${i + 1}: ${it.descricao}`,
             `  SKU/Cód.: ${it.sku_pcp || "—"} | NCM: ${it.ncm || "INFORMAR NCM"} | Unid.: ${it.unidade || "UN"}`,
             `  Qtd: ${it.qtd} | Vlr Unit: ${fmtMoeda(it.valor_unit)} | Desc: ${fmtMoeda(it.desconto)} | Total Item: ${fmtMoeda(sub)}`
-          ].join("
-");
-        }).join("
-");
+          ].join("\n");
+        }).join("\n");
 
         const emRazao = ped.emissora_razao_social || EMPRESAS_EMISSORAS.produtora.razao_social;
         const emCnpj = ped.emissora_cnpj || EMPRESAS_EMISSORAS.produtora.cnpj;
@@ -3300,8 +3295,7 @@
           ped.coordenadas ? `Coordenadas Entrega: ${ped.coordenadas}` : "",
           ped.maps_link ? `Link Google Maps: ${ped.maps_link}` : "",
           ped.observacoes ? `Observações NF: ${ped.observacoes}` : ""
-        ].filter(Boolean).join("
-");
+        ].filter(Boolean).join("\n");
       }
 
       async function copiarDadosParaSebraePorId(id) {
@@ -3368,8 +3362,7 @@
           ].map(escapeCsv).join(";"));
         });
 
-        const blob = new Blob(["﻿" + rows.join("
-")], { type: "text/csv;charset=utf-8;" });
+        const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
