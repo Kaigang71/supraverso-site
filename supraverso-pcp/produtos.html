@@ -2096,39 +2096,70 @@
       }
 
       async function excluirPedidoDefinitivamenteNoSupabase(ped) {
-        if (!sessaoAtiva) return;
-        const headers = typeof core.montarHeadersPcp === "function"
-          ? core.montarHeadersPcp(sessaoAtiva, { Prefer: "return=representation" })
-          : {
-              "Content-Type": "application/json",
-              "apikey": sessaoAtiva.anonKey,
-              "Authorization": `Bearer ${sessaoAtiva.accessToken}`,
-              "Prefer": "return=representation"
-            };
+        const cfgBase = typeof core.lerConfigSalva === "function" ? core.lerConfigSalva() : lerCacheCampos();
+        const baseUrl = String((sessaoAtiva && sessaoAtiva.url) || cfgBase.url || DEFAULT_SB_URL).trim().replace(/\/+$/, "");
+        const anonKey = String((sessaoAtiva && sessaoAtiva.anonKey) || cfgBase.anonKey || DEFAULT_SB_KEY).trim();
+        const token = String(
+          (sessaoAtiva && (sessaoAtiva.access_token || sessaoAtiva.accessToken)) || ""
+        ).trim();
+
+        if (!token) {
+          return {
+            ok: false,
+            apagados: 0,
+            motivo: "Sem access_token ativo na sessão (faça login novamente se a sessão expirou)."
+          };
+        }
+
+        const headers = {
+          "Content-Type": "application/json",
+          "apikey": anonKey,
+          "Authorization": `Bearer ${token}`,
+          "Prefer": "return=representation"
+        };
 
         const filtros = [];
         if (ped.id && !String(ped.id).startsWith("loc_")) {
-          filtros.push(`id=eq.${encodeURIComponent(String(ped.id))}`);
+          filtros.push({ campo: "id", qs: `id=eq.${encodeURIComponent(String(ped.id))}` });
         }
         if (ped.numero_pedido && ped.numero_pedido !== "PED-SEM-NUM") {
-          filtros.push(`numero_pedido=eq.${encodeURIComponent(String(ped.numero_pedido))}`);
+          filtros.push({ campo: "numero_pedido", qs: `numero_pedido=eq.${encodeURIComponent(String(ped.numero_pedido))}` });
         }
-        if (!filtros.length) return;
+        if (!filtros.length) {
+          return { ok: true, apagados: 0, motivo: "Registro apenas local (sem ID remoto ou número de pedido)." };
+        }
+
+        let totalApagados = 0;
+        const erros = [];
 
         for (const tabela of ["pcp_pedidos", "pedidos_nf"]) {
-          for (const filtro of filtros) {
+          for (const itemFiltro of filtros) {
             try {
-              const resp = await fetch(`${sessaoAtiva.url}/rest/v1/${tabela}?${filtro}`, {
+              const resp = await fetch(`${baseUrl}/rest/v1/${tabela}?${itemFiltro.qs}`, {
                 method: "DELETE",
                 headers
               });
-              if (resp.ok) {
-                const apagados = await resp.json().catch(() => []);
-                if (Array.isArray(apagados) && apagados.length) break;
+              const txt = await resp.text().catch(() => "");
+              if (!resp.ok) {
+                erros.push(`${tabela} (${itemFiltro.campo}): HTTP ${resp.status} ${txt || ""}`.trim());
+                continue;
               }
-            } catch (_) {}
+              let apagados = [];
+              try { apagados = txt ? JSON.parse(txt) : []; } catch (_) { apagados = []; }
+              if (Array.isArray(apagados) && apagados.length > 0) {
+                totalApagados += apagados.length;
+              }
+            } catch (err) {
+              erros.push(`${tabela} (${itemFiltro.campo}): ${err.message}`);
+            }
           }
         }
+
+        return {
+          ok: erros.length === 0,
+          apagados: totalApagados,
+          erros
+        };
       }
 
       async function apagarPedidoDefinitivamenteDoSistema(id) {
@@ -2175,13 +2206,18 @@
           apagado_por: usuarioAtual
         };
 
+        let resBanco = { ok: false, apagados: 0, erros: [] };
         try {
-          await excluirPedidoDefinitivamenteNoSupabase(ped);
+          resBanco = await excluirPedidoDefinitivamenteNoSupabase(ped);
         } catch (err) {
-          setMsg(els.msgNotasNf, `Aviso ao apagar no banco: ${err.message}`, "msg-err");
+          resBanco = { ok: false, apagados: 0, erros: [err.message] };
         }
 
-        pedidosNfCache = pedidosNfCache.filter(p => String(p.id) !== String(ped.id));
+        pedidosNfCache = pedidosNfCache.filter(p => {
+          const mesmoId = String(p.id) === String(ped.id);
+          const mesmoNum = ped.numero_pedido && ped.numero_pedido !== "PED-SEM-NUM" && String(p.numero_pedido) === String(ped.numero_pedido);
+          return !(mesmoId || mesmoNum);
+        });
         salvarPedidosNfLocais(pedidosNfCache);
 
         if (String(pedidoNfSelecionadoId) === String(ped.id)) {
@@ -2207,11 +2243,25 @@
         });
         await carregarAuditoriaProdutos();
 
-        setMsg(
-          els.msgNotasNf,
-          `Pedido ${ped.numero_pedido} apagado definitivamente do sistema. Registrado na auditoria que "${usuarioAtual}" apagou.`,
-          "msg-ok"
-        );
+        if (!resBanco.ok || (resBanco.erros && resBanco.erros.length)) {
+          setMsg(
+            els.msgNotasNf,
+            `Pedido ${ped.numero_pedido} removido da tela/cache local, mas o banco retornou aviso/erro: ${(resBanco.erros || [resBanco.motivo]).join(" | ")}`,
+            "msg-err"
+          );
+        } else if (resBanco.apagados > 0) {
+          setMsg(
+            els.msgNotasNf,
+            `Pedido ${ped.numero_pedido} apagado definitivamente do banco (${resBanco.apagados} linha(s)) e do sistema. Registrado na auditoria por "${usuarioAtual}".`,
+            "msg-ok"
+          );
+        } else {
+          setMsg(
+            els.msgNotasNf,
+            `Pedido ${ped.numero_pedido} removido do sistema local (0 linha encontrada no banco remoto para excluir). Registrado na auditoria por "${usuarioAtual}".`,
+            "msg-ok"
+          );
+        }
       }
 
       async function carregarPedidosNf() {
