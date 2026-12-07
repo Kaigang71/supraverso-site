@@ -795,6 +795,33 @@
           </div>
         </div>
       </div>
+
+      <div class="card" id="cardPedidosMapsPcp" style="margin-bottom: 22px;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Pedidos / Entregas com Acesso ao Google Maps (Vindos do CRM)</div>
+            <p style="font-size:12px;color:var(--muted);margin-top:2px;">
+              Extrai automaticamente links e coordenadas do Google Maps presentes nos pedidos (<code>pcp_pedidos</code>) ou na ficha local do CRM para facilitar a rota/entrega.
+            </p>
+          </div>
+          <button type="button" class="btn" id="btnAtualizarPedidosMaps">Atualizar links Maps</button>
+        </div>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Pedido / Data</th>
+                <th>Cliente / Destino</th>
+                <th>Coordenadas</th>
+                <th>Link Google Maps</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyPedidosMapsPcp">
+              <tr><td colspan="4" style="color: var(--muted);">Aguardando dados de pedidos...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -806,6 +833,7 @@
       const TEMA_KEY = "supraverso_pcp_tema";
       const FORM_CACHE_KEY = "supraverso_pcp_form_cache_v1";
       const AMB_STORAGE_KEY = "supraverso_pcp_amb001_v3";
+      const CRM_PEDIDOS_NF_KEY = "supraverso_pedidos_nf_local_v1";
       const pcp = window.SupraversoPCP || {};
 
       const els = {
@@ -851,7 +879,9 @@
         filtroDataOp: document.getElementById("filtroDataOp"),
         btnLimparDataOp: document.getElementById("btnLimparDataOp"),
         tbodyOpsResumo: document.getElementById("tbodyOpsResumo"),
-        tbodyEstoqueResumo: document.getElementById("tbodyEstoqueResumo")
+        tbodyEstoqueResumo: document.getElementById("tbodyEstoqueResumo"),
+        tbodyPedidosMapsPcp: document.getElementById("tbodyPedidosMapsPcp"),
+        btnAtualizarPedidosMaps: document.getElementById("btnAtualizarPedidosMaps")
       };
 
       const opsExemploPadrao = [
@@ -873,6 +903,7 @@
       let sessaoAtiva = null;
       let todasOpsCache = [...opsExemploPadrao];
       let usuariosPcpCache = [];
+      let ultimosPedidosCache = [];
 
       function lerTema() {
         try {
@@ -900,6 +931,94 @@
         return String(v ?? "").replace(/[&<>"']/g, (m) => ({
           "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
         }[m]));
+      }
+
+      function sanitizarUrlMaps(urlRaw) {
+        const u = String(urlRaw || "").trim();
+        if (!u) return "";
+        if (/^https?:\/\/(www\.)?(google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(u)) {
+          return u;
+        }
+        return "";
+      }
+
+      function extrairDadosMapsDePedido(ped, locaisMap) {
+        if (!ped || typeof ped !== "object") return { coords: "", mapsUrl: "", destino: "" };
+        const localMatch = (ped.numero_pedido && locaisMap.get(String(ped.numero_pedido))) || null;
+
+        let coords = String(ped.coordenadas || (localMatch && localMatch.coordenadas) || "").trim();
+        let mapsUrl = sanitizarUrlMaps(ped.maps_link || ped.google_maps_url || (localMatch && localMatch.maps_link) || "");
+        let destino = String(ped.endereco || (localMatch && localMatch.endereco) || "").trim();
+
+        const obs = String(ped.observacoes || "");
+        if (!coords) {
+          const mCoord = obs.match(/Coord:\s*([+-]?\d{1,2}[.,]\d+\s*[,;\s]\s*[+-]?\d{1,3}[.,]\d+)/i);
+          if (mCoord) coords = mCoord[1].trim();
+        }
+        if (!mapsUrl) {
+          const mUrl = obs.match(/(https?:\/\/(?:www\.)?(?:google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)[^\s|]+)/i);
+          if (mUrl) mapsUrl = sanitizarUrlMaps(mUrl[1]);
+        }
+        if (!destino) {
+          const mEnd = obs.match(/End:\s*([^|]+)/i);
+          if (mEnd) destino = mEnd[1].trim();
+        }
+
+        if (!mapsUrl && coords) {
+          const limpo = coords.replace(/\s+/g, "").replace(",", ",");
+          mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(limpo)}`;
+        } else if (!mapsUrl && destino) {
+          const consulta = [destino, ped.cliente_nome].filter(Boolean).join(", ");
+          mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(consulta)}`;
+        }
+
+        return { coords, mapsUrl, destino };
+      }
+
+      function renderizarPedidosComMaps(pedidosDb = []) {
+        if (!els.tbodyPedidosMapsPcp) return;
+        let locaisArr = [];
+        try {
+          const raw = localStorage.getItem(CRM_PEDIDOS_NF_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          if (Array.isArray(parsed)) locaisArr = parsed;
+        } catch (_) {}
+
+        const locaisMap = new Map(locaisArr.map(p => [String(p.numero_pedido || ""), p]));
+        const dbArr = Array.isArray(pedidosDb) ? pedidosDb : [];
+        const vistos = new Set();
+        const combinados = [];
+
+        [...dbArr, ...locaisArr].forEach((p, idx) => {
+          const chave = String(p.id || p.numero_pedido || idx);
+          if (vistos.has(chave)) return;
+          vistos.add(chave);
+          combinados.push(p);
+        });
+
+        if (!combinados.length) {
+          els.tbodyPedidosMapsPcp.innerHTML = `<tr><td colspan="4" style="color: var(--muted);">Nenhum pedido encontrado em pcp_pedidos ou na ficha local do CRM.</td></tr>`;
+          return;
+        }
+
+        els.tbodyPedidosMapsPcp.innerHTML = combinados.slice(0, 12).map((ped) => {
+          const info = extrairDadosMapsDePedido(ped, locaisMap);
+          const num = ped.numero_pedido || ped.id || "Pedido";
+          const dt = formatarDataBr(normalizarDataIso(ped.data_pedido || ped.criado_em));
+          const cliente = ped.cliente_nome || "Destinatário não informado";
+          const linkHtml = info.mapsUrl
+            ? `<a href="${esc(info.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-crm" style="padding:4px 9px;font-size:11.5px;">Abrir no Google Maps</a>`
+            : `<span style="color:var(--muted);font-size:12px;">Sem link/endereço</span>`;
+
+          return `
+            <tr>
+              <td><strong>${esc(num)}</strong><br/><span style="color:var(--muted);font-size:11.5px;">${esc(dt)}</span></td>
+              <td><strong>${esc(cliente)}</strong>${info.destino ? `<br/><span style="color:var(--muted);font-size:11.5px;">${esc(info.destino)}</span>` : ""}</td>
+              <td>${info.coords ? `<code>${esc(info.coords)}</code>` : `<span style="color:var(--muted);">—</span>`}</td>
+              <td>${linkHtml}</td>
+            </tr>
+          `;
+        }).join("");
       }
 
       function normalizarDataIso(val) {
@@ -1239,6 +1358,8 @@
       }
 
       async function carregarResumoPainel() {
+        renderizarPedidosComMaps(ultimosPedidosCache);
+
         if (!sessaoAtiva || typeof pcp.buscarTabelaPcp !== "function") {
           definirEstadoCarregando("Aguardando conexão com o banco de dados.");
           return;
@@ -1250,7 +1371,7 @@
           const [produtos, estoque, pedidos, ops, prepLotes, simulacoes, insumosMov, reversaLotes] = await Promise.all([
             pcp.buscarTabelaPcp(sessaoAtiva, "pcp_produtos", "select=id,ativo").catch(() => []),
             pcp.buscarTabelaPcp(sessaoAtiva, "pcp_estoque", "select=id,nome_item,saldo_atual,saldo_reservado,ponto_reposicao,unidade").catch(() => []),
-            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_pedidos", "select=id,valor_total,status").catch(() => []),
+            pcp.buscarTabelaPcp(sessaoAtiva, "pcp_pedidos", "select=*&order=criado_em.desc&limit=50").catch(() => []),
             pcp.buscarTabelaPcp(sessaoAtiva, "pcp_ordens_producao", "select=id,codigo_op,descricao_item,quantidade_planejada,etapa_status,criado_em&order=criado_em.desc&limit=25").catch(() => []),
             pcp.buscarTabelaPcp(sessaoAtiva, "pcp_preparacao_lotes", "select=id,numero_op,lote_fabricacao,codigo_produto,volume_planejado_ml,data_op").catch(() => []),
             pcp.buscarTabelaPcp(sessaoAtiva, "pcp_simulacoes", "select=id,receita_projetada_24m").catch(() => []),
@@ -1261,6 +1382,8 @@
           const listaProdutos = Array.isArray(produtos) ? produtos : [];
           const listaEstoque = Array.isArray(estoque) ? estoque : [];
           const listaPedidos = Array.isArray(pedidos) ? pedidos : [];
+          ultimosPedidosCache = listaPedidos;
+          renderizarPedidosComMaps(listaPedidos);
           const listaOpsDb = Array.isArray(ops) ? ops : [];
           const listaPrepDb = Array.isArray(prepLotes) ? prepLotes : [];
           const listaSim = Array.isArray(simulacoes) ? simulacoes : [];
@@ -1342,6 +1465,7 @@
           todasOpsCache = [...opsExemploPadrao];
           renderOpsFiltradas();
           renderEstoqueConsolidado(consolidarEstoque([], []));
+          renderizarPedidosComMaps(ultimosPedidosCache);
         }
       }
 
@@ -1467,7 +1591,12 @@
       window.addEventListener("load", () => {
         aplicarTema(lerTema());
         preencherEPersistirConexao();
+        renderizarPedidosComMaps(ultimosPedidosCache);
       });
+
+      if (els.btnAtualizarPedidosMaps) {
+        els.btnAtualizarPedidosMaps.addEventListener("click", () => renderizarPedidosComMaps(ultimosPedidosCache));
+      }
 
       if (els.btnBackup) {
         els.btnBackup.addEventListener("click", fazerBackup);
@@ -1506,6 +1635,7 @@
 
       (async function initPcpIndex() {
         preencherEPersistirConexao();
+        renderizarPedidosComMaps(ultimosPedidosCache);
         await carregarDropdownUsuariosPcp();
 
         const sessaoExistente = typeof pcp.lerSessaoSupabaseSalva === "function" ? pcp.lerSessaoSupabaseSalva() : null;
