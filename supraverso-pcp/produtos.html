@@ -670,6 +670,57 @@
             </div>
           </div>
 
+          <div class="sub-box" style="margin-top: 0; margin-bottom: 12px;">
+            <div class="card-header" style="margin-bottom: 8px;">
+              <div class="card-title">Empresa Emissora / Produtora (Lançamento da NF)</div>
+              <span style="font-size: 12px; color: var(--muted);">
+                Primária: produtora do rótulo • Secundária: Supraverso
+              </span>
+            </div>
+
+            <div class="grid-3">
+              <div>
+                <label class="field-label" for="pcpNfEmissoraSelect">Selecionar Empresa Emissora</label>
+                <select id="pcpNfEmissoraSelect" class="field-input">
+                  <option value="produtora">1. DESIFECT PRODUTOS DE LIMPEZA LTDA (Produtora)</option>
+                  <option value="supraverso">2. SUPRAVERSO LTDA - ME (Minha Empresa)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="pcpNfEmitenteRazao">Razão Social da Emissora</label>
+                <input type="text" id="pcpNfEmitenteRazao" class="field-input" placeholder="Razão social emissora" />
+              </div>
+              <div>
+                <label class="field-label" for="pcpNfEmitenteCnpj">CNPJ da Emissora</label>
+                <input type="text" id="pcpNfEmitenteCnpj" class="field-input" placeholder="00.000.000/0000-00" />
+              </div>
+            </div>
+
+            <div class="grid-4" style="margin-top: 10px;">
+              <div>
+                <label class="field-label" for="pcpNfEmitenteCep">CEP Emissora</label>
+                <input type="text" id="pcpNfEmitenteCep" class="field-input" placeholder="00000-000" />
+              </div>
+              <div>
+                <label class="field-label" for="pcpNfEmitenteCidadeUf">Município / UF Emissora</label>
+                <input type="text" id="pcpNfEmitenteCidadeUf" class="field-input" placeholder="Cidade / UF" />
+              </div>
+              <div>
+                <label class="field-label" for="pcpNfEmitenteIe">Inscrição Estadual Emissora</label>
+                <input type="text" id="pcpNfEmitenteIe" class="field-input" placeholder="IE ou Isento" />
+              </div>
+              <div>
+                <label class="field-label" for="pcpNfEmitenteContato">Contato / SAC / E-mail Emissora</label>
+                <input type="text" id="pcpNfEmitenteContato" class="field-input" placeholder="E-mail ou telefone" />
+              </div>
+            </div>
+
+            <div style="margin-top: 10px;">
+              <label class="field-label" for="pcpNfEmitenteEndereco">Endereço Completo da Emissora</label>
+              <input type="text" id="pcpNfEmitenteEndereco" class="field-input" placeholder="Logradouro, número, complemento, bairro" />
+            </div>
+          </div>
+
           <div class="grid-4">
             <div>
               <label class="field-label" for="pcpNfNumero">Nº Pedido</label>
@@ -1034,6 +1085,14 @@
         tbodyNotasEmitidas: document.getElementById("tbodyNotasEmitidas"),
         msgNotasNf: document.getElementById("msgNotasNf"),
         fichaNfTitulo: document.getElementById("fichaNfTitulo"),
+        pcpNfEmissoraSelect: document.getElementById("pcpNfEmissoraSelect"),
+        pcpNfEmitenteRazao: document.getElementById("pcpNfEmitenteRazao"),
+        pcpNfEmitenteCnpj: document.getElementById("pcpNfEmitenteCnpj"),
+        pcpNfEmitenteCep: document.getElementById("pcpNfEmitenteCep"),
+        pcpNfEmitenteCidadeUf: document.getElementById("pcpNfEmitenteCidadeUf"),
+        pcpNfEmitenteIe: document.getElementById("pcpNfEmitenteIe"),
+        pcpNfEmitenteContato: document.getElementById("pcpNfEmitenteContato"),
+        pcpNfEmitenteEndereco: document.getElementById("pcpNfEmitenteEndereco"),
         pcpNfNumero: document.getElementById("pcpNfNumero"),
         pcpNfData: document.getElementById("pcpNfData"),
         pcpNfTipoDoc: document.getElementById("pcpNfTipoDoc"),
@@ -1389,6 +1448,72 @@
         return match ? match[0] : String(it.cfop_ncm || "").trim();
       }
 
+      const EMPRESAS_EMISSORAS = {
+        produtora: {
+          chave: "produtora",
+          razao_social: "DESIFECT PRODUTOS DE LIMPEZA LTDA",
+          cnpj: "54.111.832/0001-04",
+          inscricao_estadual: "",
+          cep: "88.140-000",
+          cidade_uf: "Santo Amaro da Imperatriz / SC",
+          endereco: "Est. Geral Pilões, N° 431, Galpão 01 do Rio, Bairro: Sul",
+          contato: "sac@vexoquimica.com.br | (48) 99219-7997"
+        },
+        supraverso: {
+          chave: "supraverso",
+          razao_social: "SUPRAVERSO LTDA - ME",
+          cnpj: "19.845.414/0001-40",
+          inscricao_estadual: "",
+          cep: "88780-000",
+          cidade_uf: "Imbituba / SC",
+          endereco: "Rua Begônia, Ibiraquera",
+          contato: "contato@supraverso.com.br"
+        }
+      };
+
+      function resolverEmissoraPadrao(raw) {
+        const chaveRaw = String(raw?.emissora_chave || raw?.empresa_emissora_chave || "").trim().toLowerCase();
+        if (chaveRaw === "supraverso") return "supraverso";
+        if (chaveRaw === "produtora") return "produtora";
+
+        const cnpjRaw = String(raw?.emissora_cnpj || raw?.emitente_cnpj || "").replace(/\D/g, "");
+        const nomeRaw = String(raw?.emissora_razao_social || raw?.emitente_razao_social || "").toUpperCase();
+        if (cnpjRaw === "19845414000140" || nomeRaw.includes("SUPRAVERSO")) {
+          return "supraverso";
+        }
+        // Sempre primária: produtora do rótulo
+        return "produtora";
+      }
+
+      function preencherCamposEmissora(emissoraObj) {
+        const ref = emissoraObj || EMPRESAS_EMISSORAS.produtora;
+        if (els.pcpNfEmissoraSelect) {
+          els.pcpNfEmissoraSelect.value = ref.chave === "supraverso" ? "supraverso" : "produtora";
+        }
+        if (els.pcpNfEmitenteRazao) els.pcpNfEmitenteRazao.value = ref.razao_social || "";
+        if (els.pcpNfEmitenteCnpj) els.pcpNfEmitenteCnpj.value = ref.cnpj || "";
+        if (els.pcpNfEmitenteCep) els.pcpNfEmitenteCep.value = ref.cep || "";
+        if (els.pcpNfEmitenteCidadeUf) els.pcpNfEmitenteCidadeUf.value = ref.cidade_uf || "";
+        if (els.pcpNfEmitenteIe) els.pcpNfEmitenteIe.value = ref.inscricao_estadual || "";
+        if (els.pcpNfEmitenteContato) els.pcpNfEmitenteContato.value = ref.contato || "";
+        if (els.pcpNfEmitenteEndereco) els.pcpNfEmitenteEndereco.value = ref.endereco || "";
+      }
+
+      function obterDadosEmissoraAtuais(basePed = {}) {
+        const chaveSel = (els.pcpNfEmissoraSelect?.value || resolverEmissoraPadrao(basePed) || "produtora").toLowerCase();
+        const preset = EMPRESAS_EMISSORAS[chaveSel] || EMPRESAS_EMISSORAS.produtora;
+        return {
+          emissora_chave: chaveSel,
+          emissora_razao_social: (els.pcpNfEmitenteRazao?.value ?? basePed.emissora_razao_social ?? preset.razao_social).trim(),
+          emissora_cnpj: (els.pcpNfEmitenteCnpj?.value ?? basePed.emissora_cnpj ?? preset.cnpj).trim(),
+          emissora_cep: (els.pcpNfEmitenteCep?.value ?? basePed.emissora_cep ?? preset.cep).trim(),
+          emissora_cidade_uf: (els.pcpNfEmitenteCidadeUf?.value ?? basePed.emissora_cidade_uf ?? preset.cidade_uf).trim(),
+          emissora_ie: (els.pcpNfEmitenteIe?.value ?? basePed.emissora_ie ?? preset.inscricao_estadual).trim(),
+          emissora_contato: (els.pcpNfEmitenteContato?.value ?? basePed.emissora_contato ?? preset.contato).trim(),
+          emissora_endereco: (els.pcpNfEmitenteEndereco?.value ?? basePed.emissora_endereco ?? preset.endereco).trim()
+        };
+      }
+
       function normalizarPedidoNf(raw) {
         const itensRaw = Array.isArray(raw.itens) ? raw.itens : (Array.isArray(raw.itens_json) ? raw.itens_json : []);
         const itens = itensRaw.map(it => {
@@ -1417,8 +1542,19 @@
         const statusRaw = String(raw.status_nf || raw.status || "Aguardando emissão").trim();
         const emitida = /emitid/i.test(statusRaw) || Boolean(raw.emitida);
 
+        const chaveEmissora = resolverEmissoraPadrao(raw);
+        const presetEmissora = EMPRESAS_EMISSORAS[chaveEmissora] || EMPRESAS_EMISSORAS.produtora;
+
         return {
           id: String(raw.id || `nf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`),
+          emissora_chave: chaveEmissora,
+          emissora_razao_social: raw.emissora_razao_social || raw.emitente_razao_social || presetEmissora.razao_social,
+          emissora_cnpj: raw.emissora_cnpj || raw.emitente_cnpj || presetEmissora.cnpj,
+          emissora_cep: raw.emissora_cep || raw.emitente_cep || presetEmissora.cep,
+          emissora_cidade_uf: raw.emissora_cidade_uf || raw.emitente_cidade_uf || presetEmissora.cidade_uf,
+          emissora_ie: raw.emissora_ie || raw.emitente_ie || presetEmissora.inscricao_estadual,
+          emissora_contato: raw.emissora_contato || raw.emitente_contato || presetEmissora.contato,
+          emissora_endereco: raw.emissora_endereco || raw.emitente_endereco || presetEmissora.endereco,
           numero_pedido: raw.numero_pedido || "PED-SEM-NUM",
           data_pedido: (raw.data_pedido || new Date().toISOString().slice(0, 10)).slice(0, 10),
           tipo_documento: raw.tipo_documento || "NF-e (Produto)",
@@ -1893,6 +2029,16 @@
         pedidoNfSelecionadoId = ped.id;
 
         if (els.fichaNfTitulo) els.fichaNfTitulo.textContent = `Ficha da NF — ${ped.numero_pedido} (${ped.cliente_nome})`;
+        preencherCamposEmissora({
+          chave: ped.emissora_chave || resolverEmissoraPadrao(ped),
+          razao_social: ped.emissora_razao_social,
+          cnpj: ped.emissora_cnpj,
+          cep: ped.emissora_cep,
+          cidade_uf: ped.emissora_cidade_uf,
+          inscricao_estadual: ped.emissora_ie,
+          contato: ped.emissora_contato,
+          endereco: ped.emissora_endereco
+        });
         if (els.pcpNfNumero) els.pcpNfNumero.value = ped.numero_pedido || "";
         if (els.pcpNfData) els.pcpNfData.value = ped.data_pedido || new Date().toISOString().slice(0, 10);
         if (els.pcpNfTipoDoc) els.pcpNfTipoDoc.value = ped.tipo_documento || "NF-e (Produto)";
@@ -2007,9 +2153,12 @@
           ? Math.max(0, somaBrutaLiquida - descGeral + frete)
           : (Number(base.valor_total) || 0);
 
+        const dadosEmissora = obterDadosEmissoraAtuais(base);
+
         return {
           ...base,
           id: base.id || `loc_nf_${Date.now()}`,
+          ...dadosEmissora,
           numero_pedido: (els.pcpNfNumero?.value || "").trim() || base.numero_pedido,
           data_pedido: (els.pcpNfData?.value || "").trim() || base.data_pedido,
           tipo_documento: els.pcpNfTipoDoc?.value || base.tipo_documento,
@@ -2120,9 +2269,22 @@
           ].join("\n");
         }).join("\n");
 
+        const emRazao = ped.emissora_razao_social || EMPRESAS_EMISSORAS.produtora.razao_social;
+        const emCnpj = ped.emissora_cnpj || EMPRESAS_EMISSORAS.produtora.cnpj;
+        const emEndereco = ped.emissora_endereco || EMPRESAS_EMISSORAS.produtora.endereco;
+        const emCep = ped.emissora_cep || EMPRESAS_EMISSORAS.produtora.cep;
+        const emCidadeUf = ped.emissora_cidade_uf || EMPRESAS_EMISSORAS.produtora.cidade_uf;
+        const emIe = ped.emissora_ie || "";
+        const emContato = ped.emissora_contato || "";
+
         return [
           `=== DADOS PARA EMISSÃO NF-E (SEBRAE) ===`,
           `Pedido: ${ped.numero_pedido} | Data: ${ped.data_pedido} | Tipo: ${ped.tipo_documento}`,
+          `--- EMITENTE / PRODUTORA ---`,
+          `Razão Social Emissora: ${emRazao}`,
+          `CNPJ Emissora: ${emCnpj}${emIe ? ` | IE: ${emIe}` : ""}`,
+          `Endereço Emissora: ${emEndereco} | CEP: ${emCep} | Município/UF: ${emCidadeUf}`,
+          emContato ? `Contato / SAC Emissora: ${emContato}` : "",
           `--- DESTINATÁRIO ---`,
           `Nome / Razão Social: ${ped.cliente_nome || "—"}`,
           `CPF / CNPJ: ${ped.cpf_cnpj || "—"} | IE: ${ped.inscricao_estadual || "—"}`,
@@ -2164,6 +2326,7 @@
       function exportarCsvSebrae() {
         const ped = coletarFichaAtualPcp();
         const cols = [
+          "emissora_razao_social", "emissora_cnpj", "emissora_endereco", "emissora_cep", "emissora_cidade_uf", "emissora_contato",
           "numero_pedido", "data_pedido", "tipo_documento", "cliente_nome", "cpf_cnpj",
           "inscricao_estadual", "endereco", "cep", "cidade_uf", "contato_nf",
           "pagamento", "item_seq", "descricao", "sku", "ncm", "unidade",
@@ -2179,6 +2342,8 @@
           const desc = Number(it.desconto || 0);
           const sub = Math.max(0, qtd * unit - desc);
           rows.push([
+            ped.emissora_razao_social || "", ped.emissora_cnpj || "", ped.emissora_endereco || "",
+            ped.emissora_cep || "", ped.emissora_cidade_uf || "", ped.emissora_contato || "",
             ped.numero_pedido, ped.data_pedido, ped.tipo_documento, ped.cliente_nome,
             ped.cpf_cnpj, ped.inscricao_estadual, ped.endereco, ped.cep, ped.cidade_uf,
             ped.contato_nf, [ped.forma_pagamento, ped.condicao_pagamento].filter(Boolean).join(" • "),
@@ -2227,6 +2392,15 @@
           if (!btnRemover) return;
           const idx = Number(btnRemover.getAttribute("data-idx"));
           if (!Number.isNaN(idx)) removerItemNaFichaPcp(idx);
+        });
+      }
+
+      if (els.pcpNfEmissoraSelect) {
+        els.pcpNfEmissoraSelect.addEventListener("change", () => {
+          const escolhida = els.pcpNfEmissoraSelect.value === "supraverso"
+            ? EMPRESAS_EMISSORAS.supraverso
+            : EMPRESAS_EMISSORAS.produtora;
+          preencherCamposEmissora(escolhida);
         });
       }
 
