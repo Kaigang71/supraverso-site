@@ -50,7 +50,6 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
-    /* Cabeçalho estático (não fixo / sem position: sticky) */
     .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
@@ -161,7 +160,6 @@
       padding: 22px 20px 44px;
     }
 
-    /* Tela de bloqueio / verificação de acesso */
     .lock-wrapper {
       max-width: 520px;
       margin: 34px auto;
@@ -525,7 +523,6 @@
   </header>
 
   <main class="container">
-    <!-- VERIFICAÇÃO DE ACESSO E SEGURANÇA DA PÁGINA -->
     <section class="lock-wrapper" id="pcpLockScreen">
       <h2>Acesso Restrito — Catálogo da Linha, Pedidos NF &amp; Preços</h2>
       <p>
@@ -569,7 +566,6 @@
       </form>
     </section>
 
-    <!-- CONTEÚDO PROTEGIDO DE PEDIDOS NF (SEBRAE), RELATÓRIO, PRODUTOS E PREÇOS -->
     <section id="pcpProdutosApp" class="hidden">
       <div class="card-header" style="margin-bottom: 18px;">
         <div>
@@ -585,7 +581,6 @@
         </div>
       </div>
 
-      <!-- PEDIDOS DE NOTA FISCAL VINDOS DO CRM -> EXPORTAÇÃO PARA EMISSOR NF-E SEBRAE -->
       <div class="card" id="secPedidosNfSebrae">
         <div class="card-header">
           <div>
@@ -633,7 +628,6 @@
           </table>
         </div>
 
-        <!-- FICHA DE CONFERÊNCIA, NCM E EXPORTAÇÃO PARA SEBRAE -->
         <div class="sub-box" id="fichaNfDetalheBox">
           <div class="card-header" style="margin-bottom: 10px;">
             <div class="card-title" id="fichaNfTitulo">Ficha da NF &amp; Exportação para Emissor Sebrae</div>
@@ -754,8 +748,42 @@
               <input type="text" id="pcpNfContato" class="field-input" placeholder="fiscal@empresa.com / (48) 99999-9999" />
             </div>
             <div>
-              <label class="field-label" for="pcpNfPagamento">Pagamento / Banco (ex.: PIX InfinitePay)</label>
-              <input type="text" id="pcpNfPagamento" class="field-input" placeholder="Ex.: PIX / InfinitePay / Nubank" />
+              <label class="field-label" for="pcpNfPagamento">Meio de Pagamento</label>
+              <input type="text" id="pcpNfPagamento" class="field-input" placeholder="Ex.: PIX / Boleto / Cartão" />
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-top: 10px;">
+            <div>
+              <label class="field-label" for="pcpNfRotaUf">Rota (UF Origem → UF Destino)</label>
+              <input type="text" id="pcpNfRotaUf" class="field-input" placeholder="Ex.: SC → SC ou SC → RS" />
+            </div>
+            <div>
+              <label class="field-label" for="pcpNfCondicaoPgto">Condição / Parcelamento</label>
+              <input type="text" id="pcpNfCondicaoPgto" class="field-input" placeholder="Ex.: À vista / 28 dias / 3x" />
+            </div>
+            <div>
+              <label class="field-label" for="pcpNfBancoVenc">Banco / Vencimento</label>
+              <input type="text" id="pcpNfBancoVenc" class="field-input" placeholder="Ex.: InfinitePay / Venc. 20/12" />
+            </div>
+          </div>
+
+          <div class="grid-4" style="margin-top: 10px;">
+            <div>
+              <label class="field-label" for="pcpNfModalidadeFrete">Envio / Frete (CIF / FOB)</label>
+              <input type="text" id="pcpNfModalidadeFrete" class="field-input" placeholder="Ex.: 0 - CIF ou 1 - FOB" />
+            </div>
+            <div>
+              <label class="field-label" for="pcpNfTransportadora">Transportadora / Volumes</label>
+              <input type="text" id="pcpNfTransportadora" class="field-input" placeholder="Ex.: Jadlog • 2 volumes" />
+            </div>
+            <div>
+              <label class="field-label" for="pcpNfFreteValor">Valor do Frete (R$)</label>
+              <input type="number" step="0.01" min="0" id="pcpNfFreteValor" class="field-input" value="0.00" />
+            </div>
+            <div>
+              <label class="field-label" for="pcpNfDescontoGeral">Desconto Geral (R$)</label>
+              <input type="number" step="0.01" min="0" id="pcpNfDescontoGeral" class="field-input" value="0.00" />
             </div>
           </div>
 
@@ -767,6 +795,20 @@
             <div>
               <label class="field-label" for="pcpNfChaveNumero">Nº NF Emitida / Chave ou Obs. Sebrae</label>
               <input type="text" id="pcpNfChaveNumero" class="field-input" placeholder="Ex.: NF 000123 ou observação" />
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-top: 10px;">
+            <div>
+              <label class="field-label" for="pcpNfCoordenadas">Coordenadas Entrega (Lat, Lng)</label>
+              <input type="text" id="pcpNfCoordenadas" class="field-input" placeholder="Ex.: -28.123456, -48.654321" />
+            </div>
+            <div style="grid-column: span 2;">
+              <label class="field-label" for="pcpNfMapsLink">Link Google Maps (Entrega / Rota)</label>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input type="text" id="pcpNfMapsLink" class="field-input" placeholder="https://www.google.com/maps/..." />
+                <a id="btnAbrirMapsPcp" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="btn" style="white-space:nowrap;">Abrir Maps</a>
+              </div>
             </div>
           </div>
 
@@ -799,7 +841,7 @@
                   Configuração base por empresa emissora (ex.: saneantes/revenda ou prestação de serviço/CNAE) — validar com contador.
                 </span>
               </div>
-              <button type="button" class="btn" id="btnCopiarInstrucoesFiscais">Copiar Instruções Fiscais</button>
+              <button type="button" class="btn" id="btnCopiarInstrucoesFiscais">Copiar Resumo Sebrae</button>
             </div>
 
             <div class="grid-3">
@@ -857,7 +899,7 @@
 
             <div class="sub-box" id="pcpInstrucaoSebraeCard" style="margin-top: 12px;">
               <div class="card-header" style="margin-bottom: 6px;">
-                <div class="card-title">Resumo / Instrução Fiscal para Emissão (Sebrae)</div>
+                <div class="card-title">Resumo Consolidado para Lançamento no Sebrae</div>
                 <span class="badge" id="pcpResumoBadge">Regime: Simples Nacional • CFOP: 5101 • CSOSN/CST: 102 • Origem: 0 - Nacional • PIS/COFINS: 49/49</span>
               </div>
               <div id="pcpInstrucaoSebraeTexto" style="font-size: 12.5px; color: var(--text); white-space: pre-line;"></div>
@@ -868,7 +910,7 @@
             <div class="card-header" style="margin-bottom: 8px;">
               <div class="card-title">Dados Fiscais para Emissão (Sebrae)</div>
               <span style="font-size: 12px; color: var(--muted);">
-                NCM informado por item na tabela acima • Demais campos pré-preenchidos pelos parâmetros da emissora
+                NCM informado por item na tabela acima • CFOP ajustado automaticamente entre UF interna (5xxx) e interestadual (6xxx) quando aplicável
               </span>
             </div>
 
@@ -907,7 +949,6 @@
           </div>
         </div>
 
-        <!-- HISTÓRICO DE NOTAS JÁ FEITAS (OCULTO POR PADRÃO) -->
         <div class="sub-box hidden" id="secNotasEmitidas">
           <div class="card-header" style="margin-bottom: 8px;">
             <div class="card-title">Notas Já Feitas (Emitidas)</div>
@@ -935,7 +976,6 @@
         <div id="msgNotasNf" class="msg"></div>
       </div>
 
-      <!-- RELATÓRIO MENSAL, SEMESTRAL E ANUAL COM CPF/CNPJ, VALOR TOTAL E IMPRESSÃO -->
       <div class="card" id="secRelatorioNfCard">
         <div class="card-header">
           <div>
@@ -1030,7 +1070,6 @@
         </div>
       </div>
 
-      <!-- CATÁLOGO DE PRODUTOS E PREÇOS DE REFERÊNCIA (PCP) -->
       <div class="card" id="secCatalogoProdutos">
         <div class="card-header">
           <div class="card-title">Catálogo Completo de Produtos &amp; Kits da Linha (pcp_produtos)</div>
@@ -1064,7 +1103,6 @@
         <div id="msgProdutos" class="msg"></div>
       </div>
 
-      <!-- LOG DE AUDITORIA — QUEM MODIFICOU O QUÊ (SUPABASE pcp_audit_log) -->
       <div class="card" id="secAuditoriaProdutos">
         <div class="card-header">
           <div>
@@ -1199,8 +1237,18 @@
         pcpNfCidadeUf: document.getElementById("pcpNfCidadeUf"),
         pcpNfContato: document.getElementById("pcpNfContato"),
         pcpNfPagamento: document.getElementById("pcpNfPagamento"),
+        pcpNfRotaUf: document.getElementById("pcpNfRotaUf"),
+        pcpNfCondicaoPgto: document.getElementById("pcpNfCondicaoPgto"),
+        pcpNfBancoVenc: document.getElementById("pcpNfBancoVenc"),
+        pcpNfModalidadeFrete: document.getElementById("pcpNfModalidadeFrete"),
+        pcpNfTransportadora: document.getElementById("pcpNfTransportadora"),
+        pcpNfFreteValor: document.getElementById("pcpNfFreteValor"),
+        pcpNfDescontoGeral: document.getElementById("pcpNfDescontoGeral"),
         pcpNfEndereco: document.getElementById("pcpNfEndereco"),
         pcpNfChaveNumero: document.getElementById("pcpNfChaveNumero"),
+        pcpNfCoordenadas: document.getElementById("pcpNfCoordenadas"),
+        pcpNfMapsLink: document.getElementById("pcpNfMapsLink"),
+        btnAbrirMapsPcp: document.getElementById("btnAbrirMapsPcp"),
         pcpNfItensBody: document.getElementById("pcpNfItensBody"),
         pcpNfObs: document.getElementById("pcpNfObs"),
         pcpNfTotalResumo: document.getElementById("pcpNfTotalResumo"),
@@ -1375,7 +1423,6 @@
         els.btnBloquear.addEventListener("click", bloquearSessaoLocal);
       }
 
-      // --- LOG DE AUDITORIA NO SUPABASE (pcp_audit_log) ---
       async function gravarAuditoriaSupabase({ acao, tabela, registroId, resumo, dadosAnteriores, dadosNovos }) {
         if (!sessaoAtiva || typeof core.registrarLogModificacao !== "function") return;
         const diffLocal = typeof core.calcularDiffCampos === "function"
@@ -1519,7 +1566,6 @@
         els.filtroAuditBusca.addEventListener("input", renderizarTabelaAuditoria);
       }
 
-      // --- LÓGICA DE PEDIDOS DE NF (CRM -> PCP -> EMISSOR SEBRAE) ---
       function lerPedidosNfLocais() {
         try {
           const raw = localStorage.getItem(PEDIDOS_NF_KEY);
@@ -1540,7 +1586,70 @@
         if (!it) return "";
         if (it.ncm) return String(it.ncm).trim();
         const match = String(it.cfop_ncm || "").match(/\b\d{8}\b/);
-        return match ? match[0] : String(it.cfop_ncm || "").trim();
+        return match ? match[0] : "";
+      }
+
+      function extrairCodigoSkuItem(it) {
+        if (!it) return "";
+        if (it.sku_pcp) return String(it.sku_pcp).trim();
+        if (it.sku) return String(it.sku).trim();
+        const raw = String(it.cfop_ncm || "").trim();
+        if (!raw) return "";
+        const semNcm = raw.replace(/\b\d{8}\b/g, "").replace(/^[\s/\-|•]+|[\s/\-|•]+$/g, "").trim();
+        return semNcm || raw;
+      }
+
+      function extrairCamposDeObservacoesCrm(obs) {
+        const txt = String(obs || "");
+        const pegar = (re) => {
+          const m = txt.match(re);
+          return m ? m[1].trim() : "";
+        };
+
+        const rotaMatch = txt.match(/Rota:\s*([A-Z]{2}\s*(?:->|→)\s*[A-Z]{2})/i);
+        const cpfCnpj = pegar(/CPF\/CNPJ:\s*([^|]+)/i);
+        const ie = pegar(/\bIE:\s*([^|]+)/i);
+        const endCompleto = pegar(/\bEnd:\s*([^|]+)/i);
+        const coord = pegar(/\bCoord:\s*([+-]?\d{1,2}[.,]\d+\s*[,;\s]\s*[+-]?\d{1,3}[.,]\d+)/i);
+        const mapsLink = pegar(/\bMaps:\s*(https?:\/\/[^\s|]+)/i);
+        const freteStr = pegar(/\bFrete:\s*([^|]+)/i);
+        const pgtoStr = pegar(/\bPgto:\s*([^|]+)/i);
+
+        let cidadeUf = "";
+        let cep = "";
+        if (endCompleto) {
+          const mCid = endCompleto.match(/-\s*([^()]+?)(?:\s*\(([^)]+)\))?$/);
+          if (mCid) {
+            cidadeUf = (mCid[1] || "").trim();
+            cep = (mCid[2] || "").trim();
+          }
+        }
+
+        let modalidadeFrete = "";
+        let transportadora = "";
+        if (freteStr) {
+          const mFrete = freteStr.match(/^([^(]+?)(?:\s*\(([^)]+)\))?$/);
+          modalidadeFrete = (mFrete?.[1] || freteStr).trim();
+          transportadora = (mFrete?.[2] || "").trim();
+        }
+
+        const partesPgto = pgtoStr ? pgtoStr.split(/\s*\|\s*/).map(s => s.trim()).filter(Boolean) : [];
+
+        return {
+          rotaUf: rotaMatch ? rotaMatch[1].replace(/\s*->\s*/g, " → ").toUpperCase() : "",
+          cpfCnpj,
+          ie,
+          endereco: endCompleto ? endCompleto.replace(/\s*-\s*[^()]+(?:\s*\([^)]*\))?$/, "").trim() : "",
+          cidadeUf,
+          cep,
+          coordenadas: coord,
+          mapsLink,
+          modalidadeFrete,
+          transportadora,
+          formaPagamento: partesPgto[0] || "",
+          condicaoPagamento: partesPgto[1] || "",
+          bancoVencimento: partesPgto.slice(2).join(" • ") || ""
+        };
       }
 
       const EMPRESAS_EMISSORAS = {
@@ -1591,6 +1700,28 @@
         }
       };
 
+      function inferirCfopPorRota(ped = {}) {
+        const chave = (els.pcpNfEmissoraSelect?.value || ped.emissora_chave || "produtora").toLowerCase();
+        const preset = PARAMETROS_FISCAIS_EMISSORA[chave] || PARAMETROS_FISCAIS_EMISSORA.produtora;
+        const cfopDentro = (els.pcpParamCfopDentro?.value ?? ped.param_cfop_dentro ?? preset.cfop_dentro ?? "").trim();
+        const cfopFora = (els.pcpParamCfopFora?.value ?? ped.param_cfop_fora ?? preset.cfop_fora ?? "").trim();
+        const rotaTxt = (els.pcpNfRotaUf?.value || ped.rota_uf || "").toUpperCase();
+        const cidUfTxt = (els.pcpNfCidadeUf?.value || ped.cidade_uf || "").toUpperCase();
+
+        let ufDest = ped.uf_destino || "";
+        const mRota = rotaTxt.match(/(?:→|->)\s*([A-Z]{2})/);
+        if (mRota) ufDest = mRota[1];
+        if (!ufDest && cidUfTxt) {
+          const mCid = cidUfTxt.match(/\b([A-Z]{2})\s*$/);
+          if (mCid) ufDest = mCid[1];
+        }
+
+        const ufOrig = ped.uf_origem || "SC";
+        if (ufDest && ufDest !== ufOrig && cfopFora) return cfopFora;
+        if (cfopDentro) return cfopDentro;
+        return cfopFora || "";
+      }
+
       function montarResumoInstrucaoSebrae(ped = {}) {
         const chave = (els.pcpNfEmissoraSelect?.value || ped.emissora_chave || "produtora").toLowerCase();
         const preset = PARAMETROS_FISCAIS_EMISSORA[chave] || PARAMETROS_FISCAIS_EMISSORA.produtora;
@@ -1608,17 +1739,33 @@
         const badgeResumo = `Regime: ${regime} • CFOP: ${cfop || "—"} • CSOSN/CST: ${csosnCst || "—"} • Origem: ${origem} • PIS/COFINS: ${cstPis || "—"}/${cstCofins || "—"}`;
         if (els.pcpResumoBadge) els.pcpResumoBadge.textContent = badgeResumo;
 
+        const fichaAtual = coletarFichaAtualPcp();
+        const linhasItens = (fichaAtual.itens || []).map((it, i) => {
+          const sub = Math.max(0, (Number(it.qtd) || 0) * (Number(it.valor_unit) || 0) - (Number(it.desconto) || 0));
+          return `  ${i + 1}. ${it.descricao} | SKU/Cód: ${it.sku_pcp || "—"} | NCM: ${it.ncm || "INFORMAR"} | ${it.qtd} ${it.unidade || "UN"} x ${fmtMoeda(it.valor_unit)} (Desc: ${fmtMoeda(it.desconto)}) = ${fmtMoeda(sub)}`;
+        }).join("\n");
+
+        const pgtoResumo = [fichaAtual.forma_pagamento, fichaAtual.condicao_pagamento, fichaAtual.banco_vencimento].filter(Boolean).join(" • ");
+        const freteResumo = [fichaAtual.modalidade_frete, fichaAtual.transportadora_volumes, Number(fichaAtual.frete_valor || 0) > 0 ? `Frete: ${fmtMoeda(fichaAtual.frete_valor)}` : ""].filter(Boolean).join(" • ");
+
         const textoInstrucao = [
-          `INSTRUÇÃO PARA SEBRAE`,
-          `Emitir NF-e / documento conforme tipo selecionado (${els.pcpNfTipoDoc?.value || ped.tipo_documento || "NF-e (Produto)"}).`,
-          `CFOP sugerido: ${cfop || "—"}`,
-          `CSOSN / CST: ${csosnCst || "—"}`,
-          `Origem: ${origem}`,
-          `CST PIS / COFINS: ${cstPis || "—"} / ${cstCofins || "—"}`,
-          `NCM: informado no item`,
+          `RESUMO PARA LANÇAMENTO NO EMISSOR SEBRAE`,
+          `Documento: ${fichaAtual.tipo_documento} | Pedido: ${fichaAtual.numero_pedido} | Data: ${fichaAtual.data_pedido} | Rota: ${fichaAtual.rota_uf || "SC → SC"}`,
+          `Emitente: ${fichaAtual.emissora_razao_social} (CNPJ: ${fichaAtual.emissora_cnpj})`,
+          `Destinatário: ${fichaAtual.cliente_nome || "—"} | CPF/CNPJ: ${fichaAtual.cpf_cnpj || "—"} | IE: ${fichaAtual.inscricao_estadual || "—"}`,
+          `Endereço: ${fichaAtual.endereco || "—"} | CEP: ${fichaAtual.cep || "—"} | ${fichaAtual.cidade_uf || "—"} | Contato: ${fichaAtual.contato_nf || "—"}`,
+          fichaAtual.coordenadas ? `Coordenadas: ${fichaAtual.coordenadas}` : "",
+          fichaAtual.maps_link ? `Google Maps: ${fichaAtual.maps_link}` : "",
+          `Fiscal: Regime ${regime} | CFOP ${cfop || "—"} | CSOSN/CST ${csosnCst || "—"} | Origem ${origem} | PIS/COFINS ${cstPis || "—"}/${cstCofins || "—"}`,
           cnaeSrv ? `CNAE / Serviço / Escopo: ${cnaeSrv}` : "",
-          infoPadrao ? `Informação fiscal padrão: ${infoPadrao}` : "",
-          obsFiscal ? `Observação fiscal: ${obsFiscal}` : "",
+          `Itens:`,
+          linhasItens || "  (Nenhum item)",
+          `Envio/Frete: ${freteResumo || "—"}`,
+          `Pagamento: ${pgtoResumo || "—"}`,
+          `Desconto Geral: ${fmtMoeda(fichaAtual.desconto_geral || 0)} | Total Líquido NF: ${fmtMoeda(fichaAtual.valor_total || 0)}`,
+          obsFiscal ? `Observação Fiscal: ${obsFiscal}` : "",
+          infoPadrao ? `Informação Fiscal Padrão: ${infoPadrao}` : "",
+          fichaAtual.observacoes ? `Obs. Pedido/CRM: ${fichaAtual.observacoes}` : "",
           `Validar tributação final junto ao contador.`
         ].filter(Boolean).join("\n");
 
@@ -1642,7 +1789,13 @@
         const infoPadrao = ped.fiscal_info_padrao ?? preset.info_fiscal_padrao;
         const cnaeSrv = ped.param_cnae_servico ?? preset.cnae_servico;
 
-        const cfopNf = ped.fiscal_cfop ?? cfopDentro;
+        const cfopSugerido = inferirCfopPorRota({
+          ...ped,
+          emissora_chave: chave,
+          param_cfop_dentro: cfopDentro,
+          param_cfop_fora: cfopFora
+        });
+        const cfopNf = ped.fiscal_cfop || cfopSugerido || cfopDentro;
         const csosnCstNf = ped.fiscal_csosn_cst ?? csosnCstParam;
         const origemNf = ped.fiscal_origem ?? origemParam;
         const obsFiscalNf = ped.fiscal_observacao ?? "";
@@ -1715,9 +1868,9 @@
             document.execCommand("copy");
             document.body.removeChild(ta);
           }
-          setMsg(els.msgNotasNf, "Instruções fiscais copiadas para a área de transferência.", "msg-ok");
+          setMsg(els.msgNotasNf, "Resumo completo para lançamento no Sebrae copiado para a área de transferência.", "msg-ok");
         } catch (err) {
-          setMsg(els.msgNotasNf, `Falha ao copiar instruções fiscais: ${err.message}`, "msg-err");
+          setMsg(els.msgNotasNf, `Falha ao copiar resumo para o Sebrae: ${err.message}`, "msg-err");
         }
       }
 
@@ -1765,9 +1918,12 @@
       }
 
       function normalizarPedidoNf(raw) {
+        const extraObs = extrairCamposDeObservacoesCrm(raw.observacoes || raw.obs || "");
         const itensBrutos = Array.isArray(raw.itens)
           ? raw.itens
-          : (Array.isArray(raw.itens_pedido) ? raw.itens_pedido : []);
+          : (Array.isArray(raw.itens_pedido)
+            ? raw.itens_pedido
+            : (Array.isArray(raw.itens_json) ? raw.itens_json : []));
 
         const itens = itensBrutos.map((it, idx) => {
           const qtd = Number(it.qtd ?? it.quantidade ?? 1) || 0;
@@ -1775,7 +1931,7 @@
           const desconto = Number(it.desconto ?? 0) || 0;
           return {
             descricao: it.descricao || it.nome || it.produto_nome || `Item ${idx + 1}`,
-            sku_pcp: it.sku_pcp || it.sku || it.codigo || "",
+            sku_pcp: extrairCodigoSkuItem(it),
             ncm: extrairNcmItem(it),
             unidade: it.unidade || "UN",
             qtd,
@@ -1785,8 +1941,8 @@
         });
 
         const somaItens = itens.reduce((acc, it) => acc + Math.max(0, it.qtd * it.valor_unit - it.desconto), 0);
-        const frete = Number(raw.frete_valor || 0) || 0;
-        const descGeral = Number(raw.desconto_geral || 0) || 0;
+        const frete = Number(raw.frete_valor ?? raw.valor_frete ?? 0) || 0;
+        const descGeral = Number(raw.desconto_geral ?? 0) || 0;
         const hasExplicitTotal = raw.valor_total !== undefined && raw.valor_total !== null && raw.valor_total !== "";
         const totalCalc = hasExplicitTotal
           ? Number(raw.valor_total) || 0
@@ -1798,8 +1954,14 @@
         const chaveEmissora = resolverEmissoraPadrao(raw);
         const presetEmissora = EMPRESAS_EMISSORAS[chaveEmissora] || EMPRESAS_EMISSORAS.produtora;
 
+        const ufOrig = String(raw.uf_origem || "SC").trim().toUpperCase();
+        const cidUfFinal = raw.cidade_uf || extraObs.cidadeUf || "";
+        const mUfDest = String(cidUfFinal).trim().match(/\b([A-Za-z]{2})\s*$/);
+        const ufDest = String(raw.uf_destino || (mUfDest ? mUfDest[1] : ufOrig)).trim().toUpperCase();
+        const rotaUf = raw.rota_uf || extraObs.rotaUf || `${ufOrig} → ${ufDest}`;
+
         return {
-          id: String(raw.id || `nf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`),
+          id: String(raw.id || raw.numero_pedido || `nf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`),
           emissora_chave: chaveEmissora,
           emissora_razao_social: raw.emissora_razao_social || raw.emitente_razao_social || presetEmissora.razao_social,
           emissora_cnpj: raw.emissora_cnpj || raw.emitente_cnpj || presetEmissora.cnpj,
@@ -1817,7 +1979,7 @@
           fiscal_cofins_cst: raw.fiscal_cofins_cst ?? (chaveEmissora === "produtora" ? "49" : ""),
           fiscal_info_padrao: raw.fiscal_info_padrao ?? "Conferir tributação junto ao contador antes da emissão.",
           param_cnae_servico: raw.param_cnae_servico ?? "",
-          fiscal_cfop: raw.fiscal_cfop ?? (chaveEmissora === "produtora" ? "5101" : ""),
+          fiscal_cfop: raw.fiscal_cfop ?? "",
           fiscal_csosn_cst: raw.fiscal_csosn_cst ?? (chaveEmissora === "produtora" ? "102" : ""),
           fiscal_origem: raw.fiscal_origem ?? "0 - Nacional",
           fiscal_observacao: raw.fiscal_observacao ?? "",
@@ -1826,21 +1988,27 @@
           tipo_documento: raw.tipo_documento || "NF-e (Produto)",
           status_nf: emitida ? "NF Emitida" : (statusRaw || "Aguardando emissão"),
           emitida,
+          uf_origem: ufOrig,
+          uf_destino: ufDest,
+          rota_uf: rotaUf,
           cliente_nome: raw.cliente_nome || "Destinatário não informado",
-          cpf_cnpj: raw.cpf_cnpj || "",
-          inscricao_estadual: raw.inscricao_estadual || "",
-          cep: raw.cep || "",
-          cidade_uf: raw.cidade_uf || "",
+          cpf_cnpj: raw.cpf_cnpj || extraObs.cpfCnpj || "",
+          inscricao_estadual: raw.inscricao_estadual || extraObs.ie || "",
+          cep: raw.cep || extraObs.cep || "",
+          cidade_uf: cidUfFinal,
           contato_nf: raw.contato_nf || "",
-          endereco: raw.endereco || "",
-          forma_pagamento: raw.forma_pagamento || "PIX",
-          condicao_pagamento: raw.condicao_pagamento || "",
+          endereco: raw.endereco || extraObs.endereco || "",
+          forma_pagamento: raw.forma_pagamento || extraObs.formaPagamento || "PIX",
+          condicao_pagamento: raw.condicao_pagamento || extraObs.condicaoPagamento || "",
+          banco_vencimento: raw.banco_vencimento || extraObs.bancoVencimento || "",
+          modalidade_frete: raw.modalidade_frete || extraObs.modalidadeFrete || "0 - CIF (Por conta do Emitente/SC)",
+          transportadora_volumes: raw.transportadora_volumes || extraObs.transportadora || "",
           frete_valor: frete,
           desconto_geral: descGeral,
           valor_total: totalCalc,
           chave_nf: raw.chave_nf || "",
-          coordenadas: raw.coordenadas || "",
-          maps_link: raw.maps_link || raw.google_maps_url || "",
+          coordenadas: raw.coordenadas || extraObs.coordenadas || "",
+          maps_link: raw.maps_link || raw.google_maps_url || extraObs.mapsLink || "",
           modo_obs_nf: raw.modo_obs_nf || "mixagem_sebrae",
           observacoes: raw.observacoes || "",
           itens
@@ -1852,17 +2020,26 @@
         let remotos = [];
 
         if (sessaoAtiva && typeof core.buscarTabelaPcp === "function") {
-          try {
-            const dados = await core.buscarTabelaPcp(sessaoAtiva, "pedidos_nf", "order=criado_em.desc&limit=100");
-            if (Array.isArray(dados)) {
-              remotos = dados.map(normalizarPedidoNf);
-            }
-          } catch (_) {}
+          for (const tabelaCand of ["pedidos_nf", "pcp_pedidos"]) {
+            try {
+              const dados = await core.buscarTabelaPcp(sessaoAtiva, tabelaCand, "order=criado_em.desc&limit=100");
+              if (Array.isArray(dados) && dados.length) {
+                remotos = remotos.concat(dados.map(normalizarPedidoNf));
+              }
+            } catch (_) {}
+          }
         }
 
         const mapa = new Map();
-        remotos.forEach(p => mapa.set(String(p.id || p.numero_pedido), p));
-        locais.forEach(p => mapa.set(String(p.id || p.numero_pedido), p));
+        remotos.forEach(p => {
+          const chave = String(p.numero_pedido && p.numero_pedido !== "PED-SEM-NUM" ? p.numero_pedido : p.id);
+          mapa.set(chave, p);
+        });
+        locais.forEach(p => {
+          const chave = String(p.numero_pedido && p.numero_pedido !== "PED-SEM-NUM" ? p.numero_pedido : p.id);
+          const anterior = mapa.get(chave);
+          mapa.set(chave, anterior ? { ...anterior, ...p, itens: p.itens.length ? p.itens : anterior.itens } : p);
+        });
 
         pedidosNfCache = Array.from(mapa.values());
         renderizarListasNotasNf();
@@ -1893,7 +2070,8 @@
               p.cpf_cnpj,
               p.cidade_uf,
               p.tipo_documento,
-              p.forma_pagamento
+              p.forma_pagamento,
+              p.banco_vencimento
             ].join(" ").toLowerCase();
             if (!alvo.includes(termo)) return false;
           }
@@ -1924,7 +2102,7 @@
             `;
           } else {
             els.tbodyNotasPendentes.innerHTML = pendentes.map(p => {
-              const pagTxt = [p.forma_pagamento, p.condicao_pagamento].filter(Boolean).join(" • ");
+              const pagTxt = [p.forma_pagamento, p.condicao_pagamento, p.banco_vencimento].filter(Boolean).join(" • ");
               return `
                 <tr data-nf-id="${esc(p.id)}">
                   <td>
@@ -1933,7 +2111,7 @@
                   </td>
                   <td>
                     <strong>${esc(p.cliente_nome)}</strong><br/>
-                    <span class="sub-valor">${esc(p.cpf_cnpj || "Sem CPF/CNPJ")}</span>
+                    <span class="sub-valor">${esc(p.cpf_cnpj || "Sem CPF/CNPJ")}${p.cidade_uf ? ` • ${esc(p.cidade_uf)}` : ""}</span>
                   </td>
                   <td>${esc(p.tipo_documento)}</td>
                   <td>${esc(pagTxt || "—")}</td>
@@ -1989,7 +2167,6 @@
         }
       }
 
-      // --- RELATÓRIO MENSAL, SEMESTRAL E ANUAL ---
       function inicializarMesReferenciaRelatorio() {
         if (els.relRefMes && !els.relRefMes.value) {
           const hoje = new Date();
@@ -2110,7 +2287,7 @@
 
         els.tbodyRelatorioNf.innerHTML = registros.map(p => {
           const localIe = [p.cidade_uf, p.inscricao_estadual ? `IE: ${p.inscricao_estadual}` : ""].filter(Boolean).join(" • ");
-          const pagTxt = [p.forma_pagamento, p.condicao_pagamento].filter(Boolean).join(" • ") || "—";
+          const pagTxt = [p.forma_pagamento, p.condicao_pagamento, p.banco_vencimento].filter(Boolean).join(" • ") || "—";
           const detalhesHtml = incluirItens
             ? `<span class="rel-itens-detalhe">${esc(montarResumoItensLinha(p))}</span>`
             : "";
@@ -2186,11 +2363,11 @@
           });
         }
 
-        const frete = Number(pedBase?.frete_valor || 0) || 0;
-        const descGeral = Number(pedBase?.desconto_geral || 0) || 0;
+        const frete = Number(els.pcpNfFreteValor?.value ?? pedBase?.frete_valor ?? 0) || 0;
+        const descGeral = Number(els.pcpNfDescontoGeral?.value ?? pedBase?.desconto_geral ?? 0) || 0;
         const totalLiquido = temItensPreenchidos
           ? Math.max(0, somaItens - descGeral + frete)
-          : (Number(pedBase?.valor_total) || 0);
+          : Math.max(0, (Number(pedBase?.valor_total) || 0) - descGeral + frete);
 
         if (els.pcpNfTotalResumo) {
           els.pcpNfTotalResumo.textContent = `Total Líquido NF: ${fmtMoeda(totalLiquido)}`;
@@ -2287,6 +2464,55 @@
         }
       }
 
+      function sanitizarUrlMapsLocal(uRaw) {
+        const u = String(uRaw || "").trim();
+        if (!u) return "";
+        if (/^https?:\/\/(www\.)?(google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(u)) {
+          return u;
+        }
+        return "";
+      }
+
+      function extrairMapsParaFicha(ped) {
+        const obs = String(ped?.observacoes || "");
+        let coords = String(
+          ped?.coordenadas ||
+          ped?.coordenadas_entrega ||
+          ped?.coords ||
+          [ped?.latitude, ped?.longitude].filter((x) => x !== undefined && x !== null && String(x).trim() !== "").join(", ") ||
+          ""
+        ).trim();
+        let mapsUrl = sanitizarUrlMapsLocal(
+          ped?.maps_link ||
+          ped?.google_maps_url ||
+          ped?.google_earth_url ||
+          ped?.link_maps ||
+          ""
+        );
+        const destino = String(ped?.endereco || ped?.cidade_uf || ped?.cliente_nome || "").trim();
+
+        if (!coords) {
+          const mC = obs.match(/(?:Coord(?:enadas)?(?:\s*Entrega)?|Lat\/?Lon)[:\s]+([+-]?\d{1,2}[.,]\d+\s*[,;\s]\s*[+-]?\d{1,3}[.,]\d+)/i);
+          if (mC) coords = mC[1].trim();
+        }
+        if (!mapsUrl) {
+          const mU = obs.match(/(https?:\/\/(?:www\.)?(?:google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)[^\s|\n]+)/i);
+          if (mU) mapsUrl = sanitizarUrlMapsLocal(mU[1]);
+        }
+        if (!mapsUrl && coords) {
+          mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coords.replace(/\s+/g, ""))}`;
+        } else if (!mapsUrl && destino) {
+          mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destino)}`;
+        }
+        return { coords, mapsUrl, destino };
+      }
+
+      function atualizarBotaoAbrirMapsPcp() {
+        if (!els.btnAbrirMapsPcp) return;
+        const url = (els.pcpNfMapsLink?.value || "").trim();
+        els.btnAbrirMapsPcp.href = url || "https://www.google.com/maps";
+      }
+
       function carregarPedidoNaFichaPcp(id) {
         const ped = pedidosNfCache.find(p => String(p.id) === String(id));
         if (!ped) return;
@@ -2303,7 +2529,6 @@
           contato: ped.emissora_contato,
           endereco: ped.emissora_endereco
         });
-        preencherParametrosEFiscal(ped, ped.emissora_chave);
         if (els.pcpNfNumero) els.pcpNfNumero.value = ped.numero_pedido || "";
         if (els.pcpNfData) els.pcpNfData.value = ped.data_pedido || new Date().toISOString().slice(0, 10);
         if (els.pcpNfTipoDoc) els.pcpNfTipoDoc.value = ped.tipo_documento || "NF-e (Produto)";
@@ -2314,14 +2539,25 @@
         if (els.pcpNfCep) els.pcpNfCep.value = ped.cep || "";
         if (els.pcpNfCidadeUf) els.pcpNfCidadeUf.value = ped.cidade_uf || "";
         if (els.pcpNfContato) els.pcpNfContato.value = ped.contato_nf || "";
-        if (els.pcpNfPagamento) {
-          els.pcpNfPagamento.value = ped.forma_pagamento || ped.condicao_pagamento || "";
-        }
+        if (els.pcpNfPagamento) els.pcpNfPagamento.value = ped.forma_pagamento || "";
+        if (els.pcpNfRotaUf) els.pcpNfRotaUf.value = ped.rota_uf || `${ped.uf_origem || "SC"} → ${ped.uf_destino || "SC"}`;
+        if (els.pcpNfCondicaoPgto) els.pcpNfCondicaoPgto.value = ped.condicao_pagamento || "";
+        if (els.pcpNfBancoVenc) els.pcpNfBancoVenc.value = ped.banco_vencimento || "";
+        if (els.pcpNfModalidadeFrete) els.pcpNfModalidadeFrete.value = ped.modalidade_frete || "0 - CIF (Por conta do Emitente/SC)";
+        if (els.pcpNfTransportadora) els.pcpNfTransportadora.value = ped.transportadora_volumes || "";
+        if (els.pcpNfFreteValor) els.pcpNfFreteValor.value = Number(ped.frete_valor || 0).toFixed(2);
+        if (els.pcpNfDescontoGeral) els.pcpNfDescontoGeral.value = Number(ped.desconto_geral || 0).toFixed(2);
         if (els.pcpNfEndereco) els.pcpNfEndereco.value = ped.endereco || "";
         if (els.pcpNfChaveNumero) els.pcpNfChaveNumero.value = ped.chave_nf || "";
-        if (els.pcpNfObs) {
-          els.pcpNfObs.value = ped.observacoes || "";
-        }
+
+        const mapsInfo = extrairMapsParaFicha(ped);
+        if (els.pcpNfCoordenadas) els.pcpNfCoordenadas.value = mapsInfo.coords;
+        if (els.pcpNfMapsLink) els.pcpNfMapsLink.value = mapsInfo.mapsUrl;
+        atualizarBotaoAbrirMapsPcp();
+
+        if (els.pcpNfObs) els.pcpNfObs.value = ped.observacoes || "";
+
+        preencherParametrosEFiscal(ped, ped.emissora_chave);
         renderizarItensFichaPcp();
       }
 
@@ -2375,49 +2611,6 @@
         };
       }
 
-      function sanitizarUrlMapsLocal(uRaw) {
-        const u = String(uRaw || "").trim();
-        if (!u) return "";
-        if (/^https?:\/\/(www\.)?(google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(u)) {
-          return u;
-        }
-        return "";
-      }
-
-      function extrairMapsParaFicha(ped) {
-        const obs = String(ped?.observacoes || "");
-        let coords = String(
-          ped?.coordenadas ||
-          ped?.coordenadas_entrega ||
-          ped?.coords ||
-          [ped?.latitude, ped?.longitude].filter((x) => x !== undefined && x !== null && String(x).trim() !== "").join(", ") ||
-          ""
-        ).trim();
-        let mapsUrl = sanitizarUrlMapsLocal(
-          ped?.maps_link ||
-          ped?.google_maps_url ||
-          ped?.google_earth_url ||
-          ped?.link_maps ||
-          ""
-        );
-        const destino = String(ped?.endereco || ped?.cidade_uf || ped?.cliente_nome || "").trim();
-
-        if (!coords) {
-          const mC = obs.match(/(?:Coord(?:enadas)?(?:\s*Entrega)?|Lat\/?Lon)[:\s]+([+-]?\d{1,2}[.,]\d+\s*[,;\s]\s*[+-]?\d{1,3}[.,]\d+)/i);
-          if (mC) coords = mC[1].trim();
-        }
-        if (!mapsUrl) {
-          const mU = obs.match(/(https?:\/\/(?:www\.)?(?:google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)[^\s|\n]+)/i);
-          if (mU) mapsUrl = sanitizarUrlMapsLocal(mU[1]);
-        }
-        if (!mapsUrl && coords) {
-          mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coords.replace(/\s+/g, ""))}`;
-        } else if (!mapsUrl && destino) {
-          mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destino)}`;
-        }
-        return { coords, mapsUrl, destino };
-      }
-
       function coletarFichaAtualPcp(forcarEmitida = null) {
         const base = pedidosNfCache.find(p => String(p.id) === String(pedidoNfSelecionadoId)) || normalizarPedidoNf({});
         const itensColetados = [];
@@ -2455,14 +2648,29 @@
           ? "NF Emitida"
           : (els.pcpNfStatus?.value || base.status_nf || "Aguardando emissão");
         const emitida = forcarEmitida === true ? true : /emitid/i.test(statusSelecionado);
-        const frete = Number(base.frete_valor || 0) || 0;
-        const descGeral = Number(base.desconto_geral || 0) || 0;
+        const frete = Math.max(0, Number(els.pcpNfFreteValor?.value ?? base.frete_valor ?? 0) || 0);
+        const descGeral = Math.max(0, Number(els.pcpNfDescontoGeral?.value ?? base.desconto_geral ?? 0) || 0);
         const totalCalculado = temItens
           ? Math.max(0, somaBrutaLiquida - descGeral + frete)
-          : (Number(base.valor_total) || 0);
+          : Math.max(0, (Number(base.valor_total) || 0) - descGeral + frete);
 
         const dadosEmissora = obterDadosEmissoraAtuais(base);
         const dadosFiscais = obterDadosFiscaisAtuais(base);
+        const rotaUf = (els.pcpNfRotaUf?.value ?? base.rota_uf ?? "SC → SC").trim();
+        const mRota = rotaUf.match(/([A-Z]{2})\s*(?:→|->)\s*([A-Z]{2})/i);
+        const ufOrigem = (mRota?.[1] || base.uf_origem || "SC").toUpperCase();
+        const ufDestino = (mRota?.[2] || base.uf_destino || ufOrigem).toUpperCase();
+
+        const coordsDigitadas = (els.pcpNfCoordenadas?.value ?? base.coordenadas ?? "").trim();
+        const linkDigitado = sanitizarUrlMapsLocal(els.pcpNfMapsLink?.value ?? base.maps_link ?? "");
+        const mapsFallback = extrairMapsParaFicha({
+          ...base,
+          coordenadas: coordsDigitadas,
+          maps_link: linkDigitado,
+          endereco: (els.pcpNfEndereco?.value ?? base.endereco ?? "").trim(),
+          cidade_uf: (els.pcpNfCidadeUf?.value ?? base.cidade_uf ?? "").trim(),
+          cliente_nome: (els.pcpNfCliente?.value ?? base.cliente_nome ?? "").trim()
+        });
 
         return {
           ...base,
@@ -2474,6 +2682,9 @@
           tipo_documento: els.pcpNfTipoDoc?.value || base.tipo_documento,
           status_nf: emitida ? "NF Emitida" : statusSelecionado,
           emitida,
+          uf_origem: ufOrigem,
+          uf_destino: ufDestino,
+          rota_uf: `${ufOrigem} → ${ufDestino}`,
           cliente_nome: (els.pcpNfCliente?.value || "").trim(),
           cpf_cnpj: (els.pcpNfCpfCnpj?.value || "").trim(),
           inscricao_estadual: (els.pcpNfIe?.value || "").trim(),
@@ -2481,11 +2692,16 @@
           cidade_uf: (els.pcpNfCidadeUf?.value || "").trim(),
           contato_nf: (els.pcpNfContato?.value || "").trim(),
           forma_pagamento: (els.pcpNfPagamento?.value || "").trim(),
-          condicao_pagamento: base.condicao_pagamento || "",
+          condicao_pagamento: (els.pcpNfCondicaoPgto?.value ?? base.condicao_pagamento ?? "").trim(),
+          banco_vencimento: (els.pcpNfBancoVenc?.value ?? base.banco_vencimento ?? "").trim(),
+          modalidade_frete: (els.pcpNfModalidadeFrete?.value ?? base.modalidade_frete ?? "0 - CIF (Por conta do Emitente/SC)").trim(),
+          transportadora_volumes: (els.pcpNfTransportadora?.value ?? base.transportadora_volumes ?? "").trim(),
+          frete_valor: frete,
+          desconto_geral: descGeral,
           endereco: (els.pcpNfEndereco?.value || "").trim(),
           chave_nf: (els.pcpNfChaveNumero?.value || "").trim(),
-          coordenadas: extrairMapsParaFicha(base).coords,
-          maps_link: extrairMapsParaFicha(base).mapsUrl,
+          coordenadas: coordsDigitadas || mapsFallback.coords,
+          maps_link: linkDigitado || mapsFallback.mapsUrl,
           observacoes: (els.pcpNfObs?.value ?? base.observacoes ?? "").trim(),
           itens: itensColetados,
           valor_total: totalCalculado
@@ -2523,10 +2739,12 @@
         const emCidadeUf = ped.emissora_cidade_uf || EMPRESAS_EMISSORAS.produtora.cidade_uf;
         const emIe = ped.emissora_ie || "";
         const emContato = ped.emissora_contato || "";
+        const pgtoCompleto = [ped.forma_pagamento, ped.condicao_pagamento, ped.banco_vencimento].filter(Boolean).join(" • ");
+        const freteCompleto = [ped.modalidade_frete, ped.transportadora_volumes, Number(ped.frete_valor || 0) > 0 ? `Frete: ${fmtMoeda(ped.frete_valor)}` : ""].filter(Boolean).join(" • ");
 
         return [
           `=== DADOS PARA EMISSÃO NF-E (SEBRAE) ===`,
-          `Pedido: ${ped.numero_pedido} | Data: ${ped.data_pedido} | Tipo: ${ped.tipo_documento}`,
+          `Pedido: ${ped.numero_pedido} | Data: ${ped.data_pedido} | Tipo: ${ped.tipo_documento} | Rota: ${ped.rota_uf || "SC → SC"}`,
           `--- EMITENTE / PRODUTORA ---`,
           `Razão Social Emissora: ${emRazao}`,
           `CNPJ Emissora: ${emCnpj}${emIe ? ` | IE: ${emIe}` : ""}`,
@@ -2547,8 +2765,10 @@
           `Contato / E-mail XML: ${ped.contato_nf || "—"}`,
           `--- ITENS ---`,
           linhasItens || "(Sem itens)",
-          `--- PAGAMENTO & OBSERVAÇÕES ---`,
-          `Pagamento / Banco: ${[ped.forma_pagamento, ped.condicao_pagamento].filter(Boolean).join(" • ") || "—"}`,
+          `--- ENVIO, PAGAMENTO & OBSERVAÇÕES ---`,
+          `Envio / Frete: ${freteCompleto || "—"}`,
+          `Pagamento / Condição / Banco: ${pgtoCompleto || "—"}`,
+          Number(ped.desconto_geral || 0) > 0 ? `Desconto Geral: ${fmtMoeda(ped.desconto_geral)}` : "",
           `Total Líquido: ${fmtMoeda(ped.valor_total)}`,
           ped.chave_nf ? `Ref. NF / Chave: ${ped.chave_nf}` : "",
           ped.coordenadas ? `Coordenadas Entrega: ${ped.coordenadas}` : "",
@@ -2585,9 +2805,12 @@
           "regime_tributario", "param_cfop_dentro", "param_cfop_fora", "fiscal_cfop",
           "fiscal_csosn_cst", "fiscal_origem", "fiscal_pis_cst", "fiscal_cofins_cst",
           "param_cnae_servico", "fiscal_observacao", "fiscal_info_padrao",
-          "numero_pedido", "data_pedido", "tipo_documento", "cliente_nome", "cpf_cnpj",
+          "numero_pedido", "data_pedido", "rota_uf", "tipo_documento", "cliente_nome", "cpf_cnpj",
           "inscricao_estadual", "endereco", "cep", "cidade_uf", "contato_nf",
-          "pagamento", "item_seq", "descricao", "sku", "ncm", "unidade",
+          "forma_pagamento", "condicao_pagamento", "banco_vencimento",
+          "modalidade_frete", "transportadora_volumes", "frete_valor", "desconto_geral",
+          "coordenadas", "maps_link",
+          "item_seq", "descricao", "sku", "ncm", "unidade",
           "quantidade", "valor_unitario", "desconto", "total_item", "total_pedido", "observacoes"
         ];
         const escapeCsv = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
@@ -2606,9 +2829,12 @@
             ped.fiscal_cfop || "", ped.fiscal_csosn_cst || "", ped.fiscal_origem || "",
             ped.fiscal_pis_cst || "", ped.fiscal_cofins_cst || "", ped.param_cnae_servico || "",
             ped.fiscal_observacao || "", ped.fiscal_info_padrao || "",
-            ped.numero_pedido, ped.data_pedido, ped.tipo_documento, ped.cliente_nome,
+            ped.numero_pedido, ped.data_pedido, ped.rota_uf || "", ped.tipo_documento, ped.cliente_nome,
             ped.cpf_cnpj, ped.inscricao_estadual, ped.endereco, ped.cep, ped.cidade_uf,
-            ped.contato_nf, [ped.forma_pagamento, ped.condicao_pagamento].filter(Boolean).join(" • "),
+            ped.contato_nf, ped.forma_pagamento || "", ped.condicao_pagamento || "", ped.banco_vencimento || "",
+            ped.modalidade_frete || "", ped.transportadora_volumes || "",
+            Number(ped.frete_valor || 0).toFixed(2), Number(ped.desconto_geral || 0).toFixed(2),
+            ped.coordenadas || "", ped.maps_link || "",
             i + 1, it.descricao || "", it.sku_pcp || "", it.ncm || "", it.unidade || "UN",
             qtd, unit.toFixed(2), desc.toFixed(2), sub.toFixed(2),
             Number(ped.valor_total || 0).toFixed(2), ped.observacoes
@@ -2646,6 +2872,7 @@
           if (e.target.closest("tr[data-nf-item-idx]")) {
             const base = pedidosNfCache.find(p => String(p.id) === String(pedidoNfSelecionadoId));
             recalcularTotalFichaNaTela(base);
+            montarResumoInstrucaoSebrae(base);
           }
         });
 
@@ -2666,8 +2893,24 @@
           const chave = els.pcpNfEmissoraSelect.value === "supraverso" ? "supraverso" : "produtora";
           const escolhida = EMPRESAS_EMISSORAS[chave];
           preencherCamposEmissora(escolhida);
-          preencherParametrosEFiscal({ emissora_chave: chave }, chave);
+          preencherParametrosEFiscal({ emissora_chave: chave, fiscal_cfop: "" }, chave);
         });
+      }
+
+      if (els.pcpNfMapsLink) {
+        els.pcpNfMapsLink.addEventListener("input", atualizarBotaoAbrirMapsPcp);
+      }
+
+      if (els.pcpNfRotaUf || els.pcpNfCidadeUf) {
+        const aoMudarRotaOuCidade = () => {
+          const cfopAuto = inferirCfopPorRota();
+          if (cfopAuto && els.pcpNfFiscalCfop) {
+            els.pcpNfFiscalCfop.value = cfopAuto;
+          }
+          montarResumoInstrucaoSebrae();
+        };
+        if (els.pcpNfRotaUf) els.pcpNfRotaUf.addEventListener("input", aoMudarRotaOuCidade);
+        if (els.pcpNfCidadeUf) els.pcpNfCidadeUf.addEventListener("input", aoMudarRotaOuCidade);
       }
 
       [
@@ -2675,11 +2918,22 @@
         els.pcpParamCfopDentro, els.pcpParamCfopFora, els.pcpParamCstPis,
         els.pcpParamCstCofins, els.pcpParamInfoFiscal, els.pcpParamCnaeServico,
         els.pcpNfFiscalCfop, els.pcpNfFiscalCsosnCst, els.pcpNfFiscalOrigem,
-        els.pcpNfFiscalObs, els.pcpNfTipoDoc
+        els.pcpNfFiscalObs, els.pcpNfTipoDoc, els.pcpNfPagamento,
+        els.pcpNfCondicaoPgto, els.pcpNfBancoVenc, els.pcpNfModalidadeFrete,
+        els.pcpNfTransportadora, els.pcpNfFreteValor, els.pcpNfDescontoGeral,
+        els.pcpNfObs
       ].forEach(el => {
         if (el) {
-          el.addEventListener("input", () => montarResumoInstrucaoSebrae());
-          el.addEventListener("change", () => montarResumoInstrucaoSebrae());
+          el.addEventListener("input", () => {
+            const base = pedidosNfCache.find(p => String(p.id) === String(pedidoNfSelecionadoId));
+            recalcularTotalFichaNaTela(base);
+            montarResumoInstrucaoSebrae(base);
+          });
+          el.addEventListener("change", () => {
+            const base = pedidosNfCache.find(p => String(p.id) === String(pedidoNfSelecionadoId));
+            recalcularTotalFichaNaTela(base);
+            montarResumoInstrucaoSebrae(base);
+          });
         }
       });
 
@@ -2792,7 +3046,6 @@
         els.tbodyNotasEmitidas.addEventListener("click", tratarAcaoTabelaNf);
       }
 
-      // --- CATÁLOGO DE PRODUTOS E PREÇOS DE REFERÊNCIA (PCP) ---
       function calcularCustoFicha(produtoId) {
         const itens = fichasCache.filter((ft) => ft.produto_id === produtoId);
         if (!itens.length) return null;
