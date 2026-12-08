@@ -1,0 +1,786 @@
+
+
+
+
+
+<!-- String _URLDH = "https://ciram2.epagri.sc.gov.br/dados_historicos/jsp/projetos/agroalertas/dad_historico.jsp";  -->
+ 
+<!DOCTYPE html>
+<html lang="pt">
+    <head>
+        <meta charset="utf-8"/>
+        <title>EPAGRI/CIRAM - AGROCONNECT</title>
+        <meta name="verify-v1" content="K6CaLU9z0HAiKiL4fGq+1cYBkGItcpLXfsVQtzdm/aQ=" />
+        <meta name="robots" content="all" />
+        <meta name="keywords" content="horas de frio, graus dia, previsao do tempo, ciram, epagri, alertas, florianópolis, santa catarina, agricultura, agrometeorologia, meteorologia, agroconnect, agroalertas, agricultura, monitoramento meteorologico, monitoramento agrometeorologico, monitoramento agroclimatico, monitoramento fitossanitario, estacoes meteorologicas, estacoes agrometeorologicas, atividade agropecuaria, agropecuaria " />
+        <meta name="description" content="O portal EPAGRI/CIRAM é um website oferecido pelo Governo de Santa Catarina à sociedade visando a disponibilização de serviços e produtos relativos a meteorologia, agrometeorologia, zoneamento, hidrologia, geoprocessamento entre outros." />
+
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta content="width=device-width, initial-scale=1" name="viewport"/>
+        <meta content="Agroconnect" name="description"/>
+
+
+        <link href="css/main.css" rel="stylesheet" type="text/css"/>
+        <link href="plugins/font-awesome/css/font-awesome.min.css" rel="stylesheet" type="text/css"/>
+        <link href="plugins/bootstrap/css/bootstrap.css" rel="stylesheet" type="text/css"/>
+        <link href="plugins/uniform/css/uniform.default.css" rel="stylesheet" type="text/css"/>
+
+        <link href="css/agroconnect.css" rel="stylesheet" type="text/css"/>
+        <link href="plugins/bootstrap-daterangepicker/daterangepicker.css" rel="stylesheet" type="text/css" />
+
+        <!--Inicioleafflet-->
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.3.0/dist/leaflet.css" />
+        <link rel="stylesheet" href="lib/mapa/leaflet-search.css" />
+        <script src="https://unpkg.com/leaflet@1.3.0/dist/leaflet.js"></script>
+        <script src="lib/mapa/leaflet-search.js"></script>
+
+        <script src="encodePath.js"></script>
+        <script src="lib/mapa/plugins/KML.js"></script> 
+        <script src="lib/mapa/plugins/Polyline.encoded.js"></script>    
+        <!--Fim leafflet-->  
+
+        <script src="https://cdn-geoweb.s3.amazonaws.com/esri-leaflet/0.0.1-beta.5/esri-leaflet.js"></script>
+        <script src="https://cdn-geoweb.s3.amazonaws.com/esri-leaflet-geocoder/0.0.1-beta.5/esri-leaflet-geocoder.js"></script>
+        <link rel="stylesheet" type="text/css" href="https://cdn-geoweb.s3.amazonaws.com/esri-leaflet-geocoder/0.0.1-beta.5/esri-leaflet-geocoder.css">
+
+        <!-- Leaflet-KMZ e SHP-->
+        <script src="https://unpkg.com/leaflet-kmz@latest/dist/leaflet-kmz.js"></script>
+        <script src="https://unpkg.com/shpjs@latest/dist/shp.js"></script>
+
+        <!-- Leaflet.markercluster assets -->
+        <link rel="stylesheet" href="lib/markerCluster/MarkerCluster.css" />
+        <link rel="stylesheet" href="lib/markerCluster/MarkerCluster.Default.css" />
+        <script src="lib/markerCluster/leaflet.markercluster-src.js"></script> 
+        
+    </head>
+    
+    <body class="page-header-fixed"  style=" height: 85vh">
+        <div class="page-header navbar navbar-fixed-top">
+            <div class="page-logo-ciram">
+                <img src="img/top-ciram.png" alt="Ciram"/>
+            </div>
+            <div class="page-header-inner ">
+                <div class="page-logo">
+                    <img src="img/logo-agroconect-fundo.png" alt="Agroconnect"/>
+                </div>
+                <div class="page-top">
+                    <form class="form-inline form-filter form-top" role="form">
+                        <div class="checkbox form-top-item form-top-kml">
+                            <label id="sc" class="checkbox-inline">
+                               <input type="checkbox" value="sc" class="checkbox-divisao">Santa Catarina
+                            </label>
+                            <label id="epagri" class="checkbox-inline">
+                               <input type="checkbox" value="epagri" class="checkbox-divisao">Epagri
+                            </label>
+                            <label id="outras" class="checkbox-inline">
+                               <input type="checkbox" value="outras" class="checkbox-divisao">Outras Instituições
+                            </label>
+                            <!-- <label id="estados" class="checkbox-inline">
+                               <input type="checkbox" value="Limites_UF" class="checkbox-divisao" checked>Estados</label>
+                             <label id="municipios" class="checkbox-inline">
+                               <input type="checkbox" value="Cidades" class="checkbox-divisao">Municípios</label>
+                             <label id="bacias" class="checkbox-inline">
+                               <input type="checkbox" value="Bacias" class="checkbox-divisao">Bacias SC</label>
+                             <label id="regioes" class="checkbox-inline">
+                               <input type="checkbox" value="Regioes_SC" class="checkbox-divisao">Regiões SC</label> -->
+                            <label id="zoneamento" class="checkbox-inline" style="display: none;" title="Zoneamento da Atividade Agropecuária">
+                                <input type="checkbox" value="zoneamento" class="checkbox-divisao" title="Zoneamento da Atividade Agropecuária" checked>Zon. Atividade Agropecuária
+                            </label>
+                            <label id="ig" class="checkbox-inline" style="display: none;" title="Indicação Geográfica">
+                                <input type="checkbox" value="ig" class="checkbox-divisao" title="Indicação Geográfica" checked>Indicação Geográfica
+                            </label>
+                            <!--<label id="sojaEsporos" class="checkbox-inline" style="display: none;" title="Monitoramento de Esporos">
+                              <input type="checkbox" value="sojaEsporos" class="checkbox-divisao"  title="Monitoramento de Esporos" checked>Monitoramento de Esporos
+                            </label>-->&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
+                            <!--<label id="sojaEsporosTabela"  style="display: none;" title="Monitoramento de uredósporos">
+                                <ul id="outros-produtos" class="menu-superior">
+                                    <li data-value="monitoramento-uredosporos">Monitoramento de uredósporos</li>
+                                </ul>
+                            </label>-->
+                            <label id="mapa_maca" class="checkbox-inline" style="display: none;" title="Mapa da Maçã">
+                                <input type="checkbox" value="mapa_maca" class="checkbox-divisao" title="Mapa da Maçã" checked>Pomar de Maçã
+                            </label>
+                            <label id="mapa_arroz" class="checkbox-inline" style="display: none;" title="Mapa do Arroz Irrigado">
+                                <input type="checkbox" value="mapa_arroz" class="checkbox-divisao" title="Mapa do Arroz Irrigado" checked>Mapa do Arroz Irrigado
+                            </label>
+                            <label id="mapa_banana" class="checkbox-inline" style="display: none;" title="Mapa da Banana">
+                                <input type="checkbox" value="mapa_banana" class="checkbox-divisao" title="Mapa da Banana" checked>Mapa da Banana &nbsp;&nbsp;
+                            </label>
+                            <label id="apisonline" class="checkbox-inline" style="display: none;" title="APIS ON-LINE">
+                                <a href="https://ciram.epagri.sc.gov.br/apicultura/" target="_blank"><img src="img/apisonline.png" alt="apisonline" /></a><a href="http://ciram.epagri.sc.gov.br/apicultura/" target="_blank">&nbsp;&nbsp;Acesse o APIS ON-LINE</a>
+                            </label>                           
+                            <label id="cebolanet" class="checkbox-inline" style="display: none;" title="Cebola Net">
+                                <a href="https://ciram.epagri.sc.gov.br/cebolanet/" target="_blank"><img src="img/cebola.png" alt="CebolaNet" /></a><a href="http://ciram.epagri.sc.gov.br/cebolanet/" target="_blank">&nbsp;&nbsp;Acesse o Cebola Net</a>
+                            </label>
+                            <label id="dengue" class="fa fa-microphone" style="display: none; font-size: 15px;" title="Pod Cast">
+                                <a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/audio/DengueSC.mp3" target="_blank"></a><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/audio/DengueSC.mp3" target="_blank">&nbsp;&nbsp;Acesse o podcast da Dengue gerado por inteligência artificial (IA)</a>
+                            </label>
+                            <label id="frankliniella" class="fa fa-microphone" style="display: none; font-size: 15px;" title="Pod Cast">
+                                <a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/audio/TripsSC.mp3" target="_blank"></a><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/audio/TripsSC.mp3" target="_blank">&nbsp;&nbsp;Acesse o podcast da Frankliniella gerado por inteligência artificial (IA)</a>
+                            </label>
+                            <label id="grapholita" class="fa fa-microphone" style="display: none; font-size: 15px;" title="Pod Cast">
+                                <a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/audio/Grapholita.mp3" target="_blank"></a><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/audio/Grapholita.mp3" target="_blank">&nbsp;&nbsp;Acesse o podcast da Grapholita gerado por inteligência artificial (IA)</a>
+                            </label>
+                            <label id="estressebovino" class="fa fa-microphone" style="display: none; font-size: 15px;" title="Pod Cast">
+                                <a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/audio/EstresseBovino.mp3" target="_blank"></a><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/audio/EstresseBovino.mp3" target="_blank">&nbsp;&nbsp;Acesse o podcast Estresse Bovino gerado por inteligência artificial (IA)</a>
+                            </label>
+                            <label id="bananasigatoka" class="fa fa-microphone" style="display: none; font-size: 15px;" title="Pod Cast">
+                                <a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/audio/Banana_Sigatoka.mp3" target="_blank"></a><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/audio/Banana_Sigatoka.mp3" target="_blank">&nbsp;&nbsp;Acesse o podcast da Sigatoka gerado por inteligência artificial (IA)</a>
+                            </label>
+                            <label id="bananacrescimentofolha" class="fa fa-microphone" style="display: none; font-size: 15px;" title="Pod Cast">
+                                <a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/audio/Banana_Crescimento_da_Folha.mp3" target="_blank"></a><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/audio/Banana_Crescimento_da_Folha.mp3" target="_blank">&nbsp;&nbsp;Acesse o podcast da Emissão Folhas gerado por inteligência artificial (IA)</a>
+                            </label>
+                            <label id="bananachilling" class="fa fa-microphone" style="display: none; font-size: 15px;" title="Pod Cast">
+                                <a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/audio/Banana_Chilling.mp3" target="_blank"></a><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/audio/Banana_Chilling.mp3" target="_blank">&nbsp;&nbsp;Acesse o podcast do Chilling gerado por inteligência artificial (IA)</a>
+                            </label>
+                        </div>
+                        <div class="form-group form-group-right form-top-item">
+
+                            <button class="btn btn-info" id="btn-legenda" type="button" title="Legenda do Mapa">
+                                <i class="fa fa-list-alt"></i>
+                            </button>
+                            <button class="btn btn-info" id="btn-tamanho-fonte" type="button" title="Alterar Tamanho das Letras">
+                                <i class="fa fa-text-height"></i>
+                            </button>
+                            <button class="btn btn-info" id="btn-imprimir" type="button"  title="Imprimir Mapa">
+                                <i class="fa fa-print"></i>
+                            </button>
+                            <button class="btn btn-info" id="btn-boletim" type="button" title="Boletins">
+                                <i class="fa fa-newspaper-o"></i>
+                            </button>
+                            <button class="btn btn-info" id="btn-more-info" type="button" title="Dados da Estação">
+                                <i class="fa fa-info-circle"></i>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="clearfix"></div>
+
+        <div id="page-container" class="page-container collapsed" style="display: block; z-index: 999;">
+            <div class="btn-toggle">
+                <button id="btn-toggle-menu" class="btn-open"></button>
+            </div>
+
+            <div class="page-sidebar-wrapper" style="overflow-y: auto;">
+                <div class=" navbar-collapse page-sidebar " style="overflow-y: auto;">
+                    <div class="page-sidebar-menu page-header-fixed page-sidebar-menu-hover-submenu" style="overflow-y: auto;">
+
+                        <div id="report-singledate" class="form-control">
+                            <i class="fa fa-calendar"></i>&nbsp;<span id="singledate-date"></span>
+                            <b class="caret" style="float: right; margin-top: 7px; margin-right: 2px;"></b>
+                        </div>
+
+                        <div id="report-singlehour" class="form-control report-singlehour">
+                            <i class="fa fa-clock-o"></i>&nbsp;<span id="nhoras"></span>
+                            <b class="caret" style="float: right; margin-top: 7px; margin-right: -2px;"></b>
+                        </div>
+                        <div style="text-align: left; margin-left: 12px; margin-top: 2px;">
+                            <i class="fa fa-home" ></i><a class="btn btn-link btn-sm" href="https://ciram.epagri.sc.gov.br/agroconnect/">Página Inicial</a>
+                            <!--   <i class="fa fa-home" ></i><a class="btn btn-link btn-sm" href="https://ciram2.epagri.sc.gov.br/agroconnect/">Página Inicial</a> --> 
+                            <button id="btn-agora" class="btn btn-link btn-sm" style="padding: 0;"><i class="fa fa-repeat" style="margin-right: 3px;" aria-hidden="true"></i>Agora</button>
+                        </div>
+
+                        <div class="note note-atividade first-margin-note">
+                            <h4 class="block">ATIVIDADE AGROPECUÁRIA</h4>
+                            <select id="atividade_agricola" class="form-control input-small-medium">
+                                <option disabled selected>Selecione ...</option>
+                                <option value="100" data-cultura="sem-atividade">Sem Atividade</option>
+                                
+                                <option value="36" data-cultura="alface" title="Alface">Alface</option>
+                                
+                                <option value="11" data-cultura="alho" title="Alho">Alho</option>
+                                
+                                <option value="19" data-cultura="ameixa" title="Ameixa">Ameixa</option>
+                                
+                                <option value="1" data-cultura="amendoim" title="Amendoim">Amendoim</option>
+                                
+                                <option value="42" data-cultura="apicultura" title="Apicultura">Apicultura</option>
+                                
+                                <option value="2" data-cultura="arroz" title="Arroz Irrigado">Arroz Irrigado</option>
+                                
+                                <option value="38" data-cultura="aveia" title="Aveia">Aveia</option>
+                                
+                                <option value="43" data-cultura="avicultura" title="Avicultura">Avicultura</option>
+                                
+                                <option value="20" data-cultura="banana" title="Banana">Banana</option>
+                                
+                                <option value="12" data-cultura="batata" title="Batata">Batata</option>
+                                
+                                <option value="44" data-cultura="beterraba" title="Beterraba">Beterraba</option>
+                                
+                                <option value="46" data-cultura="bovinos" title="Bovinos">Bovinos</option>
+                                
+                                <option value="3" data-cultura="canola" title="Canola">Canola</option>
+                                
+                                <option value="21" data-cultura="caqui" title="Caqui">Caqui</option>
+                                
+                                <option value="13" data-cultura="cebola" title="Cebola">Cebola</option>
+                                
+                                <option value="14" data-cultura="cenoura" title="Cenoura">Cenoura</option>
+                                
+                                <option value="4" data-cultura="cevada" title="Cevada">Cevada</option>
+                                
+                                <option value="32" data-cultura="chuchu" title="Chuchu">Chuchu</option>
+                                
+                                <option value="22" data-cultura="citros" title="Citros">Citros</option>
+                                
+                                <option value="5" data-cultura="feijao" title="Feijão">Feijão</option>
+                                
+                                <option value="34" data-cultura="fumo" title="Fumo">Fumo</option>
+                                
+                                <option value="6" data-cultura="girassol" title="Girassol">Girassol</option>
+                                
+                                <option value="30" data-cultura="goiaba" title="Goiaba Serrana">Goiaba Serrana</option>
+                                
+                                <option value="37" data-cultura="lichia" title="Lichia">Lichia</option>
+                                
+                                <option value="23" data-cultura="maca" title="Maçã">Maçã</option>
+                                
+                                <option value="7" data-cultura="mamona" title="Mamona">Mamona</option>
+                                
+                                <option value="15" data-cultura="mandioca" title="Mandioca">Mandioca</option>
+                                
+                                <option value="35" data-cultura="maracuja" title="Maracujá">Maracujá</option>
+                                
+                                <option value="39" data-cultura="melancia" title="Melancia">Melancia</option>
+                                
+                                <option value="8" data-cultura="milho" title="Milho">Milho</option>
+                                
+                                <option value="41" data-cultura="moranga" title="Moranga">Moranga</option>
+                                
+                                <option value="45" data-cultura="morango" title="Morango">Morango</option>
+                                
+                                <option value="24" data-cultura="nectarina" title="Nectarina">Nectarina</option>
+                                
+                                <option value="31" data-cultura="oliveira" title="Oliveira">Oliveira</option>
+                                
+                                <option value="25" data-cultura="palmeira" title="Palmeira Real">Palmeira Real</option>
+                                
+                                <option value="33" data-cultura="pepino" title="Pepino">Pepino</option>
+                                
+                                <option value="26" data-cultura="pera" title="Pera">Pera</option>
+                                
+                                <option value="27" data-cultura="pessego" title="Pêssego">Pêssego</option>
+                                
+                                <option value="16" data-cultura="pimentao" title="Pimentão">Pimentão</option>
+                                
+                                <option value="40" data-cultura="quiabo" title="Quiabo">Quiabo</option>
+                                
+                                <option value="28" data-cultura="quivi" title="Quivi">Quivi</option>
+                                
+                                <option value="17" data-cultura="repolho" title="Repolho">Repolho</option>
+                                
+                                <option value="9" data-cultura="soja" title="Soja">Soja</option>
+                                
+                                <option value="18" data-cultura="tomate" title="Tomate">Tomate</option>
+                                
+                                <option value="10" data-cultura="trigo" title="Trigo">Trigo</option>
+                                
+                                <option value="29" data-cultura="videira" title="Videira">Videira</option>
+                                
+                            </select>
+
+                            <div class="note-alertas">
+                                <h4 class="block">ALERTA FITOSSANITÁRIO</h4>
+                                <ul id="list-alertas" class="list-variaveis">
+                                    <li class="no-action"><svg id="loader" viewBox="0 0 32 32" width="26" height="26"><circle id="spinner" cx="16" cy="16" r="14" fill="none"></circle></svg></li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="note note-variaveis">
+                            <h4 class="block">VARIÁVEIS METEOROLÓGICAS</h4>
+
+                            <ul id="list-variaveis" class="list-variaveis">
+                                <li>
+                                    <p id="temperatura" class="list-item-title list-item-expand" data-var-meteor="list-radio-items">Temperatura (ºC)</p>
+                                    <div class="radio-list list-item-content">
+                                        <label for="temperatura-maxima"><input type="radio" name="temperatura" id="temperatura-maxima" value="temperatura-maxima" data-var-meteor="0|203|2|horario|0|-1" checked> Máxima </label>
+                                        <label for="temperatura-minima"><input type="radio" name="temperatura" id="temperatura-minima" value="temperatura-minima" data-var-meteor="0|201|1|horario|1|-1"> Mínima </label>
+                                        <label for="temperatura-instant"><input type="radio" name="temperatura" id="temperatura-instant" value="temperatura-instant" data-var-meteor="0|192|3|horario|2|-1" class="alerta-inicial"> Instantânea </label>
+                                        <label for="temperatura-relva"><input type="radio" name="temperatura" id="temperatura-relva" value="temperatura-relva" data-var-meteor="0|571|1|horario|3|-1"> Mínima da Relva </label>
+                                        <label for="temperatura-solo"><input type="radio" name="temperatura" id="temperatura-solo" value="temperatura-solo" data-var-meteor="0|871|3|horario|4|-1"> Solo 5cm </label>
+                                        <label for="temperatura-globonegro"><input type="radio" name="temperatura" id="temperatura-globonegro" value="temperatura-globonegro" data-var-meteor="0|9641|3|horario|5|-1"> Globo Negro </label>
+                                    </div>
+                                </li>
+                                <li>
+                                    <p id="ur" class="list-item-title list-item-expand" data-var-meteor="list-radio-items">Umidade Relativa (%)</p>
+                                    <div class="radio-list list-item-content">
+                                        <label for="ur-instant"><input type="radio" name="ur" id="ur-instant" value="ur-instant" data-var-meteor="0|212|3|horario|6|-1"> Instantânea </label>
+                                        <label for="ur-maxima"><input type="radio" name="ur" id="ur-maxima" value="ur-maxima" data-var-meteor="0|313|2|horario|7|-1"> Máxima</label>
+                                        <label for="ur-minima"><input type="radio" name="ur" id="ur-minima" value="ur-minima" data-var-meteor="0|311|1|horario|8|-1"> Mínima </label>
+                                    </div>
+                                </li>
+                                <li>
+                                    <p id="ur" class="list-item-title list-item-expand" data-var-meteor="list-radio-items">Pressão Atmosférica (hPa)</p>
+                                    <div class="radio-list list-item-content">
+                                        <label for="pressao-estacao"><input type="radio" name="pressao" id="pressao-estacao" value="pressao-estacao" data-var-meteor=0|291|3|horario|9|-1"> Pressão Nível Estação</label>
+                                        <label for="pressao-mar"><input type="radio" name="pressao" id="pressao-mar" value="pressao-mar" data-var-meteor="0|29100|3|horario|10|-1"> Pressão Nível Mar</label>
+                                    </div>
+                                </li>
+                                <li><p class="list-item-title" data-var-meteor="0|301|4|horario|11|-1">Molhamento Total</p></li>
+                                <li>
+                                    <p id="rad" class="list-item-title list-item-expand" data-var-meteor="list-radio-items">Radiação</p>
+                                    <div class="radio-list list-item-content">
+                                        <label for="rad-media"><input type="radio" name="rad" id="rad-media" value="rad-media" data-var-meteor="0|322|3|horario|12|-1"> Radiação Média (W/m²) </label>
+                                        <label for="rad-brilhosolar"><input type="radio" name="rad" id="rad-brilhosolar" value="rad-brilhosolar" data-var-meteor="0|411|4|horario|13|-1"> Brilho Solar (h e dec)</label>
+                                    </div>
+                                </li>                                
+                                <li><p class="list-item-title" data-var-meteor="0|271|4|horario|14|-1">Precipitação Total (mm)</p></li> 
+                                <li>
+                                    <p id="vento" class="list-item-title list-item-expand" data-var-meteor="list-radio-items">Vento (km/h)</p>
+                                    <div class="radio-list list-item-content">
+                                        <label for="vento-medio"><input type="radio" name="vento" id="vento-medio" value="vento-medio" data-var-meteor="0|491|3|horario|15|-1"> Médio</label>
+                                        <label for="direcao-vento-medio"><input type="radio" name="vento" id="direcao-vento-medio" value="direcao-vento-medio" data-var-meteor="0|492|0|horario|16|-1"> Direção Vento Médio </label>
+                                        <label for="vento-maximo"><input type="radio" name="vento" id="vento-maximo" value="vento-maximo" data-var-meteor="0|261|2|horario|17|-1"> Máximo </label>
+                                        <label for="direcao-vento-maximo"><input type="radio" name="vento" id="direcao-vento-maximo" value="direcao-vento-maximo" data-var-meteor="0|263|2|horario|18|-1"> Direção Vento Máximo </label>
+                                    </div>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="note note-calculadas">
+                            <h4 class="block">ÍNDICES AGROMETEOROLÓGICOS</h4>
+                            <ul id="list-alerta-diarios" class="list-variaveis">
+                                <li>
+                                    <p id="balanco-hidrico" class="list-item-title list-item-expand" data-diarios="list-radio-items">Balanço Hídrico (mm)</p>
+                                    <div class="radio-list list-item-content">
+                                        <label for="et0"><input type="radio" name="balanco-hidrico" id="et0" value="et0" data-diarios="0|1031|4|Diarios|0" checked> ET0 </label>
+                                        <label for="armazenamento"><input type="radio" name="balanco-hidrico" id="armazenamento" value="armazenamento" data-diarios="0|1032|0|Diarios|1"> Armazenamento </label>
+                                        <label for="negativo-acumulado"><input type="radio" name="balanco-hidrico" id="negativo-acumulado" value="negativo-acumulado" data-diarios="0|1033|0|Diarios|2"> Negativo Acumulado </label>
+                                        <label for="alteracao-armazenamento"><input type="radio" name="balanco-hidrico" id="alteracao-armazenamento" value="alteracao-armazenamento" data-diarios="0|1041|0|Diarios|3"> Alteração Armazenamento </label>
+                                        <label for="evapotranspiracao-real"><input type="radio" name="balanco-hidrico" id="evapotranspiracao-real" value="evapotranspiracao-real" data-diarios="0|1042|4|Diarios|4"> Evapotranspiração Real </label>
+                                        <label for="isna"><input type="radio" name="balanco-hidrico" id="isna" value="isna" data-diarios="0|1043|0|Diarios|5"> ISNA </label>
+                                        <label for="deficit"><input type="radio" name="balanco-hidrico" id="deficit" value="deficit" data-diarios="0|1044|0|Diarios|6"> Deficit </label>
+                                        <label for="excesso"><input type="radio" name="balanco-hidrico" id="excesso" value="excesso" data-diarios="0|1045|0|Diarios|7"> Excesso </label>
+                                    </div>
+                                </li>
+                                <li data-diarios="0|1023|0|Diarios|8"><p class="list-item-title">Unidades Frio (Total)</p></li>
+                                <li data-diarios="0|1013|0|Diarios|9"><p class="list-item-title">Horas Frio (Total)</p></li>
+                                <li>
+                                    <p id="graus-dia" class="list-item-title list-item-expand" data-diarios="list-radio-items">Graus Dia</p>
+                                    <div class="radio-list list-item-content">
+                                        <label for="temp-base-10"><input type="radio" name="graus-dia" id="temp-base-10" value="temp-base-10" data-diarios="0|1051|4|Diarios|10" checked> Temp. Base 10ºC </label>
+                                        <label for="temp-base-11"><input type="radio" name="graus-dia" id="temp-base-11" value="temp-base-11" data-diarios="0|1053|4|Diarios|11" checked> Temp. Base 11ºC </label>
+                                        <label for="temp-base-14"><input type="radio" name="graus-dia" id="temp-base-14" value="temp-base-14" data-diarios="0|1052|4|Diarios|12"> Temp. Base 14ºC </label>
+                                    </div>
+                                </li>
+                                <li>
+                                    <p id="geada" class="list-item-title list-item-expand" data-diarios="list-radio-items">Possíveis Geadas</p>
+                                    <div class="radio-list list-item-content">
+                                        <label for="geada-fraca"><input type="radio" name="geada" id="geada-fraca" value="geada-fraca" data-diarios="0|1063|4|Diarios|13" checked> Fraca T.Min <=3ºC </label>
+                                        <label for="geada-moderada"><input type="radio" name="geada" id="geada-moderada" value="geada-moderada" data-diarios="0|1313|4|Diarios|14"> Moderada T.Min <=1ºC </label>
+                                    </div>
+                                </li>
+                                <li data-diarios="0|1251|0|Diarios|15"><p class="list-item-title">% da Precipitação Normal</p></li>
+                            </ul>
+                        </div>
+
+                        <div class="note note-alertas-meteor">
+                            <!-- <h4 class="block">ALERTA METEOROLÓGICO<br>DA ÚLTIMA HORA</h4>-->
+                            <ul id="list-alerta-meteor" class="list-variaveis"></ul> <!--Preenchido pelo arquivo lista-alerta-meteorologico.jsp-->
+                        </div>
+
+                        <div class="form-group form-group-bottom">
+                            <button id="patrocinadores" class="btn btn-info" type="button">
+                                <i class="fa fa-university" style="font-size: 40px !important;"></i>
+                                <span>Conheça os patrocinadores</span>
+                            </button>
+                            <div id="parceiros" class="draggable" style="display:none;">
+                                <table id="table_parceiros"  height="40" border="0" align="center" cellPadding="3" cellspacing="0" style="margin-top: 38px;">
+                                    <tr>
+                                        <td align="center"><a href="http://www.sc.gov.br/" target="_blank"><img src='./img/parceiros/sc.png' border='0'></a></td>
+                                        <td align="center"><a href="http://www.epagri.sc.gov.br/" target="_blank"><img src='./img/parceiros/epagri.png' border='0'></a></td>
+                                        <td align="center"><a href="http://ciram.epagri.sc.gov.br/" target="_blank"><img src='./img/parceiros/ciram.png' border='0'></a></td>
+                                    </tr>
+                                    <tr>
+                                        <td align="center"><a href="http://www.scrural.sc.gov.br/" target="_blank"><img src='./img/parceiros/scrural.png' border='0'></a></td>
+                                        <td align="center"><a href="http://www.mda.gov.br/" target="_blank"><img src='./img/parceiros/mda.png' border='0'></a></td>
+                                        <td align="center"><a href="https://www.basf.com/br/pt.html" target="_blank"><img src='./img/parceiros/basf.png' border='0'></a></td>
+                                    </tr>
+                                    <tr>
+                                        <td align="center"><a href="http://www.fapesc.sc.gov.br/" target="_blank"><img src='./img/parceiros/fapesc.png' border='0'></a></td>
+                                        <td align="center"><a href="http://www.finep.gov.br/" target="_blank"><img src='./img/parceiros/finep.png' border='0'></a></td>
+                                        <td align="center"><a href="http://www.cnpq.br/" target="_blank"><img src='./img/parceiros/cnpq.png' border='0'></a></td>
+                                    </tr>
+                                    <tr><td>&nbsp;</td></tr>
+                                    <tr>
+                                        <td align="center"><a href="http://cca.ufsc.br/" target="_blank"><img src='./img/parceiros/ufsccca.png' border='0'></a></td>
+                                        <td align="center"><a href="http://florianopolis.ifsc.edu.br/" target="_blank"><img src='./img/parceiros/ifscfpolis.png' border='0'></a></td>
+                                        <td align="center"><a href="http://www.ifc-riodosul.edu.br/" target="_blank"><img src='./img/parceiros/ifscriodosul.png' border='0'></a></td>
+                                    </tr>
+                                    <tr>
+                                        <td align="center"><a href="http://www.inmet.gov.br/portal/" target="_blank"><img src='./img/parceiros/inmet.png' border='0'></a></td>
+                                        <td align="center"><a href="https://www.embrapa.br/" target="_blank"><img src='./img/parceiros/embrapa.png' border='0'></a></td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-left: 0px;" id="gmaps" class="gmaps"> </div>
+
+            <button id="btn-grafico" class="btn btn-info">
+                <i class="fa fa-bar-chart"></i>	
+            </button> 
+
+            <div id="legenda">
+                <div id="legenda-interna">
+                    <h2 id="legenda-alerta">Escolha um alerta</h2>
+                    <h3 id="legenda-data">no menu esquerdo</h3>
+                    <ul id="legenda-itens">
+                    </ul>
+                </div>
+            </div>
+
+            <div id="grafico" class="idClimo overlayPosition"  style="margin: 0 auto;">
+                <div class="nameidClimo" id="nameidClimo" style="width: 100%;">
+                    <div class="namewinDiv"><i class="fa fa-bar-chart" style="margin-right: 4px; font-size: 16px; vertical-align: top;"></i>GRÁFICO</div>
+                    <div class="namewinDiv2"><a href="#" id="hide-grafico"><i class="fa fa-close overlay-icon"></i></a></div>
+                </div>
+                <div id="grafico-estacao-periodo" class="form-control">
+                    <i class="fa fa-calendar"></i>&nbsp;<span id="grafico-periodo-date"><!--id="singledate-date"--></span>
+                    <b class="caret" style="float: right; margin-top: 7px; margin-right: 0px; margin-left: 0;"></b>
+                </div>
+                <div id="grafico-doenca" class="grafico-estacao"></div>
+            </div>
+
+            <a href="javascript:;" class="page-quick-sidebar-toggler">
+                <i class="icon-login"></i>
+            </a>
+
+            <div id="boletim-quick-sidebar-wrapper" class="page-quick-sidebar-wrapper">
+                <div class="page-quick-sidebar station-data">
+                    <h3>BOLETIM INFORMATIVO</h3>
+                    <p>Confira o que os especialistas do CIRAM relatam ao avaliar os dados do AGROCONNECT.</p>
+
+                    <!-- <ul class="lista-boletim">
+                          <li><a href="http://ciram.epagri.sc.gov.br/index.php?option=com_content&view=article&id=2472&Itemid=751" target="_blank"><i class="fa fa-newspaper-o"></i>Boletim Ambiental</a></li>
+                      </ul> -->
+
+                    <ul class="lista-boletim">
+                        <li id="mapa-arroz-irrigado" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/boletins/Mapeamento_Arroz_Irrigado.pdf" target="_blank"><i class="fa fa-newspaper-o"></i>Mapeamento Arroz Irrigado</a></li>
+                        <li id="mapa-banana" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/boletins/Mapeamento_Banana.pdf" target="_blank"><i class="fa fa-newspaper-o"></i>Mapeamento Banana</a></li>
+                        <li id="metodologia-banana-sigatoka" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/boletins/Metodologia_Banana_Sigatoka.pdf" target="_blank"><i class="fa fa-newspaper-o"></i>Metodologia Sigatoka</a></li>
+                        <li id="metodologia-banana-chilling" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/boletins/Metodologia_Banana_Chilling.pdf" target="_blank"><i class="fa fa-newspaper-o"></i>Metodologia Chilling</a></li>
+                        <li id="metodologia-banana-efolhas"  style="display:none;"><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/boletins/Metodologia_Banana_Taxa_Emissao_Folhas.pdf" target="_blank"><i class="fa fa-newspaper-o"></i>Metodologia Taxa Emissão Folhas</a></li>
+                        <li id="metodolodia-citros" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/boletins/Metodologia_Podridao_Floral_Citros.pdf" target="_blank"><i class="fa fa-newspaper-o"></i>Metodologia Podridão Floral (estrelinha)</a></li>
+                        <li id="metodologia-stressaves" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/boletins/Metodologia_Stress_Aves.pdf" target="_blank"><i class="fa fa-newspaper-o"></i>Metodologia Stress Aves</a></li>
+                        <li id="metodologia-stressbovinos" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/boletins/Metodologia_Stress_Bovinos.pdf" target="_blank"><i class="fa fa-newspaper-o"></i>Metodologia Stress Bovinos</a></li>
+                        <li id="metodologia-deslizamento" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/boletins/Metodologia_Risco_Deslizamento.pdf" target="_blank"><i class="fa fa-newspaper-o"></i>Metodologia Risco de Deslizamento</a></li>
+                        <li id="metodologia-incendio" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/boletins/Metodologia_Risco_Incendio.pdf" target="_blank"><i class="fa fa-newspaper-o"></i>Metodologia Risco de Incêndio</a></li>
+                        <li id="metodologia-videira-podridao" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/boletins/Metodologia_Videira_Podridao_do_Cacho.pdf" target="_blank"><i class="fa fa-newspaper-o"></i>Metodologia Podridão do Cacho</a></li>
+                        <li id="metodologia-videira-mildio" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/boletins/Metodologia_Videira_Mildio.pdf" target="_blank"><i class="fa fa-newspaper-o"></i>Metodologia Míldio da Videira</a></li>
+                        <li id="metodologia-videira-frio" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/boletins/Metodologia_Videira_IFrio.pdf" target="_blank"><i class="fa fa-newspaper-o"></i>Metodologia Índice de Frio Noturno da Videira</a></li>
+                        <li id="metodologia-videira-friomodif" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/boletins/Metodologia_Videira_IFrioModificado.pdf" target="_blank"><i class="fa fa-newspaper-o"></i>Metodologia Índice de Frio Noturno Modificado da Videira</a></li>
+                        <li id="metodologia-videira-huglin" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/boletins/Metodologia_Videira_IHuglin.pdf" target="_blank"><i class="fa fa-newspaper-o"></i>Metodologia Índice de Huglin da Videira</a></li>
+                        <li id="metodologia-videira-seca" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/boletins/Metodologia_Videira_ISeca.pdf" target="_blank"><i class="fa fa-newspaper-o"></i>Metodologia Índice de Seca da Videira</a></li>
+                        <li id="boletim-maca" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/index.php/boletins-da-maca/" target="_blank"><i class="fa fa-newspaper-o"></i>Boletim da Cultura</a></li>
+                        <li id="monitoramento-frio-maca" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/index.php/monitoramento-do-frio/" target="_blank"><i class="fa fa-newspaper-o"></i>Monitoramento do Frio</a></li>
+                        <li id="pomar-maca" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/boletins/Pomar_Maca.pdf" target="_blank"><i class="fa fa-newspaper-o"></i>Pomar de Maçã</a></li>
+                        <li id="revisaobibliografica-maca" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/boletins/Sistema_alerta_previsoes_doencas_macieira_sc.pdf" target="_blank"><i class="fa fa-newspaper-o"></i>Revisão Bibliográfica</a></li>
+                        <li id="boletim-apicultura" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/apicultura/boletins.jsp" target="_blank"><i class="fa fa-newspaper-o"></i>Boletim da Cultura</a></li>
+                        <li id="metodologia-apicultura" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/boletins/Metodologia_Apicultura_IFrio.pdf" target="_blank"><i class="fa fa-newspaper-o"></i>Metodologia Índice de Frio Noturno</a></li>
+                        <li id="boletim-tecnico-milho" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/boletins/BT_PragasDoencasMilho.pdf" target="_blank"><i class="fa fa-newspaper-o"></i>Pragas e doenças do milho</a></li>
+                        <li id="boletim-tecnico-maracuja" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/boletins/Newsletter_Levantamento_Virose_2016-17.pdf" target="_blank"><i class="fa fa-newspaper-o"></i>Informativo Set/2017</a></li>
+                        <li id="metodologia-pressaonivelmar" style="display:none;"><a href="https://ciram.epagri.sc.gov.br/ciram_arquivos/agroconnect/boletins/Metodologia_PressaoAtmNivelMar.pdf" target="_blank"><i class="fa fa-newspaper-o"></i>Metodologia Pressão Atm. Nível Mar</a></li>
+                        
+                        <p id="texto-cadastro" style="display:none;">Para receber os boletins da cultura automaticamente via e-mail.</p>
+                        <li id="boletim-cadastro-maca" style="display:none;"><a href="https://docs.google.com/a/epagri.sc.gov.br/forms/d/e/1FAIpQLSewa1xJUqbdOOb2MNE52cepBmbRpcE380yfdJxC2ZKYCcOdjw/viewform" target="_blank"><i class="fa fa-newspaper-o"></i>Cadastre-se Aqui</a></li>
+                        <li id="boletim-cadastro-apicultor" style="display:none;"><a href="https://docs.google.com/forms/d/e/1FAIpQLScKlf1qY58xHNuBsFx2-X9B0GXd4ndC49kSgfTNxTOTU3Gwgg/viewform" target="_blank"><i class="fa fa-newspaper-o"></i>Cadastre-se Aqui: Apicultor</a></li>
+                        <li id="boletim-cadastro-associacao" style="display:none;"><a href="https://docs.google.com/forms/d/e/1FAIpQLSfrMj8NQ9jilQfqkwiqoXJeAGDBAWtuWaxugThFYCCIMpkQwg/viewform" target="_blank"><i class="fa fa-newspaper-o"></i>Cadastre-se Aqui: Associação</a></li>
+                        <!-- <li id="boletim-videira" style="display:none;"><a href="http://www.ciram.epagri.sc.gov.br/index.php?option=com_content&view=article&id=2660" target="_blank"><i class="fa fa-newspaper-o"></i>Boletim da Cultura</a></li> -->
+                        <!-- <li id="boletim-banana" style="display:none;"><a href="http://www.ciram.epagri.sc.gov.br/index.php?option=com_content&view=article&id=2665" target="_blank"><i class="fa fa-newspaper-o"></i>Boletim da Cultura</a></li> -->
+                        <!-- <li id="boletim-cadastro-videira" style="display:none;"><a href="https://docs.google.com/a/epagri.sc.gov.br/forms/d/e/1FAIpQLSc2rEj0dUPmTrKyTo6Fc1EZKeJ1LAM9khAR5557bOPP5TsjzQ/viewform" target="_blank"><i class="fa fa-newspaper-o"></i>Cadastre-se Aqui</a></li>-->
+                        <!-- <li id="boletim-cadastro-banana" style="display:none;"><a href="https://docs.google.com/a/epagri.sc.gov.br/forms/d/e/1FAIpQLSdJ-aJFRY_LZAI6UxlPXcj7eY01S9tDF1pl7nxL-KHpu-8Xdg/viewform" target="_blank"><i class="fa fa-newspaper-o"></i>Cadastre-se Aqui</a></li>-->
+                    </ul>      
+                </div>
+            </div>
+
+            <div id="station-quick-sidebar-wrapper" class="page-quick-sidebar-wrapper">
+                <div class="page-quick-sidebar station-data">
+                    <h3>DADOS DA ESTAÇÃO</h3>
+                    <h4 id="station-city"></h4>
+                    <p class="station-code">Código: <span id="station-code"></span></p>
+                    <p class="station-name">Nome: <span id="station-name"></span></p>
+                    <p class="station-proprietario">Proprietário: <span id="station-proprietario"></span></p>
+                    <p class="station-altitude">Altitude: <span id="station-altitude"></span> m</p>
+                    <h3 id="stats-tipo-alerta"></h3>
+                    <p id="stats-doenca"></p>
+                    <p id="station-date"></p>
+                    <p id="stats-alerta"></p>
+                </div>
+
+                <div class="note note-border-right note-outros-produtos">
+                    <h4 class="block">OUTROS PRODUTOS</h4>
+                    <ul id="outros-produtos" class="list-variaveis">
+                        <li data-value="meteograma">Meteograma</li>
+                        <li data-value="climograma">Climograma (variáveis)</li>
+                        <!--   <li data-value="dados_historicos">Dados Históricos</li>-->
+                        <li data-value="resumos_diarios">Resumo Diário</li>
+                        <!--  <li data-value="dados_risco_deslizamento">Risco Deslizamento - Tabela</li> -->
+                        <li data-value="dados_doenca">Alerta Fitossanitário - Tabela</li>
+                        <li data-value="graus_dia_acumulado10">Graus Dia acumulado TB10ºC</li>
+                        <li data-value="graus_dia_acumulado11">Graus Dia acumulado TB11ºC</li>
+                        <li data-value="graus_dia_acumulado14">Graus Dia acumulado TB14ºC</li>
+                        <li data-value="climograma_graus_dia_regiao">Graus Dia/Regiões</li>
+                       <!-- <li data-value="climograma_unidades_frio_regiao">Unidades de Frio/Regiões</li> -->
+                       <!--<li data-value="unidades_frio_acumulado">Unidades de Frio acumulado</li> -->
+                        <li data-value="tendencias">Previsão Meteorológica</li>
+                        <li data-value="fotos">Fotos e Informações</li>
+                    </ul>
+                </div>
+            </div> 
+        </div>
+
+        <div id="textLink"></div>
+
+        <div id="photo" class="draggable idClimo overlayPosition"></div>
+
+        <div id="produ2_" class="idClimo overlayPosition" style="display: none;">
+            <div class=" nameidClimo" id="nameidClimo">
+                <div id="namewinDiv" class="namewinDiv">DADOS HISTÓRICOS</div>
+                <div class="namewinDiv2">
+                    <a href="#"
+                       onclick="document.getElementById('produ2_').style.display = 'none';"><i
+                            class="fa fa-close overlay-icon"></i></a>
+                </div>
+            </div>
+            <form action="https://ciram.epagri.sc.gov.br/dados_historicos/jsp/projetos/agroalertas/dad_historico.jsp" method="post" name="form1" target="graH" class="includeDataHist">
+                <div id="variaveisHistorico"></div>
+                <div id="tipodado_">
+                    <label>Dados:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</label>
+                    <input name="agrupamento" id="historico-dados-horarios" type="radio" value="0" checked><label for="historico-dados-horarios">Horários</label>
+                    <input name="agrupamento" id="historico-dados-diarios" type="radio" value="1"><label for="historico-dados-diarios">Diários</label>
+                </div>
+                <div id="datas" class="">
+                    <label>Data:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</label>
+                    <div id="report-range-hist" class="form-control">
+                        <i class="fa fa-calendar"></i>&nbsp; <span></span> <b class="caret"></b>
+                    </div>
+                </div>
+                <div id="tipoagrupamento" style="display: none;">
+                    <label for="tipoagrup">Agrupamento</label>
+                    <select name="tipoagrup" id="tipoagrup" class="texto_Input form-control form-hist">
+                        <option value="-1" selected>Opção</option>
+                        <option value="0">Média</option>
+                        <option value="1">Mínimo</option>
+                        <option value="2">Máximo</option>
+                        <option value="3">Soma</option>
+                        <option value="4">Contagem</option>
+                    </select>
+                </div>
+
+                <div id="enviarH" style="margin-top: 10px;">
+                    <input class="btn btn-primary" type="button" name="Submit"
+                           onclick="submHis()" value="Visualizar">
+                </div>
+
+                <input name="estacao" id="estacao" type="hidden" value="0">
+                <input name="Dia1" id="Dia1" type="hidden" value="0">
+                <input name="Mes1" id="Mes1" type="hidden" value="0">
+                <input name="Ano1" id="Ano1" type="hidden" value="0">
+                <input name="Dia2" id="Dia2" type="hidden" value="0">
+                <input name="Mes2" id="Mes2" type="hidden" value="0">
+                <input name="Ano2" id="Ano2" type="hidden" value="0">
+                <input name="Largura" type="hidden" value="650">
+
+            </form>
+            <div id="histo" class="histo">
+                <iframe src="https://ciram.epagri.sc.gov.br/dados_historicos/jsp/projetos/agroalertas/dad_historico.jsp?Largura=650" id="graH" name="graH" frameborder="0" align="center" scrolling="yes"></iframe>
+            </div>
+        </div>
+
+        <script src="plugins/jquery.min.js" type="text/javascript"></script>
+        <script src="plugins/jquery-ui.min.js" type="text/javascript"></script>
+        <script src="plugins/bootstrap/js/bootstrap.min.js" type="text/javascript"></script>
+        <script src="plugins/uniform/jquery.uniform.min.js" type="text/javascript"></script>
+
+        <script>
+
+                               var global = this;
+                               var map;
+                               var kml;
+                               var URLServerMeta = 'https://ciram.epagri.sc.gov.br/';
+                               var URL_ = 'https://www.ciram.epagri.sc.gov.br/agroconnect/';
+                               var bds_ = [[-69, -43], [-35, -22.5]];
+                               var layersMapa = [];
+                               var hasM = new Map();
+
+
+
+                               $(document).ready(function () {
+
+
+                                   function showOnMapa(object) {
+                                       object.addTo(map);
+                                   }
+
+                                   function hideOnMapa(object) {
+                                       object.remove(map);
+                                   }
+                                   
+                                    function contemPalavra(frase, palavra) {
+                                      const regex = new RegExp("\\b\\b", 'i'); // busca palavra exata, ignorando maiúsculas/minúsculas
+                                       return regex.test(frase);
+                                    }
+
+
+                                   global.addLayerOnArray = function (key, layer, nohide = false) {
+                                        if (layer !== undefined) {
+                                           hasM.set(key, {'show': function () {
+                                                   showOnMapa(layer);
+                                               },
+                                               'hide': function () {
+                                                   hideOnMapa(layer);
+                                               },
+                                               'nohide': nohide
+
+                                           });
+                                        }
+                                   }
+
+                                   global.addKML = function (folder) {
+                                       var kmlLayer = new L.KML("maps/" + folder + "/doc.kml", {async: true});
+                                       kmlLayer.on("loaded", function (e) {
+                                          // map.fitBounds(e.target.getBounds());                                           
+                                       });
+                                       return kmlLayer;
+                                       
+                                   }
+
+                                   global.addKMZ = function (folder) {
+                                       var kmz = L.kmzLayer().addTo(map);
+                                       kmz.on('load', function (e) {
+                                           
+                                       });
+                                       return kmz;
+                                       //kmz.load("/ciram_arquivos/agroconnect/cultura/soja/AlertaFerrugemdaSojaSC.kmz");
+
+                                   }
+
+                                   global.createShape = function (folder, arq) {
+                                       let geo = L.geoJson({features: []}, {onEachFeature: function popUp(f, l) {
+                                               var out = [];
+                                               if (f.properties) {
+                                                   for (var key in f.properties) {
+                                                       out.push(key + ": " + f.properties[key]);
+                                                   }
+                                                   l.bindPopup(out.join("<br />"));
+                                               }
+                                           }});
+
+                                       var base = window.location.href + "maps/" + folder + arq;
+                                           base = base.replace("#", ""); 
+
+                                       shp(base).then(function (data) {
+                                           geo.addData(data);
+                                       });
+                                       return geo;
+
+                                   }
+
+                                   global.createOverlayKML = function (folder) {
+                                       var kmlDir = 'maps/' + folder + '/doc.kml';
+                                       var xhr = new XMLHttpRequest();
+                                       //    xhr.onerror = function () {
+                                       //console.log("Error while getting XML.");
+                                       //      console.log('Cultura sem zoneamento.')
+                                       //  }
+                                       xhr.overrideMimeType('text/xml'); //Needed for some servers to provide responseXML
+                                       try {
+                                           xhr.open("GET", kmlDir, false);
+                                           xhr.send();
+                                           var north = parseFloat(xhr.responseXML.getElementsByTagName("north")[0].innerHTML).toFixed(3);
+                                           var south = parseFloat(xhr.responseXML.getElementsByTagName("south")[0].innerHTML).toFixed(3);
+                                           var east = parseFloat(xhr.responseXML.getElementsByTagName("east")[0].innerHTML).toFixed(3);
+                                           var west = parseFloat(xhr.responseXML.getElementsByTagName("west")[0].innerHTML).toFixed(3);
+                                           // Creating Image overlay
+
+                                           var imageUrl = 'maps/' + folder + '/Composite.png';
+                                           imageBounds = [[north, east], [south, west]];
+                                           var overlay = new L.imageOverlay(imageUrl, imageBounds);
+                                           return overlay;
+                                       } catch (e) {
+                                           //console.log('Cultura sem zoneamento.')
+                                           //console.error(e.message);
+                                       }
+                                   }
+
+                                   function initialize() {
+                                       var div = document.getElementById("gmaps");
+                                       map = L.map(div).setView([-27.593500, -48.558540], 13);
+                                       map.setZoom(7); //7
+                                       map.zoomControl.setPosition('bottomleft');
+                                       map.on("zoomstart", function () {
+                                           zoomLevel = map.getZoom();
+                                       });
+                                       map.options.minZoom = 3;    //7 ideal            
+                                       map.options.maxZoom = 18;   //18 ideal pra ver separados
+                                       L.control.scale().addTo(map);
+
+                                       L.tileLayer('https://maps.epagri.sc.gov.br/tile/{z}/{x}/{y}.png', {
+                                           attribution: 'Dados &copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC-BY-SA</a>',
+                                           id: 'baserwe'
+                                       }).addTo(map);
+
+                                       var searchBox = map.addControl(new L.Control.Search({
+                                           url: 'https://nominatim.openstreetmap.org/search?format=json&q={s}',
+                                           //jsonpParam: 'json_callback',
+                                           propertyName: 'display_name',
+                                           propertyLoc: ['lat', 'lon'],
+                                           marker: L.circleMarker([0, 0], {radius: 100}),
+                                           autoCollapse: true,
+                                           autoType: false,
+                                           minLength: 2,
+                                           moveToLocation: function (latlng, title, map) {
+                                               map.setView(latlng, 10);    // set the zoom
+                                           }
+                                       }));
+                                       let contorno = L.polyline(L.Polyline.fromEncoded(encodePath).getLatLngs(), {
+                                           color: '#000000',
+                                           opacity: 0.6,
+                                           //weight: 2}).addTo(map);
+                                           weight: 2});
+
+                                       addLayerOnArray('contorno', contorno, true);
+                                       //layersMapa['contorno'].show();
+                                       hasM.get('contorno').show();
+
+                                   }
+                                   initialize();
+                               });
+
+        </script>
+        <script type="text/javascript" src="plugins/bootstrap-daterangepicker/moment.min.js"></script>
+        <script type="text/javascript" src="plugins/bootstrap-daterangepicker/daterangepicker.js"></script>
+
+        <script type="text/javascript" src="js/util.js"></script>
+        <script type="text/javascript" src="js/layout.js" ></script>
+
+
+        <script type="text/javascript" src="plugins/highcharts/highcharts.js"></script>
+        <script type="text/javascript" src="plugins/highcharts/modules/exporting.js"></script>
+        <script type="text/javascript" src="js/grafico.js" async defer></script>
+        <script type="text/javascript" src="js/drag.js" async defer></script>
+        <script type="text/javascript" src="js/main.js"></script>
+        
+	<!-- Google tag (gtag.js) -->
+        
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-DM9MRXBMZ0"></script>
+        <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+
+          gtag('config', 'G-DM9MRXBMZ0');
+          
+          gtag('send', 'pageview');
+        </script>        
+    </body>
+</html>
+

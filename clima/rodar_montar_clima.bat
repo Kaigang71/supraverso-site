@@ -4,7 +4,7 @@ setlocal
 
 set "PASTA_CLIMA=%~dp0"
 if "%PASTA_CLIMA:~-1%"=="\" set "PASTA_CLIMA=%PASTA_CLIMA:~0,-1%"
-set "PY_SCRIPT=%PASTA_CLIMA%\tudo_dentro_clima.py"
+set "PY_SCRIPT=%PASTA_CLIMA%\montar_clima.py"
 set "ORIGEM_SITE=F:\server\htdocs\meusite"
 
 echo ============================================================
