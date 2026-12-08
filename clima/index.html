@@ -41,6 +41,41 @@
     aspect-ratio: 16 / 9;
     border: none;
   }
+
+  /* Topo e rodapé independentes do hub */
+  .topo-supraverso {
+    width: 100%;
+    padding: 14px 16px;
+    text-align: center;
+    background-color: #000;
+    color: #fff;
+    font-weight: 700;
+    font-size: clamp(1rem, 2vw, 1.35rem);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .rodape-supraverso {
+    width: 100%;
+    padding: 18px 16px;
+    margin-top: 32px;
+    text-align: center;
+    background-color: transparent;
+    color: #fff;
+    font-size: clamp(0.75rem, 1.1vw, 0.92rem);
+    line-height: 1.5;
+  }
+
+  .rodape-supraverso .empresa-nome {
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .rodape-supraverso .empresa-detalhes {
+    opacity: 0.88;
+    margin-top: 4px;
+  }
 </style>
 
 <link rel="apple-touch-icon" sizes="180x180" href="src/geral/apple-touch-icon.png">
@@ -49,7 +84,7 @@
 <link rel="icon" type="image/x-icon" href="src/geral/favicon.ico">
 </head>
 <body>
-<div id="header"></div>
+<header class="topo-supraverso">SUPRAVERSO</header>
 <main id="content"> 
 <!-- Conteúdo do Hub -->
 <div class="acordeao">
@@ -121,6 +156,9 @@
 </div>
 </main>
 <script src="municipios.js"></script>
-<div id="footer"></div>
+<footer class="rodape-supraverso">
+  <div class="empresa-nome">SUPRAVERSO</div>
+  <div class="empresa-detalhes">CNPJ 19.845.414/0001-40 • Praia do Rosa, Imbituba - SC • supraverso.com.br</div>
+</footer>
 </body>
 </html>
