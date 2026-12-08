@@ -21,7 +21,6 @@
       --pendente-border: #eab308;
       --radius: 12px;
     }
-
     body.light-theme {
       --bg: #f1f5f9;
       --surface: #ffffff;
@@ -32,7 +31,6 @@
       --pendente-bg: #fef08a;
       --pendente-border: #ca8a04;
     }
-
     *,
     *::before,
     *::after {
@@ -40,7 +38,6 @@
       margin: 0;
       padding: 0;
     }
-
     body {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
@@ -49,7 +46,6 @@
       line-height: 1.45;
       transition: background-color 0.2s ease, color 0.2s ease;
     }
-
     .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
@@ -61,20 +57,17 @@
       gap: 10px;
       position: static;
     }
-
     .topbar-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
     }
-
     .brand {
       display: flex;
       align-items: center;
       gap: 10px;
     }
-
     .brand-badge {
       background: var(--primary);
       color: #fff;
@@ -84,28 +77,23 @@
       border-radius: 8px;
       letter-spacing: 0.4px;
     }
-
     .brand-title {
       font-size: 16px;
       font-weight: 700;
     }
-
     .brand-sub {
       font-size: 11.5px;
       color: var(--muted);
     }
-
     .nav-toggle {
       display: none;
     }
-
     .nav-links {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 6px;
     }
-
     .nav-link, .btn {
       display: inline-flex;
       align-items: center;
@@ -122,66 +110,73 @@
       cursor: pointer;
       transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
-
     .nav-link:hover, .btn:hover {
       border-color: var(--primary);
     }
-
     .nav-link.active {
       background: var(--primary);
       border-color: var(--primary);
       color: #fff;
     }
-
     .btn-crm {
       background: rgba(16, 185, 129, 0.14);
       border-color: #10b981;
       color: #6ee7b7;
     }
-
     .btn-crm:hover {
       background: #10b981;
       border-color: #10b981;
       color: #06281e;
     }
-
     body.light-theme .btn-crm {
       background: rgba(5, 150, 105, 0.12);
       border-color: #059669;
       color: #065f46;
     }
-
     body.light-theme .btn-crm:hover {
       background: #059669;
       color: #ffffff;
     }
-
+    .btn-clima {
+      background: rgba(14, 165, 233, 0.15);
+      border-color: #0ea5e9;
+      color: #7dd3fc;
+    }
+    .btn-clima:hover {
+      background: #0284c7;
+      border-color: #0284c7;
+      color: #ffffff;
+    }
+    body.light-theme .btn-clima {
+      background: rgba(2, 132, 199, 0.12);
+      border-color: #0284c7;
+      color: #0369a1;
+    }
+    body.light-theme .btn-clima:hover {
+      background: #0369a1;
+      color: #ffffff;
+    }
     .btn-primary {
       background: var(--primary);
       border-color: var(--primary);
       color: #fff;
     }
-
     .btn-primary:hover {
       background: var(--primary-hover);
     }
-
     .btn-danger {
       background: transparent;
       border-color: var(--danger);
       color: #fca5a5;
     }
-
     body.light-theme .btn-danger {
       color: var(--danger);
     }
-
     .container {
       max-width: 1380px;
       margin: 0 auto;
       padding: 22px 20px 44px;
     }
-
     .lock-wrapper {
       max-width: 520px;
       margin: 34px auto;
@@ -191,26 +186,21 @@
       padding: 24px;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
     }
-
     body.light-theme .lock-wrapper {
       box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
     }
-
     .lock-wrapper h2 {
       font-size: 20px;
       margin-bottom: 6px;
     }
-
     .lock-wrapper p {
       font-size: 13px;
       color: var(--muted);
       margin-bottom: 18px;
     }
-
     .form-group {
       margin-bottom: 14px;
     }
-
     .form-group label {
       display: block;
       font-size: 12px;
@@ -218,7 +208,6 @@
       color: var(--muted);
       margin-bottom: 5px;
     }
-
     .form-group input, .form-group select {
       width: 100%;
       padding: 10px 12px;
@@ -229,76 +218,63 @@
       font-size: 14px;
       font-family: inherit;
     }
-
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 12px;
     }
-
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
       gap: 14px;
       margin-bottom: 22px;
     }
-
     .kpi-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 16px;
     }
-
     .kpi-card.pendente-amarelo {
       background: var(--pendente-bg);
       border-color: var(--pendente-border);
     }
-
     body.light-theme .kpi-card.pendente-amarelo {
       color: #422006;
     }
-
     .kpi-label {
       font-size: 12px;
       color: var(--muted);
       margin-bottom: 6px;
     }
-
     .kpi-value {
       font-size: 24px;
       font-weight: 700;
     }
-
     .kpi-sub {
       font-size: 12px;
       color: var(--muted);
       margin-top: 4px;
     }
-
     .panel-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
       gap: 16px;
       margin-bottom: 22px;
     }
-
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px;
     }
-
     .card.pendente-amarelo {
       background: var(--pendente-bg);
       border-color: var(--pendente-border);
     }
-
     body.light-theme .card.pendente-amarelo {
       color: #422006;
     }
-
     .card-header {
       display: flex;
       align-items: center;
@@ -307,19 +283,16 @@
       margin-bottom: 14px;
       flex-wrap: wrap;
     }
-
     .card-title {
       font-size: 15px;
       font-weight: 700;
     }
-
     .filter-date-bar {
       display: flex;
       align-items: center;
       gap: 6px;
       flex-wrap: wrap;
     }
-
     .filter-date-bar input[type="date"] {
       padding: 5px 8px;
       border-radius: 7px;
@@ -329,7 +302,6 @@
       font-size: 12px;
       font-family: inherit;
     }
-
     .badge-amarelo {
       display: inline-block;
       padding: 2px 8px;
@@ -340,17 +312,14 @@
       border: 1px solid var(--pendente-border);
       color: #fde047;
     }
-
     body.light-theme .badge-amarelo {
       color: #854d0e;
     }
-
     .module-list {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
       gap: 12px;
     }
-
     .module-item {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -361,40 +330,33 @@
       justify-content: space-between;
       gap: 10px;
     }
-
     .module-item.pendente-amarelo {
       background: var(--pendente-bg);
       border-color: var(--pendente-border);
     }
-
     .module-item h3 {
       font-size: 14px;
       margin-bottom: 4px;
     }
-
     .module-item p {
       font-size: 12px;
       color: var(--muted);
     }
-
     table {
       width: 100%;
       border-collapse: collapse;
       font-size: 13px;
     }
-
     th, td {
       padding: 8px 10px;
       border-bottom: 1px solid var(--border);
       text-align: left;
     }
-
     th {
       color: var(--muted);
       font-size: 12px;
       font-weight: 600;
     }
-
     .status-pill {
       display: inline-block;
       padding: 2px 8px;
@@ -404,79 +366,63 @@
       background: var(--surface-2);
       color: var(--text);
     }
-
     .status-alerta {
       background: rgba(220, 38, 38, 0.18);
       color: #fca5a5;
     }
-
     .status-atencao {
       background: rgba(217, 119, 6, 0.20);
       color: #fcd34d;
     }
-
     .status-ok {
       background: rgba(22, 163, 74, 0.18);
       color: #86efac;
     }
-
     body.light-theme .status-alerta {
       background: rgba(220, 38, 38, 0.12);
       color: #b91c1c;
     }
-
     body.light-theme .status-atencao {
       background: rgba(217, 119, 6, 0.16);
       color: #92400e;
     }
-
     body.light-theme .status-ok {
       background: rgba(22, 163, 74, 0.14);
       color: #166534;
     }
-
     .msg {
       margin-top: 10px;
       font-size: 13px;
       min-height: 18px;
     }
-
     .msg-err {
       color: #f87171;
     }
-
     body.light-theme .msg-err {
       color: #dc2626;
     }
-
     .msg-ok {
       color: #4ade80;
     }
-
     body.light-theme .msg-ok {
       color: #16a34a;
     }
-
     .hidden {
       display: none !important;
     }
-
     @media (max-width: 900px) {
       .topbar {
         padding: 10px 14px;
         flex-direction: column;
         align-items: stretch;
       }
-
       .topbar-head {
         width: 100%;
       }
-
       .nav-toggle {
         display: inline-flex;
         flex-shrink: 0;
       }
-
       .nav-links {
         display: none;
         width: 100%;
@@ -485,11 +431,9 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 6px;
       }
-
       .nav-links.open {
         display: grid;
       }
-
       .nav-links .nav-link,
       .nav-links .btn {
         width: 100%;
@@ -498,17 +442,15 @@
         padding: 7px 8px;
         font-size: 11.5px;
       }
-
       .container {
         padding: 16px 14px 36px;
       }
     }
   </style>
 </head>
-<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/">
+<body data-pcp-root="https://www.supraverso.com.br/supraverso-pcp/" data-clima-url="https://www.supraverso.com.br/clima/">
   <script src="config.js" onerror="void(0)"></script>
   <script src="pcp-core.js" onerror="void(0)"></script>
-
   <header class="topbar">
     <div class="topbar-head">
       <div class="brand">
@@ -522,7 +464,6 @@
         Menu (15) ▾
       </button>
     </div>
-
     <nav class="nav-links" id="pcpNav">
       <a href="index.html" class="nav-link active">Painel</a>
       <a href="produtos.html" class="nav-link">Produtos</a>
@@ -540,12 +481,12 @@
       <a href="custos-compras-fin-001.html" class="nav-link">FIN-001 Custos</a>
       <a href="ambi-001.html" class="nav-link">AMBI-001 Reversa</a>
       <a href="https://www.supraverso.com.br/supraverso-crm/" data-pcp-url="https://www.supraverso.com.br/supraverso-pcp/" class="btn btn-crm" title="Ir para o Supraverso CRM">Ir para CRM</a>
+      <a href="https://www.supraverso.com.br/clima/" class="btn btn-clima" title="Abrir Hub Clima">Clima</a>
       <button type="button" class="btn btn-primary" id="btnBackup">Backup</button>
       <button type="button" class="btn" id="btnTema" aria-label="Alternar tema claro e escuro">Tema: Escuro</button>
       <button type="button" class="btn btn-danger hidden" id="btnBloquear">Bloquear PCP</button>
     </nav>
   </header>
-
   <main class="container">
     <section class="lock-wrapper" id="pcpLockScreen">
       <h2>Acesso Restrito — Supraverso PCP</h2>
@@ -553,18 +494,15 @@
         Conexão autenticada ao banco de dados com <strong>senha exclusiva do PCP</strong>.
         A URL e a chave pública já ficam preenchidas e salvas automaticamente.
       </p>
-
       <form id="pcpUnlockForm">
         <div class="form-group">
           <label for="sbUrl">URL do Projeto Supabase</label>
           <input type="text" id="sbUrl" value="https://rtgcghxajmgqyvnlcarr.supabase.co" placeholder="https://xxxx.supabase.co" required />
         </div>
-
         <div class="form-group">
           <label for="sbAnonKey">Anon / Publishable Key do Supabase</label>
           <input type="text" id="sbAnonKey" value="sb_publishable_n7ZAcxaJkmK0kH6hgMH6Rw_Bvy96jyG" placeholder="sb_publishable_..." required />
         </div>
-
         <div class="form-group">
           <label for="pcpUsuarioSelect">Usuário do PCP (carregado do banco)</label>
           <select id="pcpUsuarioSelect" aria-label="Selecionar usuário do PCP">
@@ -577,27 +515,22 @@
             Selecione o usuário para carregar e-mail e ID automaticamente.
           </div>
         </div>
-
         <div class="grid-2">
           <div class="form-group">
             <label for="sbPassword">Senha da Conta Supabase</label>
             <input type="password" id="sbPassword" autocomplete="current-password" placeholder="••••••••" required />
           </div>
-
           <div class="form-group">
             <label for="pcpAccessPassword">Senha Própria do PCP</label>
             <input type="password" id="pcpAccessPassword" placeholder="Digite a senha exclusiva do PCP" required />
           </div>
         </div>
-
         <button type="submit" class="btn btn-primary" style="width: 100%; padding: 11px;">
           Entrar no Supraverso PCP
         </button>
-
         <div id="lockMsg" class="msg"></div>
       </form>
     </section>
-
     <section id="pcpDashboard" class="hidden">
       <div class="card-header" style="margin-bottom: 18px;">
         <div>
@@ -608,11 +541,11 @@
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
           <a href="https://www.supraverso.com.br/supraverso-crm/" class="btn btn-crm">Abrir Supraverso CRM</a>
+          <a href="https://www.supraverso.com.br/clima/" class="btn btn-clima">Clima</a>
           <button type="button" class="btn" id="btnAtualizarPainel">Atualizar dados</button>
           <button type="button" class="btn" id="btnAlternarTrocaSenha">Alterar senha do PCP</button>
         </div>
       </div>
-
       <div class="card hidden" id="cardTrocarSenha" style="margin-bottom: 20px; max-width: 560px;">
         <div class="card-header">
           <div class="card-title">Alterar Senha Exclusiva do PCP</div>
@@ -633,45 +566,38 @@
           <div id="msgTrocaSenha" class="msg"></div>
         </form>
       </div>
-
       <div class="kpi-grid">
         <div class="kpi-card">
           <div class="kpi-label">Produtos / Kits Ativos</div>
           <div class="kpi-value" id="kpiProdutos">0</div>
           <div class="kpi-sub" id="kpiProdutosSub">Aguardando dados do banco...</div>
         </div>
-
         <div class="kpi-card">
           <div class="kpi-label">Itens em Ponto de Reposição</div>
           <div class="kpi-value" id="kpiEstoqueAlerta">0</div>
           <div class="kpi-sub" id="kpiEstoqueSub">Aguardando dados do banco...</div>
         </div>
-
         <div class="kpi-card">
           <div class="kpi-label">Pedidos Registrados</div>
           <div class="kpi-value" id="kpiPedidos">0</div>
           <div class="kpi-sub" id="kpiPedidosValor">Aguardando dados do banco...</div>
         </div>
-
         <div class="kpi-card">
           <div class="kpi-label">Ordens de Produção Abertas</div>
           <div class="kpi-value" id="kpiOpsAbertas">0</div>
           <div class="kpi-sub" id="kpiOpsSub">Aguardando dados do banco...</div>
         </div>
-
         <div class="kpi-card">
           <div class="kpi-label">Cenários Simulados (24m)</div>
           <div class="kpi-value" id="kpiSimulacoes">0</div>
           <div class="kpi-sub" id="kpiSimulacoesReceita">Aguardando dados do banco...</div>
         </div>
-
         <div class="kpi-card pendente-amarelo">
           <div class="kpi-label">Compensação Reversa (AMBI-001) <span class="badge-amarelo">Em ajuste</span></div>
           <div class="kpi-value" id="kpiReversaCusto">R$ 0,00</div>
           <div class="kpi-sub" id="kpiReversaSub">0 lote(s) • 0,000 kg a compensar</div>
         </div>
       </div>
-
       <div class="card" style="margin-bottom: 20px;">
         <div class="card-header">
           <div class="card-title">Etapas do Módulo PCP</div>
@@ -684,7 +610,6 @@
             </div>
             <a href="produtos.html" class="btn">Abrir Produtos &amp; Fichas</a>
           </div>
-
           <div class="module-item">
             <div>
               <h3>2. Simulações de 24 Meses</h3>
@@ -692,7 +617,6 @@
             </div>
             <a href="simulacoes.html" class="btn">Abrir Simulações 24m</a>
           </div>
-
           <div class="module-item">
             <div>
               <h3>3. Estoque, Pedidos &amp; Ordens de Produção</h3>
@@ -703,7 +627,6 @@
               <a href="https://www.supraverso.com.br/supraverso-crm/" class="btn btn-crm">Ir para CRM</a>
             </div>
           </div>
-
           <div class="module-item pendente-amarelo">
             <div>
               <h3>4. Custos (FIN-001) &amp; Logística Reversa (AMBI-001) <span class="badge-amarelo">Em definição</span></h3>
@@ -716,7 +639,6 @@
           </div>
         </div>
       </div>
-
       <div class="panel-grid">
         <div class="card">
           <div class="card-header">
@@ -743,7 +665,6 @@
             </table>
           </div>
         </div>
-
         <div class="card">
           <div class="card-header">
             <div class="card-title">Estoque Consolidado (Sem Repetir Insumo)</div>
@@ -763,7 +684,6 @@
             </table>
           </div>
         </div>
-
         <div class="card pendente-amarelo">
           <div class="card-header">
             <div class="card-title">Pendências em Aberto (Sem Definição Fechada)</div>
@@ -795,7 +715,6 @@
           </div>
         </div>
       </div>
-
       <div class="card" id="cardPedidosMapsPcp" style="margin-bottom: 22px;">
         <div class="card-header">
           <div>
@@ -824,18 +743,15 @@
       </div>
     </section>
   </main>
-
   <script>
     (function () {
       const DEFAULT_SB_URL = "https://rtgcghxajmgqyvnlcarr.supabase.co";
       const DEFAULT_SB_KEY = "sb_publishable_n7ZAcxaJkmK0kH6hgMH6Rw_Bvy96jyG";
-
       const TEMA_KEY = "supraverso_pcp_tema";
       const FORM_CACHE_KEY = "supraverso_pcp_form_cache_v1";
       const AMB_STORAGE_KEY = "supraverso_pcp_amb001_v3";
       const CRM_PEDIDOS_NF_KEY = "supraverso_pedidos_nf_local_v1";
       const pcp = window.SupraversoPCP || {};
-
       const els = {
         btnToggleNav: document.getElementById("btnToggleNav"),
         pcpNav: document.getElementById("pcpNav"),
@@ -883,14 +799,12 @@
         tbodyPedidosMapsPcp: document.getElementById("tbodyPedidosMapsPcp"),
         btnAtualizarPedidosMaps: document.getElementById("btnAtualizarPedidosMaps")
       };
-
       const opsExemploPadrao = [
         { dataIso: "2026-11-10", codigo: "OP-001", lote: "LOTE-ISO01-261110", descricao: "ISOPRO SPRAY ELETRÔNICO (5 mL)", qtd: 300, status: "Exemplo" },
         { dataIso: "2026-11-11", codigo: "OP-002", lote: "LOTE-ISO02-261111", descricao: "ISOPRO SPRAY ÓPTICO (5 mL)", qtd: 300, status: "Exemplo" },
         { dataIso: "2026-11-12", codigo: "OP-003", lote: "LOTE-ISO03-261112", descricao: "ISOPRO ECO EXTREME 3 EM 1 (30 mL)", qtd: 48, status: "Exemplo" },
         { dataIso: "2026-11-13", codigo: "OP-004", lote: "LOTE-ISO04-261113", descricao: "ISOPRO ECO MATERIAIS & DISPLAYS (30 mL)", qtd: 48, status: "Exemplo" }
       ];
-
       const estoqueExemploPadrao = [
         { nome: "Álcool isopropílico 99,8%", saldo: 5000, minimo: 1000, unidade: "mL" },
         { nome: "Água desmineralizada", saldo: 10000, minimo: 2000, unidade: "mL" },
@@ -899,12 +813,10 @@
         { nome: "Flanelas microfibra", saldo: 600, minimo: 150, unidade: "un" },
         { nome: "Saco Adesivado Transparente 6x9cm", saldo: 1000, minimo: 200, unidade: "un" }
       ];
-
       let sessaoAtiva = null;
       let todasOpsCache = [...opsExemploPadrao];
       let usuariosPcpCache = [];
       let ultimosPedidosCache = [];
-
       function lerTema() {
         try {
           const val = localStorage.getItem(TEMA_KEY);
@@ -912,7 +824,6 @@
         } catch (_) {}
         return "dark";
       }
-
       function aplicarTema(tema) {
         const claro = tema === "light";
         document.body.classList.toggle("light-theme", claro);
@@ -920,19 +831,16 @@
         if (els.btnTema) els.btnTema.textContent = claro ? "Tema: Claro" : "Tema: Escuro";
         try { localStorage.setItem(TEMA_KEY, claro ? "light" : "dark"); } catch (_) {}
       }
-
       function fmtMoeda(v) {
         if (typeof pcp.formatarMoeda === "function") return pcp.formatarMoeda(v);
         return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
       }
-
       function esc(v) {
         if (typeof pcp.escaparHtml === "function") return pcp.escaparHtml(v);
         return String(v ?? "").replace(/[&<>"']/g, (m) => ({
           "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
         }[m]));
       }
-
       function sanitizarUrlMaps(urlRaw) {
         const u = String(urlRaw || "").trim();
         if (!u) return "";
@@ -941,15 +849,12 @@
         }
         return "";
       }
-
       function extrairDadosMapsDePedido(ped, locaisMap) {
         if (!ped || typeof ped !== "object") return { coords: "", mapsUrl: "", destino: "" };
         const localMatch = (ped.numero_pedido && locaisMap.get(String(ped.numero_pedido))) || null;
-
         let coords = String(ped.coordenadas || (localMatch && localMatch.coordenadas) || "").trim();
         let mapsUrl = sanitizarUrlMaps(ped.maps_link || ped.google_maps_url || (localMatch && localMatch.maps_link) || "");
         let destino = String(ped.endereco || (localMatch && localMatch.endereco) || "").trim();
-
         const obs = String(ped.observacoes || "");
         if (!coords) {
           const mCoord = obs.match(/Coord:\s*([+-]?\d{1,2}[.,]\d+\s*[,;\s]\s*[+-]?\d{1,3}[.,]\d+)/i);
@@ -963,7 +868,6 @@
           const mEnd = obs.match(/End:\s*([^|]+)/i);
           if (mEnd) destino = mEnd[1].trim();
         }
-
         if (!mapsUrl && coords) {
           const limpo = coords.replace(/\s+/g, "").replace(",", ",");
           mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(limpo)}`;
@@ -971,10 +875,8 @@
           const consulta = [destino, ped.cliente_nome].filter(Boolean).join(", ");
           mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(consulta)}`;
         }
-
         return { coords, mapsUrl, destino };
       }
-
       function renderizarPedidosComMaps(pedidosDb = []) {
         if (!els.tbodyPedidosMapsPcp) return;
         let locaisArr = [];
@@ -983,24 +885,20 @@
           const parsed = raw ? JSON.parse(raw) : [];
           if (Array.isArray(parsed)) locaisArr = parsed;
         } catch (_) {}
-
         const locaisMap = new Map(locaisArr.map(p => [String(p.numero_pedido || ""), p]));
         const dbArr = Array.isArray(pedidosDb) ? pedidosDb : [];
         const vistos = new Set();
         const combinados = [];
-
         [...dbArr, ...locaisArr].forEach((p, idx) => {
           const chave = String(p.id || p.numero_pedido || idx);
           if (vistos.has(chave)) return;
           vistos.add(chave);
           combinados.push(p);
         });
-
         if (!combinados.length) {
           els.tbodyPedidosMapsPcp.innerHTML = `<tr><td colspan="4" style="color: var(--muted);">Nenhum pedido encontrado em pcp_pedidos ou na ficha local do CRM.</td></tr>`;
           return;
         }
-
         els.tbodyPedidosMapsPcp.innerHTML = combinados.slice(0, 12).map((ped) => {
           const info = extrairDadosMapsDePedido(ped, locaisMap);
           const num = ped.numero_pedido || ped.id || "Pedido";
@@ -1009,7 +907,6 @@
           const linkHtml = info.mapsUrl
             ? `<a href="${esc(info.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-crm" style="padding:4px 9px;font-size:11.5px;">Abrir no Google Maps</a>`
             : `<span style="color:var(--muted);font-size:12px;">Sem link/endereço</span>`;
-
           return `
             <tr>
               <td><strong>${esc(num)}</strong><br/><span style="color:var(--muted);font-size:11.5px;">${esc(dt)}</span></td>
@@ -1020,7 +917,6 @@
           `;
         }).join("");
       }
-
       function normalizarDataIso(val) {
         if (!val) return "";
         const s = String(val).trim();
@@ -1029,24 +925,20 @@
         if (br) return `${br[3]}-${br[2]}-${br[1]}`;
         return "";
       }
-
       function formatarDataBr(iso) {
         if (!iso) return "—";
         const p = String(iso).slice(0, 10).split("-");
         return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
       }
-
       function lerReversaLocalAcumulada() {
         try {
           const raw = localStorage.getItem(AMB_STORAGE_KEY);
           if (!raw) return null;
           const parsed = JSON.parse(raw);
           if (!parsed || !parsed.premissas || !Array.isArray(parsed.lotes)) return null;
-
           const p = parsed.premissas;
           let custoTotal = 0;
           let massaCompTotal = 0;
-
           parsed.lotes.forEach((item) => {
             const u = Number(item.unid || 0);
             const is5 = item.tipo === "5ml";
@@ -1054,12 +946,10 @@
             const plastKg = is5 ? (u * Number(p.pesoPlastico5 ?? 5.723)) / 1000 : (u * Number(p.pesoPlastico30 ?? 12.723)) / 1000;
             const metalKg = (u * Number(p.pesoMetal5 ?? 0.3)) / 1000;
             const papelKg = is5 ? (u * Number(p.pesoPapel5 ?? 0.195)) / 1000 : (u * Number(p.pesoPapel30 ?? 0.52)) / 1000;
-
             const cVidro = vidroKg * (Number(p.metaVidro ?? 30) / 100);
             const cPlast = plastKg * (Number(p.metaPlastico ?? 5.62) / 100);
             const cMetal = metalKg * (Number(p.metaMetal ?? 30) / 100);
             const cPapel = papelKg * (Number(p.metaPapel ?? 30) / 100);
-
             massaCompTotal += cVidro + cPlast + cMetal + cPapel;
             custoTotal +=
               (cVidro / 1000) * Number(p.precoVidroTon ?? p.tarifaTon ?? 1000) +
@@ -1067,7 +957,6 @@
               (cMetal / 1000) * Number(p.precoMetalTon ?? p.tarifaTon ?? 1000) +
               (cPapel / 1000) * Number(p.precoPapelTon ?? p.tarifaTon ?? 1000);
           });
-
           return {
             lotesCount: parsed.lotes.length,
             custoTotal,
@@ -1077,22 +966,17 @@
           return null;
         }
       }
-
       function renderOpsFiltradas() {
         const dataFiltro = els.filtroDataOp ? els.filtroDataOp.value : "";
         let lista = [...todasOpsCache];
-
         lista.sort((a, b) => String(b.dataIso || "").localeCompare(String(a.dataIso || "")));
-
         if (dataFiltro) {
           lista = lista.filter((op) => op.dataIso === dataFiltro);
         }
-
         if (!lista.length) {
           els.tbodyOpsResumo.innerHTML = `<tr><td colspan="4" style="color: var(--muted);">Nenhuma ordem de produção encontrada${dataFiltro ? ` para ${formatarDataBr(dataFiltro)}` : ""}.</td></tr>`;
           return;
         }
-
         els.tbodyOpsResumo.innerHTML = lista.slice(0, 8).map((op) => `
           <tr>
             <td>${esc(formatarDataBr(op.dataIso))}</td>
@@ -1106,10 +990,8 @@
           </tr>
         `).join("");
       }
-
       function consolidarEstoque(listaEstoque, listaInsumosMov) {
         const mapa = new Map();
-
         const adicionarItem = (nomeRaw, saldoVal, minimoVal, unidRaw) => {
           const nomeLimpo = String(nomeRaw || "").trim();
           if (!nomeLimpo) return;
@@ -1125,12 +1007,10 @@
           if (!atual.unidade && unidRaw) atual.unidade = String(unidRaw).trim();
           mapa.set(chave, atual);
         };
-
         (Array.isArray(listaEstoque) ? listaEstoque : []).forEach((item) => {
           const disp = Number(item.saldo_atual || 0) - Number(item.saldo_reservado || 0);
           adicionarItem(item.nome_item, disp, item.ponto_reposicao, item.unidade);
         });
-
         (Array.isArray(listaInsumosMov) ? listaInsumosMov : []).forEach((mov) => {
           const nomeMov = mov.insumo_nome || mov.nome_insumo || mov.insumo;
           if (!nomeMov) return;
@@ -1141,20 +1021,16 @@
           const delta = tipo.includes("sai") || tipo.includes("consum") ? -qtd : qtd;
           adicionarItem(nomeMov, delta, 0, mov.unidade);
         });
-
         if (!mapa.size) {
           estoqueExemploPadrao.forEach((ex) => adicionarItem(ex.nome, ex.saldo, ex.minimo, ex.unidade));
         }
-
         return Array.from(mapa.values());
       }
-
       function renderEstoqueConsolidado(itens) {
         if (!itens.length) {
           els.tbodyEstoqueResumo.innerHTML = `<tr><td colspan="3" style="color: var(--muted);">Nenhum insumo encontrado no estoque.</td></tr>`;
           return;
         }
-
         els.tbodyEstoqueResumo.innerHTML = itens.slice(0, 10).map((item) => {
           let pillClass = "status-ok";
           let rotulo = "OK";
@@ -1165,7 +1041,6 @@
             pillClass = "status-atencao";
             rotulo = "Saldo Próximo do Mínimo";
           }
-
           return `
             <tr>
               <td><strong>${esc(item.nome)}</strong></td>
@@ -1175,14 +1050,12 @@
           `;
         }).join("");
       }
-
       function salvarCacheCampos(url, anonKey, email, userId = "", perfil = "") {
         const finalUrl = (url || "").trim() || DEFAULT_SB_URL;
         const finalKey = (anonKey || "").trim() || DEFAULT_SB_KEY;
         const finalEmail = (email || "").trim();
         const finalUserId = (userId || (els.sbUserId && els.sbUserId.value) || "").trim();
         const finalPerfil = (perfil || (els.sbPerfil && els.sbPerfil.value) || "").trim();
-
         try {
           localStorage.setItem(FORM_CACHE_KEY, JSON.stringify({
             url: finalUrl,
@@ -1196,7 +1069,6 @@
           pcp.salvarConfig(finalUrl, finalKey, finalEmail, finalUserId, finalPerfil);
         }
       }
-
       function lerCacheCampos() {
         const globalCfg = window.SUPRAVERSO_PCP_CONFIG || {};
         const salvoCore = typeof pcp.lerConfigSalva === "function" ? pcp.lerConfigSalva() : {};
@@ -1204,7 +1076,6 @@
         try {
           salvoLocal = JSON.parse(localStorage.getItem(FORM_CACHE_KEY) || "{}") || {};
         } catch (_) {}
-
         return {
           url: (salvoLocal.url || salvoCore.url || globalCfg.url || globalCfg.supabaseUrl || DEFAULT_SB_URL).trim(),
           anonKey: (salvoLocal.anonKey || salvoCore.anonKey || globalCfg.anonKey || globalCfg.supabaseAnonKey || DEFAULT_SB_KEY).trim(),
@@ -1213,12 +1084,10 @@
           perfil: (salvoLocal.perfil || salvoCore.perfil || "").trim()
         };
       }
-
       function preencherEPersistirConexao() {
         const inicial = lerCacheCampos();
         const urlFinal = inicial.url || DEFAULT_SB_URL;
         const keyFinal = inicial.anonKey || DEFAULT_SB_KEY;
-
         els.sbUrl.value = urlFinal;
         els.sbUrl.defaultValue = urlFinal;
         els.sbAnonKey.value = keyFinal;
@@ -1232,15 +1101,12 @@
         if (inicial.perfil && els.sbPerfil) {
           els.sbPerfil.value = inicial.perfil;
         }
-
         salvarCacheCampos(urlFinal, keyFinal, inicial.email, inicial.userId, inicial.perfil);
       }
-
       function aplicarUsuarioPcpSelecionado(userIdAlvo = "", focarSenha = false) {
         if (!els.pcpUsuarioSelect) return;
         const alvoId = userIdAlvo || els.pcpUsuarioSelect.value || "";
         const usr = usuariosPcpCache.find((u) => String(u.id) === String(alvoId));
-
         if (!usr) {
           els.sbEmail.value = "";
           if (els.sbUserId) els.sbUserId.value = "";
@@ -1250,14 +1116,11 @@
           }
           return;
         }
-
         els.pcpUsuarioSelect.value = String(usr.id);
         els.sbEmail.value = usr.email || "";
         if (els.sbUserId) els.sbUserId.value = usr.id || "";
         if (els.sbPerfil) els.sbPerfil.value = usr.perfil || "";
-
         salvarCacheCampos(els.sbUrl.value, els.sbAnonKey.value, usr.email, usr.id, usr.perfil);
-
         if (els.pcpUserMetaHint) {
           els.pcpUserMetaHint.textContent = `E-mail: ${usr.email} • ID: ${usr.id} • Perfil: ${usr.perfil}`;
         }
@@ -1265,7 +1128,6 @@
           els.sbPassword.focus();
         }
       }
-
       async function carregarDropdownUsuariosPcp() {
         if (!els.pcpUsuarioSelect) return;
         try {
@@ -1278,13 +1140,11 @@
           if (apiKey && !apiKey.startsWith("sb_publishable_")) {
             headers["Authorization"] = `Bearer ${apiKey}`;
           }
-
           const resp = await fetch(`${baseUrl}/rest/v1/rpc/listar_usuarios_login`, {
             method: "POST",
             headers,
             body: JSON.stringify({ p_sistema: "pcp" })
           });
-
           const txt = await resp.text();
           let lista = [];
           try {
@@ -1292,27 +1152,22 @@
           } catch (_) {
             throw new Error(txt || `HTTP ${resp.status}`);
           }
-
           if (!resp.ok || !Array.isArray(lista)) {
             throw new Error(lista?.message || lista?.error || `HTTP ${resp.status}`);
           }
-
           usuariosPcpCache = lista;
           if (!lista.length) {
             els.pcpUsuarioSelect.innerHTML = `<option value="">Nenhum usuário ativo para PCP</option>`;
             return;
           }
-
           els.pcpUsuarioSelect.innerHTML =
             `<option value="">-- Selecione o usuário do PCP --</option>` +
             lista.map((u) => `<option value="${esc(u.id)}">${esc(u.nome_completo)} (${esc(u.email)})</option>`).join("");
-
           const cacheAtual = lerCacheCampos();
           const match =
             lista.find((u) => cacheAtual.userId && String(u.id) === String(cacheAtual.userId)) ||
             lista.find((u) => cacheAtual.email && String(u.email).toLowerCase() === String(cacheAtual.email).toLowerCase()) ||
             lista[0];
-
           if (match) {
             aplicarUsuarioPcpSelecionado(match.id, false);
           }
@@ -1323,7 +1178,6 @@
           }
         }
       }
-
       function definirEstadoCarregando(textoStatus) {
         els.pcpSessaoInfo.textContent = textoStatus || "Carregando dados do banco...";
         els.kpiProdutosSub.textContent = "Carregando dados do banco...";
@@ -1332,7 +1186,6 @@
         els.kpiOpsSub.textContent = "Carregando dados do banco...";
         els.kpiSimulacoesReceita.textContent = "Carregando dados do banco...";
       }
-
       function mostrarDashboard(cfg) {
         sessaoAtiva = cfg;
         if (typeof pcp.marcarDesbloqueado === "function") pcp.marcarDesbloqueado(true);
@@ -1341,7 +1194,6 @@
         els.btnBloquear.classList.remove("hidden");
         carregarResumoPainel();
       }
-
       function bloquearPcp() {
         sessaoAtiva = null;
         if (typeof pcp.marcarDesbloqueado === "function") pcp.marcarDesbloqueado(false);
@@ -1356,17 +1208,13 @@
         els.lockMsg.textContent = "Sessão do PCP bloqueada.";
         els.lockMsg.className = "msg";
       }
-
       async function carregarResumoPainel() {
         renderizarPedidosComMaps(ultimosPedidosCache);
-
         if (!sessaoAtiva || typeof pcp.buscarTabelaPcp !== "function") {
           definirEstadoCarregando("Aguardando conexão com o banco de dados.");
           return;
         }
-
         definirEstadoCarregando(`Usuário: ${sessaoAtiva.email} • Carregando dados do banco...`);
-
         try {
           const [produtos, estoque, pedidos, ops, prepLotes, simulacoes, insumosMov, reversaLotes] = await Promise.all([
             pcp.buscarTabelaPcp(sessaoAtiva, "pcp_produtos", "select=id,ativo").catch(() => []),
@@ -1378,7 +1226,6 @@
             pcp.buscarTabelaPcp(sessaoAtiva, "pcp_insumos_mov", "limit=400").catch(() => []),
             pcp.buscarTabelaPcp(sessaoAtiva, "pcp_logistica_reversa_lotes", "select=id,lote_fabricacao,custo_compensacao,massa_compensar_kg").catch(() => [])
           ]);
-
           const listaProdutos = Array.isArray(produtos) ? produtos : [];
           const listaEstoque = Array.isArray(estoque) ? estoque : [];
           const listaPedidos = Array.isArray(pedidos) ? pedidos : [];
@@ -1389,24 +1236,19 @@
           const listaSim = Array.isArray(simulacoes) ? simulacoes : [];
           const listaMov = Array.isArray(insumosMov) ? insumosMov : [];
           const listaReversaDb = Array.isArray(reversaLotes) ? reversaLotes : [];
-
           const perfilTxt = sessaoAtiva.perfil ? ` • Perfil: ${sessaoAtiva.perfil}` : "";
           els.pcpSessaoInfo.textContent = `Usuário: ${sessaoAtiva.email}${perfilTxt} • Dados sincronizados com o banco`;
-
           const totalProdutos = listaProdutos.length;
           const ativosProdutos = listaProdutos.filter((p) => p.ativo !== false).length;
           els.kpiProdutos.textContent = String(ativosProdutos);
           els.kpiProdutosSub.textContent = `${totalProdutos} cadastrados no total`;
-
           const itensConsolidados = consolidarEstoque(listaEstoque, listaMov);
           const itensCriticos = itensConsolidados.filter((item) => item.minimo > 0 && item.saldo <= item.minimo);
           els.kpiEstoqueAlerta.textContent = String(itensCriticos.length);
           els.kpiEstoqueSub.textContent = `${itensConsolidados.length} insumo(s) consolidado(s)`;
-
           const somaPedidos = listaPedidos.reduce((acc, item) => acc + Number(item.valor_total || 0), 0);
           els.kpiPedidos.textContent = String(listaPedidos.length);
           els.kpiPedidosValor.textContent = `${fmtMoeda(somaPedidos)} em pedidos`;
-
           const opsConcluidas = listaOpsDb.filter((o) => {
             const st = String(o.etapa_status || "").toLowerCase();
             return st === "concluida" || st === "concluída";
@@ -1414,11 +1256,9 @@
           const opsAbertas = listaOpsDb.length - opsConcluidas;
           els.kpiOpsAbertas.textContent = String(opsAbertas);
           els.kpiOpsSub.textContent = `${opsConcluidas} concluídas • ${listaOpsDb.length + listaPrepDb.length + opsExemploPadrao.length} total c/ lotes`;
-
           const maiorReceita = listaSim.reduce((max, s) => Math.max(max, Number(s.receita_projetada_24m || 0)), 0);
           els.kpiSimulacoes.textContent = String(listaSim.length);
           els.kpiSimulacoesReceita.textContent = `Maior receita: ${fmtMoeda(maiorReceita)}`;
-
           const revLocal = lerReversaLocalAcumulada();
           if (revLocal) {
             els.kpiReversaCusto.textContent = fmtMoeda(revLocal.custoTotal);
@@ -1429,7 +1269,6 @@
             els.kpiReversaCusto.textContent = fmtMoeda(somaReversa);
             els.kpiReversaSub.textContent = `${listaReversaDb.length} lote(s) • ${somaMassaComp.toFixed(3).replace(".", ",")} kg a compensar`;
           }
-
           const combinadasOps = [
             ...listaOpsDb.map((o) => ({
               dataIso: normalizarDataIso(o.criado_em),
@@ -1449,7 +1288,6 @@
             })),
             ...opsExemploPadrao
           ];
-
           const vistosChave = new Set();
           todasOpsCache = combinadasOps.filter((item) => {
             const chave = `${item.codigo}|${item.lote}|${item.dataIso}`;
@@ -1457,7 +1295,6 @@
             vistosChave.add(chave);
             return true;
           });
-
           renderOpsFiltradas();
           renderEstoqueConsolidado(itensConsolidados);
         } catch (err) {
@@ -1468,7 +1305,6 @@
           renderizarPedidosComMaps(ultimosPedidosCache);
         }
       }
-
       function fazerBackup() {
         const payload = {
           sistema: "Supraverso PCP",
@@ -1489,7 +1325,6 @@
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 500);
       }
-
       if (els.btnToggleNav && els.pcpNav) {
         els.btnToggleNav.addEventListener("click", () => {
           const aberto = els.pcpNav.classList.toggle("open");
@@ -1497,35 +1332,28 @@
           els.btnToggleNav.textContent = aberto ? "Fechar Menu ▴" : "Menu (15) ▾";
         });
       }
-
       if (els.pcpUsuarioSelect) {
         els.pcpUsuarioSelect.addEventListener("change", () => {
           aplicarUsuarioPcpSelecionado(els.pcpUsuarioSelect.value, true);
         });
       }
-
       els.sbUrl.addEventListener("change", () => {
         salvarCacheCampos(els.sbUrl.value, els.sbAnonKey.value, els.sbEmail.value);
         carregarDropdownUsuariosPcp();
       });
-
       els.sbAnonKey.addEventListener("change", () => {
         salvarCacheCampos(els.sbUrl.value, els.sbAnonKey.value, els.sbEmail.value);
         carregarDropdownUsuariosPcp();
       });
-
       els.sbEmail.addEventListener("change", () => {
         salvarCacheCampos(els.sbUrl.value, els.sbAnonKey.value, els.sbEmail.value);
       });
-
       els.unlockForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         els.lockMsg.textContent = "Validando acesso ao banco e senha do PCP...";
         els.lockMsg.className = "msg";
-
         if (!els.sbUrl.value.trim()) els.sbUrl.value = DEFAULT_SB_URL;
         if (!els.sbAnonKey.value.trim()) els.sbAnonKey.value = DEFAULT_SB_KEY;
-
         const url = els.sbUrl.value.trim();
         const anonKey = els.sbAnonKey.value.trim();
         const email = els.sbEmail.value.trim();
@@ -1533,26 +1361,21 @@
         const perfil = els.sbPerfil ? els.sbPerfil.value.trim() : "";
         const password = els.sbPassword.value;
         const senhaPcp = els.pcpAccessPassword.value;
-
         if (!email) {
           els.lockMsg.textContent = "Selecione um usuário do PCP na lista antes de entrar.";
           els.lockMsg.className = "msg msg-err";
           return;
         }
-
         salvarCacheCampos(url, anonKey, email, userId, perfil);
-
         try {
           if (typeof pcp.autenticarSupabase !== "function" || typeof pcp.chamarRpcPcp !== "function") {
             throw new Error("Módulo pcp-core.js não carregado.");
           }
           const authCfg = await pcp.autenticarSupabase(url, anonKey, email, password, { userId, perfil });
           const senhaValida = await pcp.chamarRpcPcp(authCfg, "pcp_validar_senha", { p_senha: senhaPcp });
-
           if (!senhaValida) {
             throw new Error("Senha exclusiva do PCP inválida.");
           }
-
           els.lockMsg.textContent = "";
           mostrarDashboard(authCfg);
         } catch (err) {
@@ -1560,23 +1383,19 @@
           els.lockMsg.className = "msg msg-err";
         }
       });
-
       els.formTrocarSenha.addEventListener("submit", async (e) => {
         e.preventDefault();
         if (!sessaoAtiva) return;
         els.msgTrocaSenha.textContent = "Atualizando senha do PCP...";
         els.msgTrocaSenha.className = "msg";
-
         try {
           const alterada = await pcp.chamarRpcPcp(sessaoAtiva, "pcp_alterar_senha", {
             p_senha_atual: els.senhaAtualPcp.value,
             p_nova_senha: els.novaSenhaPcp.value
           });
-
           if (!alterada) {
             throw new Error("Senha atual do PCP incorreta.");
           }
-
           els.senhaAtualPcp.value = "";
           els.novaSenhaPcp.value = "";
           els.msgTrocaSenha.textContent = "Senha do PCP alterada com sucesso!";
@@ -1586,22 +1405,18 @@
           els.msgTrocaSenha.className = "msg msg-err";
         }
       });
-
       aplicarTema(lerTema());
       window.addEventListener("load", () => {
         aplicarTema(lerTema());
         preencherEPersistirConexao();
         renderizarPedidosComMaps(ultimosPedidosCache);
       });
-
       if (els.btnAtualizarPedidosMaps) {
         els.btnAtualizarPedidosMaps.addEventListener("click", () => renderizarPedidosComMaps(ultimosPedidosCache));
       }
-
       if (els.btnBackup) {
         els.btnBackup.addEventListener("click", fazerBackup);
       }
-
       if (els.btnTema) {
         els.btnTema.onclick = function () {
           const novoTema = document.body.classList.contains("light-theme") ? "dark" : "light";
@@ -1611,18 +1426,15 @@
           }
         };
       }
-
       if (els.filtroDataOp) {
         els.filtroDataOp.addEventListener("change", renderOpsFiltradas);
       }
-
       if (els.btnLimparDataOp) {
         els.btnLimparDataOp.addEventListener("click", () => {
           if (els.filtroDataOp) els.filtroDataOp.value = "";
           renderOpsFiltradas();
         });
       }
-
       els.btnBloquear.addEventListener("click", bloquearPcp);
       els.btnAtualizarPainel.addEventListener("click", carregarResumoPainel);
       els.btnAlternarTrocaSenha.addEventListener("click", () => {
@@ -1632,12 +1444,10 @@
       els.btnFecharTrocaSenha.addEventListener("click", () => {
         els.cardTrocarSenha.classList.add("hidden");
       });
-
       (async function initPcpIndex() {
         preencherEPersistirConexao();
         renderizarPedidosComMaps(ultimosPedidosCache);
         await carregarDropdownUsuariosPcp();
-
         const sessaoExistente = typeof pcp.lerSessaoSupabaseSalva === "function" ? pcp.lerSessaoSupabaseSalva() : null;
         const desbloqueado = typeof pcp.estaDesbloqueado === "function" ? pcp.estaDesbloqueado() : false;
         if (desbloqueado && sessaoExistente) {
